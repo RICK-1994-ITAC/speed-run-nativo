@@ -22,9 +22,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Corrigir package.json - remover pacote que nao existe
+      - name: Corrigir package.json
         run: |
-          node -e "const fs=require('fs'); let p=JSON.parse(fs.readFileSync('package.json','utf8')); if(p.dependencies){ delete p.dependencies['@capacitor-community/background-mode']; } if(p.devDependencies){ delete p.devDependencies['@capacitor-community/background-mode']; } fs.writeFileSync('package.json', JSON.stringify(p, null, 2)); console.log('package.json corrigido');" || echo "sem fix"
+          node -e "const fs=require('fs'); let p=JSON.parse(fs.readFileSync('package.json','utf8')); if(p.dependencies){ delete p.dependencies['@capacitor-community/background-mode']; } if(p.devDependencies){ delete p.devDependencies['@capacitor-community/background-mode']; } fs.writeFileSync('package.json', JSON.stringify(p, null, 2)); console.log('package.json corrigido');"
 
       - name: Instalar dependencias
         run: npm install --force
@@ -38,7 +38,6 @@ jobs:
 
       - name: Corrigir arquivos nativos e dependencias
         run: |
-          # 1. Usa os arquivos Java corrigidos da raiz (se existirem) - eles ja vem com imports certos
           PKG=$(grep -o '"appId"[^,]*' capacitor.config.json | cut -d'"' -f4 || echo "")
           if [ -z "$PKG" ]; then PKG="com.speedrun.app"; fi
           echo "Pacote: $PKG"
@@ -48,24 +47,14 @@ jobs:
           if [ -f "MainActivity.java" ]; then cp MainActivity.java "$DEST/MainActivity.java"; echo "MainActivity copiado"; fi
           if [ -f "GpsForegroundService.java" ]; then cp GpsForegroundService.java "$DEST/GpsForegroundService.java"; echo "GpsForegroundService copiado"; fi
           if [ -f "AndroidManifest.xml" ]; then cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml || true; fi
-          # 2. Adiciona a dependencia do Google Play Location que faltava - era isso que dava 'package gms.location does not exist'
           GRADLE="android/app/build.gradle"
-          echo "--- build.gradle antes ---"
-          grep -n "dependencies" -A 20 "$GRADLE" | head -n 30 || true
           if ! grep -q "play-services-location" "$GRADLE"; then
-            # Insere dentro do bloco dependencies
-            python3 -c "
-          import pathlib
-          p = pathlib.Path('android/app/build.gradle')
-          t = p.read_text()
-          if 'play-services-location' not in t:
-              t = t.replace("dependencies {", "dependencies {\n    implementation 'com.google.android.gms:play-services-location:21.0.1'", 1)
-              p.write_text(t)
-              print('dependencia adicionada')
-          "
+            sed -i "/dependencies {/a \    implementation 'com.google.android.gms:play-services-location:21.0.1'" "$GRADLE"
+            echo "dependencia adicionada via sed"
+          else
+            echo "dependencia ja existe"
           fi
-          echo "--- build.gradle depois ---"
-          grep -n "play-services-location" "$GRADLE" || echo "NAO ADICIONADO"
+          grep -n "play-services-location" "$GRADLE"
 
       - name: Dar permissao ao Gradle
         run: chmod +x android/gradlew
