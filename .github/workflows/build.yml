@@ -2,7 +2,6 @@ name: Gerar APK Speed Run
 
 on:
   push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -26,8 +25,20 @@ jobs:
       - name: Instalar Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Mostrar arquivos
+        run: |
+          ls -la
+          cat package.json || echo "sem package.json"
+          cat capacitor.config.json || cat capacitor.config.ts || echo "sem capacitor config"
+
       - name: Instalar dependencias
-        run: npm install || npm install --force
+        run: |
+          if [ -f "package.json" ]; then
+            npm install || npm install --force
+          else
+            npm init -y
+            npm install @capacitor/core @capacitor/cli @capacitor/android
+          fi
 
       - name: Criar plataforma Android se nao existir
         run: |
@@ -38,22 +49,17 @@ jobs:
 
       - name: Copiar arquivos nativos soltos na raiz (se existirem)
         run: |
-          # AndroidManifest
           if [ -f "AndroidManifest.xml" ]; then
-            cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+            cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml || true
           fi
-          # Descobre o pacote do app
-          PKG=$(grep -o '"appId": *"[^"]*"' capacitor.config.json | cut -d'"' -f4)
+          PKG=$(grep -o '"appId"[^,]*' capacitor.config.json | cut -d'"' -f4 || echo "")
+          if [ -z "$PKG" ]; then PKG="com.speedrun.app"; fi
           echo "Pacote: $PKG"
           PKG_PATH=$(echo $PKG | tr '.' '/')
           DEST="android/app/src/main/java/$PKG_PATH"
           mkdir -p "$DEST"
-          if [ -f "MainActivity.java" ]; then
-            cp MainActivity.java "$DEST/MainActivity.java"
-          fi
-          if [ -f "GpsForegroundService.java" ]; then
-            cp GpsForegroundService.java "$DEST/GpsForegroundService.java"
-          fi
+          if [ -f "MainActivity.java" ]; then cp MainActivity.java "$DEST/MainActivity.java" || true; fi
+          if [ -f "GpsForegroundService.java" ]; then cp GpsForegroundService.java "$DEST/GpsForegroundService.java" || true; fi
 
       - name: Dar permissao ao Gradle
         run: chmod +x android/gradlew
@@ -68,3 +74,4 @@ jobs:
         with:
           name: speed-run-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
