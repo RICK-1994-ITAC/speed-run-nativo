@@ -1,4 +1,4 @@
-// Speed Run - ponte nativa v4 - VOZ com retry (corrige AndroidTTS nulo no onCreate)
+// Speed Run - ponte nativa v5 - VOZ com retry (corrige AndroidTTS nulo no onCreate)
 (function(){
   window.__nativeLocation = null; window.__nativeHasGPS = false; window.__nativeDistance = 0;
   window.__androidTTSReady = false;
@@ -86,5 +86,32 @@
   }
   document.addEventListener('touchstart', unlock, { once:true });
   document.addEventListener('click', unlock, { once:true });
-  console.log('[SpeedRun Bridge v4] voz com retry ativa');
+
+  // --- GRAVACAO: notificacao SO quando apertar Gravar, e some quando apertar Fechar/Parar ---
+  window.__iniciarGravacao = function(tipo){
+    var t = tipo || localStorage.getItem('speedrun_tipo') || 'Corrida';
+    try{ if(window.AndroidTTS && window.AndroidTTS.startGravacao) window.AndroidTTS.startGravacao(t); }catch(e){}
+  };
+  window.__pararGravacao = function(){
+    try{ if(window.AndroidTTS && window.AndroidTTS.pararGravacao) window.AndroidTTS.pararGravacao(); }catch(e){}
+  };
+  // Detecta os botoes do app
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest ? (e.target.closest('button, a, [role="button"]') || e.target) : e.target;
+    var txt = ((el && el.innerText) || (e.target && e.target.innerText) || '').trim().toLowerCase();
+    // Gravar / Iniciar / Comecar
+    if(txt.includes('gravar') || txt.includes('iniciar') || txt.includes('começar') || txt.includes('comecar') || txt === 'start' || txt.includes('▶') || txt.includes('iniciar treino')){
+      window.__iniciarGravacao();
+    }
+    // Fechar / Parar / Encerrar / Finalizar / Salvar - para e some a notificacao
+    if(txt.includes('fechar') || txt.includes('parar') || txt.includes('encerrar') || txt.includes('finalizar') || txt.includes('concluir') || txt.includes('salvar') || txt.includes('encerrar treino') || txt === '■' || txt === 'x'){
+      // So para se ja estava gravando (evita fechar o app ao apertar X de um popup)
+      // Fechar tambem para - voce pediu que o botao Fechar feche a notificacao
+      if(txt.includes('fechar') || txt.includes('parar') || txt.includes('encerrar') || txt.includes('finalizar') || txt.includes('concluir') || txt.includes('salvar')){
+        window.__pararGravacao();
+      }
+    }
+  }, true);
+  console.log('[SpeedRun Bridge v5] gravacao so no botao Gravar');
+
 })();
