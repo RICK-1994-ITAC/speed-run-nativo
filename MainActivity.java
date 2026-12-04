@@ -40,6 +40,23 @@ public class MainActivity extends BridgeActivity {
             }catch(Exception ignored){}
         }
         @JavascriptInterface public boolean isNativeTTS(){ return true; }
+        @JavascriptInterface public void startGravacao(String tipo){
+            if(tipo!=null && !tipo.isEmpty()) MainActivity.this.getSharedPreferences("speedrun", MODE_PRIVATE).edit().putString("tipo_exercicio", tipo).apply();
+            try{
+                Intent i = new Intent(MainActivity.this, GpsForegroundService.class);
+                if(tipo!=null) i.putExtra("tipo", tipo);
+                i.putExtra("reset", true);
+                if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) startForegroundService(i); else startService(i);
+            }catch(Exception ignored){}
+        }
+        @JavascriptInterface public void pararGravacao(){
+            try{
+                Intent i = new Intent(MainActivity.this, GpsForegroundService.class);
+                i.putExtra("stop", true);
+                startService(i);
+            }catch(Exception ignored){}
+            try{ stopService(new Intent(MainActivity.this, GpsForegroundService.class)); }catch(Exception ignored){}
+        }
     }
 
     // Tenta injetar o AndroidTTS varias vezes ate o WebView existir - antes era so 1 vez e o WebView ainda era nulo
@@ -61,7 +78,7 @@ public class MainActivity extends BridgeActivity {
             if(status==TextToSpeech.SUCCESS){ try{ tts.setLanguage(new Locale("pt","BR")); }catch(Exception ignored){} }
         });
         pedirPermissoes();
-        iniciarServico();
+        // NAO inicia o servico aqui - so quando apertar Gravar. Antes ele ligava sozinho ao abrir o app.
         locReceiver = new BroadcastReceiver(){
             @Override public void onReceive(Context ctx, Intent intent){
                 double lat=intent.getDoubleExtra("lat",0);
@@ -98,7 +115,6 @@ public class MainActivity extends BridgeActivity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res){
         super.onRequestPermissionsResult(code, perms, res);
-        iniciarServico();
         injetarTTS();
     }
 }

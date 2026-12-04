@@ -84,7 +84,17 @@ public class GpsForegroundService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        // Se veio ordem de parar (botao Fechar / Parar), some a notificacao e mata o servico
+        if(intent!=null && intent.getBooleanExtra("stop", false)){
+            if(handler!=null && ticker!=null) handler.removeCallbacks(ticker);
+            try{ if(fused!=null && callback!=null) fused.removeLocationUpdates(callback); }catch(Exception ignored){}
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         createChannel();
+        // Zera tempo e distancia a cada nova gravacao
+        startTime = System.currentTimeMillis(); totalDistM = 0; hasLast = false;
         if(intent!=null && intent.hasExtra("tipo")){ getSharedPreferences("speedrun",MODE_PRIVATE).edit().putString("tipo_exercicio", intent.getStringExtra("tipo")).apply(); }
         if(intent!=null && intent.hasExtra("reset") && intent.getBooleanExtra("reset",false)){ startTime=System.currentTimeMillis(); totalDistM=0; hasLast=false; }
         startForeground(1, montarNotificacao(tipo()+" - aguardando GPS..."));
