@@ -41,7 +41,13 @@
     }catch(e){}
     return false;
   }
-  function falarComRetry(texto){
+  function falarComRetry(texto, utterance){
+    if(utterance) window.__utterAtual = utterance;
+    // Cria id unico e usa speakId para o nativo avisar quando terminar
+    var id = 'tts-' + Date.now() + '-' + Math.floor(Math.random()*10000);
+    try{
+      if(window.AndroidTTS && window.AndroidTTS.speakId){ window.AndroidTTS.speakId(String(texto), id); return true; }
+    }catch(e){}
     if(falarNativo(texto)) return true;
     // AndroidTTS ainda nao injetado - guarda e tenta por 3 segundos
     filaVoz.push(texto);
@@ -73,7 +79,7 @@
     } else {
       window.speechSynthesis = {
         getVoices: function(){ return fakeVoices; },
-        speak: function(u){ falarComRetry(u && u.text ? u.text : String(u||'')); },
+        speak: function(u){ falarComRetry(u && u.text ? u.text : String(u||''), u); },
         cancel: function(){ filaVoz=[]; }, pause: function(){}, resume: function(){},
         onvoiceschanged: null, pending: false, speaking: false, paused: false
       };
@@ -87,12 +93,44 @@
   document.addEventListener('touchstart', unlock, { once:true });
   document.addEventListener('click', unlock, { once:true });
 
+  // --- V7: controle real de gravacao + fim da fala ---
+  window.__gravando = false;
+  window.__utterAtual = null;
+  window.__onTtsEnd = function(id){
+    // Avisa o app que terminou - dispara onend da frase atual
+    try{
+      if(window.__utterAtual && window.__utterAtual.onend) window.__utterAtual.onend();
+      if(window.__utterAtual && window.__utterAtual.onEnd) window.__utterAtual.onEnd();
+    }catch(e){}
+    window.__utterAtual = null;
+    window.dispatchEvent(new CustomEvent('tts-end', { detail: id }));
+  };
+  // Vigia a tela: se aparecer "Pausar / Parar / Finalizar" ou o cronometro correndo, e porque comecou a gravar
+  // Isso pega o botao Gravar mesmo que ele esteja escrito "Iniciar Corrida" ou so com icone
+  setInterval(function(){
+    try{
+      var txt = document.body ? document.body.innerText || '' : '';
+      var temParar = /Parar|Pausar|Finalizar|Encerrar treino/i.test(txt);
+      var temGravando = /Gravando|Em andamento|Treino em andamento/i.test(txt);
+      if((temParar || temGravando) && !window.__gravando){
+        window.__gravando = true;
+        window.__iniciarGravacao();
+      }
+      // Se sumiu o botao Parar e nao tem mais "Gravando", considera parado
+      if(window.__gravando && !temParar && !temGravando){
+        // So marca como parado se o usuario clicou em Fechar/Parar antes - nao desliga sozinho
+      }
+    }catch(e){}
+  }, 1500);
+
   // --- GRAVACAO: notificacao SO quando apertar Gravar, e some quando apertar Fechar/Parar ---
   window.__iniciarGravacao = function(tipo){
+    window.__gravando = true;
     var t = tipo || localStorage.getItem('speedrun_tipo') || 'Corrida';
     try{ if(window.AndroidTTS && window.AndroidTTS.startGravacao) window.AndroidTTS.startGravacao(t); }catch(e){}
   };
   window.__pararGravacao = function(){
+    window.__gravando = false;
     try{ if(window.AndroidTTS && window.AndroidTTS.pararGravacao) window.AndroidTTS.pararGravacao(); }catch(e){}
   };
   // Detecta os botoes do app
@@ -103,13 +141,11 @@
     if(txt.includes('gravar') || txt.includes('iniciar') || txt.includes('começar') || txt.includes('comecar') || txt === 'start' || txt.includes('▶') || txt.includes('iniciar treino')){
       window.__iniciarGravacao();
     }
-    // Fechar / Parar / Encerrar / Finalizar / Salvar - para e some a notificacao
-    if(txt.includes('fechar') || txt.includes('parar') || txt.includes('encerrar') || txt.includes('finalizar') || txt.includes('concluir') || txt.includes('salvar') || txt.includes('encerrar treino') || txt === '■' || txt === 'x'){
-      // So para se ja estava gravando (evita fechar o app ao apertar X de um popup)
-      // Fechar tambem para - voce pediu que o botao Fechar feche a notificacao
-      if(txt.includes('fechar') || txt.includes('parar') || txt.includes('encerrar') || txt.includes('finalizar') || txt.includes('concluir') || txt.includes('salvar')){
-        window.__pararGravacao();
-      }
+    // Fechar / Parar / Encerrar / Finalizar - para e some a notificacao, MAS SO SE ESTIVER GRAVANDO
+    // Salvar frase NAO para mais - antes o Salvar da frase era confundido com Salvar do treino
+    if(window.__gravando && (txt.includes('fechar') || txt.includes('parar') || txt.includes('encerrar') || txt.includes('finalizar') || txt.includes('concluir') || txt === '■')){
+      window.__gravando = false;
+      window.__pararGravacao();
     }
   }, true);
     // Reaplica a voz a cada 1s - o app recria o speechSynthesis e apagava o override
@@ -120,7 +156,7 @@
       }
       if(window.speechSynthesis && !window.speechSynthesis.__speedrunPatched){
         window.speechSynthesis.__speedrunPatched = true;
-        window.speechSynthesis.speak = function(u){ falarComRetry(u && u.text ? u.text : String(u||'')); };
+        window.speechSynthesis.speak = function(u){ falarComRetry(u && u.text ? u.text : String(u||''), u); };
       }
     }catch(e){}
   }, 1000);
@@ -129,6 +165,6 @@
     var txt = ((e.target && e.target.innerText) || '').toLowerCase();
     if(txt.includes('gravar') || txt.includes('iniciar')){ setTimeout(function(){ falarComRetry('Gravação iniciada'); }, 300); }
   }, true);
-  console.log('[SpeedRun Bridge v6] setTipo nao liga servico + voz reaplicada');
+  console.log('[SpeedRun Bridge v7] setTipo nao liga servico + voz reaplicada');
 
 })();
