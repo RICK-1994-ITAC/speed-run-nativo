@@ -28,16 +28,15 @@ public class MainActivity extends BridgeActivity {
     public class TTSInterface {
         @JavascriptInterface public void speak(String text){
             if(tts==null || text==null) return;
-            try{ tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "speedrun"); }catch(Exception ignored){}
+            if(text.trim().isEmpty()) return; // desbloqueio manda ' ' - nao fala nada
+            try{ tts.speak(text, TextToSpeech.QUEUE_ADD, null, "speedrun-"+System.currentTimeMillis()); }catch(Exception ignored){}
         }
+        @JavascriptInterface public void falar(String text){ speak(text); }
         @JavascriptInterface public void setTipo(String tipo){
+            // SO salva o tipo. NUNCA liga o servico aqui - senao a notificacao abre sozinha ao abrir o app.
+            // O servico so liga em startGravacao(), que so o botao Gravar chama.
             if(tipo==null) return;
             MainActivity.this.getSharedPreferences("speedrun", MODE_PRIVATE).edit().putString("tipo_exercicio", tipo).apply();
-            try{
-                Intent i = new Intent(MainActivity.this, GpsForegroundService.class);
-                i.putExtra("tipo", tipo);
-                if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) startForegroundService(i); else startService(i);
-            }catch(Exception ignored){}
         }
         @JavascriptInterface public boolean isNativeTTS(){ return true; }
         @JavascriptInterface public void startGravacao(String tipo){

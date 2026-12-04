@@ -121,10 +121,18 @@ public class GpsForegroundService extends Service {
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentIntent(pi).setOngoing(true).setOnlyAlertOnce(true).build();
     }
+    private String ritmo(){
+        if(totalDistM < 50) return "--:-- /km";
+        long s = (System.currentTimeMillis()-startTime)/1000;
+        double km = totalDistM/1000.0;
+        if(km<=0) return "--:-- /km";
+        long pace = (long)(s / km);
+        return String.format("%02d:%02d /km", pace/60, pace%60);
+    }
     private void atualizarNotificacao(){
         if(nm==null) return;
-        // Formato pedido: Corrida + tempo + distancia - SEM latitude
-        String t = tipo() + " - " + tempo() + " - " + dist();
+        // Formato pedido: Tipo + tempo + distancia + ritmo - SEM latitude
+        String t = tipo() + " - " + tempo() + " - " + dist() + " - " + ritmo();
         nm.notify(1, montarNotificacao(t));
     }
     @Override public void onDestroy(){
