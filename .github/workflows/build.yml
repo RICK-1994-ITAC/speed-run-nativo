@@ -36,6 +36,14 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Gerar icones do app a partir do www
+        run: |
+          mkdir -p assets
+          cp www/icon-512.png assets/icon.png 2>/dev/null || cp www/icon-192.png assets/icon.png 2>/dev/null || echo "sem icone no www"
+          cp www/icon-512.png assets/icon-foreground.png 2>/dev/null || true
+          npm install @capacitor/assets --no-save || true
+          npx @capacitor/assets generate --android || echo "assets falhou, seguindo com icone padrao"
+
       - name: Corrigir arquivos nativos e dependencias
         run: |
           PKG=$(grep -o '"appId"[^,]*' capacitor.config.json | cut -d'"' -f4 || echo "")
