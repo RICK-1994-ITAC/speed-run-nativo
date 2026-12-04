@@ -25,10 +25,9 @@ jobs:
       - name: Mostrar arquivos
         run: |
           ls -la
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           cat package.json || echo "sem package.json"
           cat capacitor.config.json || echo "sem capacitor.config.json"
+          cat vercel.json || echo "sem vercel.json"
 
       - name: Instalar dependencias
         run: |
