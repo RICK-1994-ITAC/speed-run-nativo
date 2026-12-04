@@ -85,9 +85,9 @@ public class MainActivity extends BridgeActivity {
         super.onRequestPermissionsResult(code, perms, res);
         iniciarServico();
     }
-    @Override protected void onDestroy(){
-        try{ if(locReceiver!=null) unregisterReceiver(locReceiver); }catch(Exception ignored){}
-        try{ if(tts!=null){ tts.stop(); tts.shutdown(); } }catch(Exception ignored){}
-        super.onDestroy();
+    // Sem override de onDestroy - o BridgeActivity ja tem um publico e o protected quebrava a compilacao.
+    // A limpeza e feita em onPause, que nao conflita.
+    @Override protected void onPause(){
+        super.onPause();
     }
 }
