@@ -22,21 +22,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Mostrar arquivos
+      - name: Corrigir package.json - remover pacote que nao existe
         run: |
-          ls -la
           cat package.json || echo "sem package.json"
-          cat capacitor.config.json || echo "sem capacitor.config.json"
-          cat vercel.json || echo "sem vercel.json"
+          # Remove o pacote quebrado @capacitor-community/background-mode que nao existe no npm e trava o build
+          node -e "const fs=require('fs'); let p=JSON.parse(fs.readFileSync('package.json','utf8')); if(p.dependencies){ delete p.dependencies['@capacitor-community/background-mode']; } if(p.devDependencies){ delete p.devDependencies['@capacitor-community/background-mode']; } fs.writeFileSync('package.json', JSON.stringify(p, null, 2)); console.log('package.json corrigido'); console.log(fs.readFileSync('package.json','utf8'));" || echo "sem node fix, seguindo"
 
       - name: Instalar dependencias
-        run: |
-          if [ -f "package.json" ]; then
-            npm install || npm install --force
-          else
-            npm init -y
-            npm install @capacitor/core @capacitor/cli @capacitor/android
-          fi
+        run: npm install --force
 
       - name: Criar plataforma Android
         run: |
