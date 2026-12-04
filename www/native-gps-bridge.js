@@ -1,4 +1,4 @@
-// Speed Run - ponte nativa v5 - VOZ com retry (corrige AndroidTTS nulo no onCreate)
+// Speed Run - ponte nativa v6 - VOZ com retry (corrige AndroidTTS nulo no onCreate)
 (function(){
   window.__nativeLocation = null; window.__nativeHasGPS = false; window.__nativeDistance = 0;
   window.__androidTTSReady = false;
@@ -112,6 +112,23 @@
       }
     }
   }, true);
-  console.log('[SpeedRun Bridge v5] gravacao so no botao Gravar');
+    // Reaplica a voz a cada 1s - o app recria o speechSynthesis e apagava o override
+  setInterval(function(){
+    try{
+      if(window.speechSynthesis && window.speechSynthesis.getVoices().length===0){
+        window.speechSynthesis.getVoices = function(){ return fakeVoices; };
+      }
+      if(window.speechSynthesis && !window.speechSynthesis.__speedrunPatched){
+        window.speechSynthesis.__speedrunPatched = true;
+        window.speechSynthesis.speak = function(u){ falarComRetry(u && u.text ? u.text : String(u||'')); };
+      }
+    }catch(e){}
+  }, 1000);
+  // Ao apertar Gravar, fala uma confirmacao para desbloquear a voz no Android
+  document.addEventListener('click', function(e){
+    var txt = ((e.target && e.target.innerText) || '').toLowerCase();
+    if(txt.includes('gravar') || txt.includes('iniciar')){ setTimeout(function(){ falarComRetry('Gravação iniciada'); }, 300); }
+  }, true);
+  console.log('[SpeedRun Bridge v6] setTipo nao liga servico + voz reaplicada');
 
 })();
