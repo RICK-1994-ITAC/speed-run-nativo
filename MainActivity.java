@@ -26,12 +26,14 @@ public class MainActivity extends BridgeActivity {
     private int tentativasTTS = 0;
 
     public class TTSInterface {
-        @JavascriptInterface public void speak(String text){
-            if(tts==null || text==null) return;
-            if(text.trim().isEmpty()) return; // desbloqueio manda ' ' - nao fala nada
-            try{ tts.speak(text, TextToSpeech.QUEUE_ADD, null, "speedrun-"+System.currentTimeMillis()); }catch(Exception ignored){}
-        }
+        @JavascriptInterface public void speak(String text){ speakId(text, "id-"+System.currentTimeMillis()); }
         @JavascriptInterface public void falar(String text){ speak(text); }
+        @JavascriptInterface public void speakId(String text, String id){
+            if(tts==null || text==null) return;
+            if(text.trim().isEmpty()) return;
+            try{ tts.speak(text, TextToSpeech.QUEUE_ADD, null, id); }catch(Exception ignored){}
+        }
+        @JavascriptInterface public void cancel(){ try{ if(tts!=null) tts.stop(); }catch(Exception ignored){} }
         @JavascriptInterface public void setTipo(String tipo){
             // SO salva o tipo. NUNCA liga o servico aqui - senao a notificacao abre sozinha ao abrir o app.
             // O servico so liga em startGravacao(), que so o botao Gravar chama.
@@ -74,7 +76,22 @@ public class MainActivity extends BridgeActivity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         tts = new TextToSpeech(this, status -> {
-            if(status==TextToSpeech.SUCCESS){ try{ tts.setLanguage(new Locale("pt","BR")); }catch(Exception ignored){} }
+            if(status==TextToSpeech.SUCCESS){
+                try{ tts.setLanguage(new Locale("pt","BR")); }catch(Exception ignored){}
+                // Avisa o JS quando cada frase termina - sem isso o app trava na 1a frase
+                try{
+                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
+                        @Override public void onStart(String id){}
+                        @Override public void onDone(String id){
+                            try{
+                                final String js = "window.__onTtsEnd('"+id.replace("'","")+"');";
+                                if(getBridge()!=null && getBridge().getWebView()!=null) getBridge().getWebView().post(new Runnable(){ @Override public void run(){ try{ getBridge().getWebView().evaluateJavascript(js, null); }catch(Exception ignored){} } });
+                            }catch(Exception ignored){}
+                        }
+                        @Override public void onError(String id){ onDone(id); }
+                    });
+                }catch(Exception ignored){}
+            }
         });
         pedirPermissoes();
         // NAO inicia o servico aqui - so quando apertar Gravar. Antes ele ligava sozinho ao abrir o app.
