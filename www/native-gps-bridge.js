@@ -1,63 +1,69 @@
-/* Speed Run — ponte GPS nativo.
-   No PWA (navegador) este arquivo NÃO FAZ NADA: o app usa o GPS normal.
-   No APP NATIVO, ele assume o navigator.geolocation.watchPosition e passa
-   a entregar os pontos do serviço em 1º plano (que o Android não congela).
-   O index.html NÃO precisa de nenhuma alteração no código do GPS — basta
-   incluir este arquivo antes de </body>. */
-(function () {
-  var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  window.__isNativeApp = isNative;
-  if (!isNative) return;
+// Speed Run - ponte nativa v2
+// Corrige 3 coisas que nao funcionam no WebView: GPS, notificacao e voz
+(function(){
+  window.__nativeLocation = null;
+  window.__nativeHasGPS = false;
 
-  var listeners = {};   // id -> success callback
-  var nextId = 1;
-  var queue = [];       // pontos que chegaram antes de alguém escutar
-
-  // O serviço nativo chama isso a cada ponto de GPS (1x por segundo).
-  window.__nativeGps = function (p) {
-    var pos = {
-      coords: {
-        latitude: p.lat,
-        longitude: p.lng,
-        accuracy: (p.acc != null ? p.acc : 10),
-        altitude: (p.alt != null ? p.alt : null),
-        altitudeAccuracy: null,
-        heading: null,
-        speed: (p.speed != null ? p.speed / 3.6 : null) // volta para m/s
-      },
-      timestamp: p.t || Date.now()
-    };
-    queue.push(pos);
-    if (queue.length > 5000) queue.shift();
-    Object.keys(listeners).forEach(function (id) {
-      try { listeners[id](pos); } catch (e) {}
-    });
+  // 1. GPS: o servico nativo manda broadcast, o MainActivity injeta aqui via JS.
+  // Se o app web pedir navigator.geolocation, a gente devolve a posicao nativa primeiro.
+  var origWatch = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+  var origGet = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+  function fakePos(cb){
+    if(window.__nativeLocation){
+      var l = window.__nativeLocation;
+      cb({ coords: { latitude: l.lat, longitude: l.lng, speed: l.speed || 0, accuracy: l.accuracy || 10, altitude: null, heading: null }, timestamp: l.time || Date.now() });
+      return true;
+    }
+    return false;
+  }
+  navigator.geolocation.getCurrentPosition = function(su, er, opt){
+    if(fakePos(su)) return 999;
+    return origGet(su, er, opt);
   };
-
-  // Assume o watchPosition: o app continua chamando do mesmo jeito,
-  // mas os pontos agora vêm do serviço nativo em 1º plano.
-  var geo = navigator.geolocation;
-  var origWatch = geo.watchPosition.bind(geo);
-  var origClear = geo.clearWatch.bind(geo);
-  geo.watchPosition = function (success, error, options) {
-    var id = nextId++;
-    listeners[id] = success;
-    // Entrega os pontos que já chegaram (o serviço coleta desde que o app abriu)
-    queue.slice().forEach(function (pos) { try { success(pos); } catch (e) {} });
+  navigator.geolocation.watchPosition = function(su, er, opt){
+    // Chama de 1 em 1s com a posicao nativa + mantem o watch original como fallback
+    var id = setInterval(function(){ fakePos(su); }, 1000);
+    var origId = origWatch(su, er, opt);
+    window.__nativeWatchIds = window.__nativeWatchIds || [];
+    window.__nativeWatchIds.push({interval: id, orig: origId});
     return id;
   };
-  geo.clearWatch = function (id) {
-    delete listeners[id];
-    try { origClear(id); } catch (e) {}
+  // Funcao que o MainActivity chama: window.__onNativeLocation(lat,lng,speed,accuracy,time)
+  window.__onNativeLocation = function(lat, lng, speed, accuracy, time){
+    window.__nativeHasGPS = true;
+    window.__nativeLocation = { lat: lat, lng: lng, speed: speed, accuracy: accuracy, time: time };
+    // Dispara evento para o app escutar se quiser
+    window.dispatchEvent(new CustomEvent('native-location', { detail: window.__nativeLocation }));
   };
 
-  // Permissões certas: precisa aceitar "Permitir o tempo todo" (2º plano).
-  window.__askNativeGpsPermission = async function () {
-    try {
-      var Geo = window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
-      if (!Geo) return false;
-      var r = await Geo.requestPermissions({ permissions: ['location', 'coarseLocation'] });
-      return !!(r && r.location === 'granted');
-    } catch (e) { return false; }
-  };
+  // 2. VOZ: no WebView o speechSynthesis trava se nao der resume. Forca desbloqueio no primeiro toque.
+  function unlockVoice(){
+    try{
+      if('speechSynthesis' in window){
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0; window.speechSynthesis.speak(u);
+      }
+    }catch(e){}
+    try{
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if(Ctx){ var ctx = new Ctx(); if(ctx.state === 'suspended') ctx.resume(); }
+    }catch(e){}
+  }
+  document.addEventListener('touchstart', unlockVoice, { once: true });
+  document.addEventListener('click', unlockVoice, { once: true });
+  var origSpeak = window.speechSynthesis ? window.speechSynthesis.speak.bind(window.speechSynthesis) : null;
+  if(origSpeak){
+    window.__speakSafe = function(texto){
+      try{
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(texto);
+        u.lang = 'pt-BR'; u.rate = 1; u.volume = 1;
+        window.speechSynthesis.speak(u);
+      }catch(e){ console.log('voz falhou', e); }
+    };
+    // Se o app chamar speechSynthesis.speak direto, passa pelo safe
+    window.speechSynthesis.speak = function(u){ window.__speakSafe(u.text); };
+  }
+  console.log('[SpeedRun Bridge v2] carregado - GPS nativo + voz desbloqueada');
 })();
