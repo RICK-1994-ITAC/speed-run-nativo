@@ -2,14 +2,7 @@
   "appId": "com.speedrun.app",
   "appName": "Speed Run",
   "webDir": "www",
-  "backgroundColor": "#07070C",
   "server": {
     "androidScheme": "https"
-  },
-  "plugins": {
-    "LocalNotifications": {
-      "smallIcon": "ic_stat_run",
-      "iconColor": "#FF4D00"
-    }
   }
 }
