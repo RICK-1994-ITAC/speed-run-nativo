@@ -29,12 +29,16 @@ jobs:
       - name: Instalar dependencias
         run: npm install --force
 
+      - name: Instalar CLI do Capacitor (corrige 'could not determine executable')
+        run: npm install @capacitor/cli@7 --no-save
+
       - name: Criar plataforma Android
         run: |
+          ls node_modules/.bin/cap
           if [ ! -d "android" ]; then
-            npx cap add android
+            ./node_modules/.bin/cap add android
           fi
-          npx cap sync android
+          ./node_modules/.bin/cap sync android
 
       - name: Gerar icones do app a partir do www
         run: |
@@ -42,7 +46,7 @@ jobs:
           cp www/icon-512.png assets/icon.png 2>/dev/null || cp www/icon-192.png assets/icon.png 2>/dev/null || echo "sem icone no www"
           cp www/icon-512.png assets/icon-foreground.png 2>/dev/null || true
           npm install @capacitor/assets --no-save || true
-          npx @capacitor/assets generate --android || echo "assets falhou, seguindo com icone padrao"
+          ./node_modules/.bin/capacitor-assets generate --android || npx --yes @capacitor/assets generate --android || echo "assets falhou, seguindo com icone padrao"
 
       - name: Corrigir arquivos nativos e dependencias
         run: |
