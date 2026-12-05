@@ -106,7 +106,7 @@ public class GpsForegroundService extends Service {
     }
     private void createChannel(){
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID,"Speed Run GPS",NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID,"Speed Run GPS",NotificationManager.IMPORTANCE_DEFAULT);
             ch.setDescription("Corrida em andamento");
             if(nm!=null) nm.createNotificationChannel(ch);
         }

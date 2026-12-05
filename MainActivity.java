@@ -69,15 +69,28 @@ public class MainActivity extends BridgeActivity {
                 return;
             }
         }catch(Exception ignored){}
-        tentativasTTS++;
-        if(tentativasTTS < 20){ handler.postDelayed(new Runnable(){ @Override public void run(){ injetarTTS(); } }, 500); }
+        // Sem limite - tenta para sempre, porque o WebView perde a interface a cada navegacao
+        handler.postDelayed(new Runnable(){ @Override public void run(){ injetarTTS(); } }, 500);
     }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         tts = new TextToSpeech(this, status -> {
             if(status==TextToSpeech.SUCCESS){
-                try{ tts.setLanguage(new Locale("pt","BR")); }catch(Exception ignored){}
+                try{
+                    tts.setLanguage(new Locale("pt","BR"));
+                    tts.setPitch(1.15f); // menos grave
+                    tts.setSpeechRate(1.05f);
+                    // Tenta pegar voz feminina pt-BR (Luciana / feminina) se existir
+                    try{
+                        for(android.speech.tts.Voice v : tts.getVoices()){
+                            String n = v.getName().toLowerCase();
+                            if(v.getLocale().toString().startsWith("pt") && (n.contains("fem") || n.contains("luciana") || n.contains("female") || n.contains("mulher"))){
+                                tts.setVoice(v); break;
+                            }
+                        }
+                    }catch(Exception ignored){}
+                }catch(Exception ignored){}
                 // Avisa o JS quando cada frase termina - sem isso o app trava na 1a frase
                 try{
                     tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
@@ -131,6 +144,16 @@ public class MainActivity extends BridgeActivity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res){
         super.onRequestPermissionsResult(code, perms, res);
+        injetarTTS();
+    }
+    // PUBLICO - o BridgeActivity tem onResume/onStart publicos, protected quebra a compilacao
+    @Override public void onResume(){
+        super.onResume();
+        tentativasTTS = 0;
+        injetarTTS();
+    }
+    @Override public void onStart(){
+        super.onStart();
         injetarTTS();
     }
 }
