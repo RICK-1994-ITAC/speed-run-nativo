@@ -34,6 +34,7 @@
   // --- VOZ: tenta falar, se AndroidTTS ainda nao chegou, guarda na fila e tenta de novo ---
   var filaVoz = [];
   var fakeVoices = [{ name: 'Speed Run Nativo', lang: 'pt-BR', default: true, localService: true, voiceURI: 'nativo' }];
+  // Se a interface sumiu apos navegar, pede para o nativo re-injetar no proximo onResume (o app volta a ter AndroidTTS)
   function falarNativo(texto){
     if(!texto) return false;
     try{
@@ -80,7 +81,7 @@
       window.speechSynthesis = {
         getVoices: function(){ return fakeVoices; },
         speak: function(u){ falarComRetry(u && u.text ? u.text : String(u||''), u); },
-        cancel: function(){ filaVoz=[]; }, pause: function(){}, resume: function(){},
+        cancel: function(){ filaVoz=[]; try{ if(window.AndroidTTS && window.AndroidTTS.cancel) window.AndroidTTS.cancel(); }catch(e){} }, pause: function(){}, resume: function(){},
         onvoiceschanged: null, pending: false, speaking: false, paused: false
       };
       window.SpeechSynthesisUtterance = function(t){ this.text=t; this.lang='pt-BR'; this.rate=1; this.volume=1; };
@@ -165,6 +166,6 @@
     var txt = ((e.target && e.target.innerText) || '').toLowerCase();
     if(txt.includes('gravar') || txt.includes('iniciar')){ setTimeout(function(){ falarComRetry('Gravação iniciada'); }, 300); }
   }, true);
-  console.log('[SpeedRun Bridge v7] setTipo nao liga servico + voz reaplicada');
+  console.log('[SpeedRun Bridge v8] setTipo nao liga servico + voz reaplicada');
 
 })();
