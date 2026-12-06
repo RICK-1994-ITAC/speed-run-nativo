@@ -188,7 +188,7 @@ let _speakTimer=null;
 function initVoices(){try{if('speechSynthesis' in window)speechSynthesis.getVoices();}catch(e){}}
 try{if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=initVoices;}}catch(e){}
 document.addEventListener('click',initVoices,{once:true});
-function speak(t){try{if(window.SpeedRunNative&&window.SpeedRunNative.speak){window.SpeedRunNative.speak(String(t));return;}}catch(e){} if(document.hidden)return;try{if(!('speechSynthesis' in window))return;if(_speakTimer)clearTimeout(_speakTimer);try{speechSynthesis.cancel();}catch(e){}_speakTimer=setTimeout(()=>{try{speechSynthesis.resume();let u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';let vs=speechSynthesis.getVoices();let v=vs.find(x=>/pt[-_]BR/i.test(x.lang))||vs.find(x=>/^pt/i.test(x.lang));if(v)u.voice=v;u.onerror=()=>{};speechSynthesis.speak(u);}catch(e){}},80);}catch(e){}}
+function speak(t){try{if(window.SpeedRunNative&&window.SpeedRunNative.speak){window.SpeedRunNative.speak(String(t));return;}}catch(e){} if(document.hidden)return;try{if(!('speechSynthesis' in window))return;if(_speakTimer)clearTimeout(_speakTimer);try{speechSynthesis.cancel();}catch(e){}_speakTimer=setTimeout(()=>{try{speechSynthesis.resume();let u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';let vs=speechSynthesis.getVoices();let v=vs.find(x=>/pt[-_]BR/i.test(x.lang))||vs.find(x=>/brasil|brazil|pt[-_]br/i.test((x.name||'')+' '+(x.lang||'')));if(v)u.voice=v;u.onerror=()=>{};speechSynthesis.speak(u);}catch(e){}},80);}catch(e){}}
 function testVoice(){initVoices();let ok=('speechSynthesis' in window)||!!(window.SpeedRunNative&&window.SpeedRunNative.speak);let st=ok?('falando:'+speechSynthesis.speaking+' pausado:'+speechSynthesis.paused+' na fila:'+speechSynthesis.pending+' vozes:'+speechSynthesis.getVoices().length):'SEM SUPORTE A VOZ NESTE NAVEGADOR - usando voz nativa Android';speak('Teste de voz. Speed Run funcionando. Você consegue!');let el=document.getElementById('voiceStatus');if(el)el.textContent='🧪 Teste enviado — '+st+' • Se não ouviu, suba o volume de MÍDIA do celular.';}
 function fmtSpeak(s){s=Math.floor(s);let h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;if(h>0)return h+' hora'+(h>1?'s':'')+' e '+m+' minuto'+(m!==1?'s':'');if(m>0)return m+' minuto'+(m!==1?'s':'')+' e '+ss+' segundo'+(ss!==1?'s':'');return ss+' segundo'+(ss!==1?'s':'');}
 function fmtPaceSpeak(pc){if(!pc||!isFinite(pc))return 'sem ritmo';let m=Math.floor(pc/60),s=Math.round(pc%60);if(s===60){m++;s=0;}return m+' minuto'+(m!==1?'s':'')+' e '+s+' segundo'+(s!==1?'s':'')+' por quilômetro';}
@@ -536,20 +536,20 @@ applyLock();registerSW();initSB();render();
   var _autoTried=false;
   setInterval(function(){
     try{
-      var gravando = !!(window.running || document.getElementById('liveNotify'));
+      var gravando = !!(running || document.getElementById('liveNotify'));
       var el = document.getElementById('liveNotifyText');
       var txt = el ? el.textContent : '';
       // Atualiza a notificação NATIVA com os dados ao vivo + ícone do app
       if(window.SpeedRunNative && window.SpeedRunNative.updateNotif && txt && txt!=='—'){
         try{ window.SpeedRunNative.updateNotif(txt); }catch(e){}
       }
-      if(window.running && !_autoTried){
+      if(running && !_autoTried){
         _autoTried=true;
         try{ if(typeof enableLiveNotify==='function') enableLiveNotify(); }catch(e){}
         try{ if(typeof enableBackground==='function') enableBackground(); }catch(e){}
         try{ if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) window.Capacitor.Plugins.LocalNotifications.requestPermissions(); }catch(e){}
       }
-      if(!window.running) _autoTried=false;
+      if(!running) _autoTried=false;
     }catch(e){}
   }, 2000);
   // Voz nativa: se o WebView travar com tela bloqueada, o Android fala
@@ -566,7 +566,7 @@ applyLock();registerSW();initSB();render();
   // GPS NATIVO: o serviço Android manda ponto por ponto, mesmo com tela bloqueada / WebView pausado
   window.__nativeGps = function(np){
     try{
-      if(!window.running) return;
+      if(!running) return;
       var acc = np.acc!=null?np.acc:999;
       if(acc>500) return;
       var pos={lat:np.lat,lng:np.lng,alt:np.alt!=null?np.alt:null,t:Date.now(),acc:Math.round(acc)};
@@ -592,8 +592,8 @@ applyLock();registerSW();initSB();render();
   var _wasRunning=false;
   setInterval(function(){
     try{
-      if(window.running && !_wasRunning){ _wasRunning=true; if(window.SpeedRunNative&&window.SpeedRunNative.startGps) window.SpeedRunNative.startGps(); }
-      if(!window.running && _wasRunning){ _wasRunning=false; if(window.SpeedRunNative&&window.SpeedRunNative.stopGps) window.SpeedRunNative.stopGps(); }
+      if(running && !_wasRunning){ _wasRunning=true; if(window.SpeedRunNative&&window.SpeedRunNative.startGps) window.SpeedRunNative.startGps(); }
+      if(!running && _wasRunning){ _wasRunning=false; if(window.SpeedRunNative&&window.SpeedRunNative.stopGps) window.SpeedRunNative.stopGps(); }
     }catch(e){}
   }, 1000);
 })();
