@@ -560,4 +560,42 @@ applyLock();registerSW();initSB();render();
   };
 })();
 </script>
+
+<script>
+(function(){
+  // GPS NATIVO: o serviço Android manda ponto por ponto, mesmo com tela bloqueada / WebView pausado
+  window.__nativeGps = function(np){
+    try{
+      if(!window.running) return;
+      var acc = np.acc!=null?np.acc:999;
+      if(acc>500) return;
+      var pos={lat:np.lat,lng:np.lng,alt:np.alt!=null?np.alt:null,t:Date.now(),acc:Math.round(acc)};
+      var el=document.getElementById('gpsStatus'); if(el) el.textContent='🛰️ GPS nativo • Precisão '+Math.round(acc)+'m • '+path.length+' pontos';
+      if(typeof lastPos!=='undefined' && lastPos){
+        var d=hav(lastPos,pos);
+        var dt=Math.max(1,(pos.t-lastPos.t)/1000);
+        var spd=d/(dt/3600);
+        var maxSpd=(typeof currentSport!=='undefined'&&currentSport==='Pedalada')?90:45;
+        if(d>0.00001 && spd<=maxSpd){
+          dist+=d;
+          var kmMark=Math.floor(dist);
+          if(kmMark>(window._lastKm||0)){ window._lastKm=kmMark; window._lastAnnouncedKm=kmMark; if(typeof announceVoice==='function') announceVoice(kmMark); }
+        }
+      }
+      lastPos=pos; if(typeof path!=='undefined') path.push(pos);
+      try{ if(typeof poly!=='undefined'&&poly) poly.setLatLngs(path.map(function(pp){return [pp.lat,pp.lng];})); }catch(e){}
+      var ld=document.getElementById('lDist'); if(ld) ld.textContent=dist.toFixed(2);
+      if(typeof updateLiveNotify==='function') updateLiveNotify();
+    }catch(e){}
+  };
+  // Liga/desliga GPS nativo junto com a corrida
+  var _wasRunning=false;
+  setInterval(function(){
+    try{
+      if(window.running && !_wasRunning){ _wasRunning=true; if(window.SpeedRunNative&&window.SpeedRunNative.startGps) window.SpeedRunNative.startGps(); }
+      if(!window.running && _wasRunning){ _wasRunning=false; if(window.SpeedRunNative&&window.SpeedRunNative.stopGps) window.SpeedRunNative.stopGps(); }
+    }catch(e){}
+  }, 1000);
+})();
+</script>
 </body></html>
