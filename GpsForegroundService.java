@@ -1,6 +1,7 @@
 package com.speedrun.app;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
@@ -79,7 +80,10 @@ public class GpsForegroundService extends Service {
         }
     }
     private Notification buildNotification(String title, String text) {
-        return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setOngoing(true).build();
+        Intent open = new Intent(this, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setOngoing(true).setContentIntent(pi).setOnlyAlertOnce(true).build();
     }
     private static String lastNotif = "Speed Run - GPS ativo";
     public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
