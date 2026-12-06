@@ -46,14 +46,19 @@ body:has(#s-login.on) header,body:has(#s-login.on) .tabs{display:none!important}
 .showpass{position:absolute;right:12px;bottom:14px;background:#242433;border:1px solid #333;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer}.login-logo-title{font-size:42px;font-weight:1000;letter-spacing:-1.5px;margin:6px 0 2px}.login-logo-title b{color:#FF4D00}.field{position:relative;text-align:left}.field label{display:block;font-size:13px;font-weight:800;color:#A6A6B5;margin:14px 0 4px 4px}.field input{padding:18px 18px 18px 52px;font-size:17px}.field .ico{position:absolute;left:16px;bottom:20px;font-size:22px}.divider{display:flex;align-items:center;gap:12px;color:#A6A6B5;font-size:12px;margin:18px 0}.divider:before,.divider:after{content:'';flex:1;height:1px;background:#2A2A35}.progress{height:10px;background:#262633;border-radius:999px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:linear-gradient(90deg,#FF4D00,#FFC400);border-radius:999px}
 </style>
 <style>
-.card, .screen, #s-home, #s-record { overflow:hidden; }
-.card *, .screen * { min-width:0; box-sizing:border-box; overflow-wrap:anywhere; word-break:break-word; }
+/* Não trava a rolagem vertical — só impede quebrar para a lateral */
+html, body { max-width:100vw; overflow-x:hidden; }
+.screen { overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+#s-login { overflow-y:auto; }
+.card { overflow-x:hidden; max-width:100%; }
+.card *, .screen * { min-width:0; box-sizing:border-box; }
+img, video, input, select, textarea, button { max-width:100%; }
 .row { flex-wrap:wrap; }
 #srHomeRankingList > div, #srHomeRankingList div { display:flex; gap:10px; align-items:center; overflow:hidden; }
 #srHomeRankingList b, #srHomeRankingList span, #srHomeRankingList p { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #srHomeRankingList b { flex:1; }
-.act-card, [class*="act"] { overflow:hidden; }
-button { white-space:normal; }
+/* Quebra só textos longos sem espaço (e-mail, link) — sem travar a tela */
+.card p, .card span, .card b, .card div { overflow-wrap:anywhere; }
 </style>
 </head><body>
 <header><div class="logo">SPEED <b>RUN</b><small>CORRA • PEDALE • SUPERE</small></div><div style="display:flex;gap:8px;align-items:center"><span id="proBadge"></span><label class="avatar" id="headerAvatar" for="avatarInput">👤</label></div></header><input type="file" id="avatarInput" accept="image/*" onchange="onAvatarFile(event)" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
