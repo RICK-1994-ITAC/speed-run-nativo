@@ -5,9 +5,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
-import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
 import com.getcapacitor.BridgeActivity;
 import java.util.Locale;
 import java.util.Set;
@@ -25,20 +23,6 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         GpsForegroundService.setBridge(getBridge());
         try { getBridge().getWebView().addJavascriptInterface(new NativeBridge(this), "SpeedRunNative"); } catch(Exception ignored) {}
-        // WebView: liberar GPS do navegador também
-        try {
-            getBridge().getWebView().setWebChromeClient(new WebChromeClient(){
-                @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb){ cb.invoke(origin, true, false); }
-            });
-        } catch(Exception ignored) {}
-        // Permissões: localização + notificação (Android 13+)
-        try {
-            java.util.ArrayList<String> need = new java.util.ArrayList<>();
-            if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_FINE_LOCATION);
-            if(checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
-            if(!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1001);
-        } catch(Exception ignored) {}
         // Voz FEMININA, tom mais agudo, não grave
         try { tts = new TextToSpeech(this, s -> {
             if(s==TextToSpeech.SUCCESS && tts!=null){
@@ -47,18 +31,27 @@ public class MainActivity extends BridgeActivity {
                 tts.setSpeechRate(1.05f);
                 try {
                     Set<android.speech.tts.Voice> voices = tts.getVoices();
+                    android.speech.tts.Voice best=null, bestFemaleBR=null, bestBR=null;
                     if(voices!=null){
-                        android.speech.tts.Voice best=null;
                         for(android.speech.tts.Voice v: voices){
-                            String n=v.getName().toLowerCase(Locale.ROOT);
-                            if(!v.getLocale().toString().toLowerCase(Locale.ROOT).startsWith("pt")) continue;
-                            if(n.contains("femin")||n.contains("female")||n.contains("luciana")||n.contains("camila")||n.contains("daniela")||n.contains("female")){ best=v; break; }
-                            if(best==null && !n.contains("masc") && !n.contains("male") && !n.contains("daniel") && !n.contains("felipe")) best=v;
+                            String loc = v.getLocale().toString().toLowerCase(Locale.ROOT); // ex: pt_br
+                            String n = v.getName().toLowerCase(Locale.ROOT);
+                            boolean isBR = loc.equals("pt_br") || loc.equals("pt-br") || n.contains("pt-br") || n.contains("pt_br") || n.contains("brasil") || n.contains("brazil") || n.contains("br_");
+                            boolean isPT = loc.startsWith("pt_pt") || n.contains("pt-pt") || n.contains("portugal");
+                            if(isPT) continue; // NUNCA pegar voz de Portugal
+                            if(!isBR) continue; // Só aceitar Brasil
+                            boolean female = n.contains("femin")||n.contains("female")||n.contains("luciana")||n.contains("camila")||n.contains("daniela")||n.contains("female")||n.contains("woman");
+                            boolean male = n.contains("masc")||n.contains("male")||n.contains("daniel")||n.contains("felipe")||n.contains("man");
+                            if(female && bestFemaleBR==null) bestFemaleBR=v;
+                            if(!male && bestBR==null) bestBR=v;
+                            if(best==null) best=v;
                         }
-                        if(best!=null) tts.setVoice(best);
                     }
+                    android.speech.tts.Voice chosen = (bestFemaleBR!=null)?bestFemaleBR:((bestBR!=null)?bestBR:best);
+                    if(chosen!=null) tts.setVoice(chosen);
+                    // Trava o idioma em Brasil, nunca Portugal
+                    tts.setLanguage(new Locale("pt","BR"));
                 } catch(Exception ignored) {}
-            }
         }); } catch(Exception ignored) {}
     }
     public static void speakStatic(String txt){
