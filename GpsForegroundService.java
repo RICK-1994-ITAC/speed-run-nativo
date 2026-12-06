@@ -83,12 +83,13 @@ public class GpsForegroundService extends Service {
         Intent open = new Intent(this, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setOngoing(true).setContentIntent(pi).setOnlyAlertOnce(true).build();
+        return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setOngoing(true).setLargeIcon(getLargeIcon()).setContentIntent(pi).setOnlyAlertOnce(true).build();
     }
     private static String lastNotif = "Speed Run - GPS ativo";
     public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
     private static GpsForegroundService instance;
-    private int getIconRes(){ try{ int id = getResources().getIdentifier("ic_stat_run","mipmap",getPackageName()); if(id!=0) return id; }catch(Exception ignored){} return android.R.drawable.ic_menu_mylocation; }
+    private android.graphics.Bitmap getLargeIcon(){ try{ int id=getResources().getIdentifier("ic_notif_large","drawable",getPackageName()); if(id==0) id=getResources().getIdentifier("ic_notif_large","mipmap",getPackageName()); if(id!=0) return android.graphics.BitmapFactory.decodeResource(getResources(), id); }catch(Exception ignored){} return null; }
+    private int getIconRes(){ try{ int id = getResources().getIdentifier("ic_stat_run","drawable",getPackageName()); if(id==0) id = getResources().getIdentifier("ic_stat_run","mipmap",getPackageName()); if(id!=0) return id; }catch(Exception ignored){} return android.R.drawable.ic_menu_mylocation; }
     private void updateNotification(String title, String text) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
