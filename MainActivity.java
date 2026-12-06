@@ -35,7 +35,7 @@ public class MainActivity extends BridgeActivity {
         try{
             if(tts==null) return;
             tts.setLanguage(new Locale("pt","BR"));
-            if("masculina".equals(voiceGender)){ tts.setPitch(0.65f); tts.setSpeechRate(0.95f); }
+            if("masculina".equals(voiceGender)){ tts.setPitch(0.60f); tts.setSpeechRate(0.95f); }
             else { tts.setPitch(1.0f); tts.setSpeechRate(1.0f); }
             try{
                 Set<android.speech.tts.Voice> voices = tts.getVoices();
@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
                         boolean isBR=loc.equals("pt_br")||loc.equals("pt-br")||n.contains("pt-br")||n.contains("brasil")||n.contains("brazil");
                         if(!isBR) continue;
                         boolean female=n.contains("femin")||n.contains("female")||n.contains("luciana")||n.contains("camila")||n.contains("woman");
-                        boolean male=n.contains("masc")||n.contains("male")||n.contains("daniel")||n.contains("felipe");
+                        boolean male=n.contains("masc")||n.contains("male")||n.contains("daniel")||n.contains("felipe")||n.contains("google")&&n.contains("masculino")||n.contains("pt-br-x-");
                         if("masculina".equals(voiceGender) && male){ best=v; break; }
                         if("feminina".equals(voiceGender) && female){ best=v; break; }
                         if(best==null && !female && !male) best=v;
@@ -73,8 +73,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         GpsForegroundService.setBridge(getBridge());
         try { getBridge().getWebView().addJavascriptInterface(new NativeBridge(this), "SpeedRunNative"); } catch (Exception ignored) {}
-        // Pede TODAS as permissões de uma vez na primeira abertura
-        requestAllPermissions();
+        // NÃO pede permissão sozinho — a tela de permissões do app pede quando o usuário apertar LIBERAR
         try {
             tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
                 @Override public void onInit(int s) { if(s==TextToSpeech.SUCCESS) applyVoiceSettings(); }

@@ -80,7 +80,7 @@ public class GpsForegroundService extends Service {
         try{
             if(tts==null) return;
             tts.setLanguage(new Locale("pt","BR"));
-            if("masculina".equals(voiceGender)){ tts.setPitch(0.65f); tts.setSpeechRate(0.95f); } else { tts.setPitch(1.0f); tts.setSpeechRate(1.0f); }
+            if("masculina".equals(voiceGender)){ tts.setPitch(0.60f); tts.setSpeechRate(0.95f); } else { tts.setPitch(1.0f); tts.setSpeechRate(1.0f); }
             try{
                 java.util.Set<android.speech.tts.Voice> voices = tts.getVoices();
                 if(voices!=null){
