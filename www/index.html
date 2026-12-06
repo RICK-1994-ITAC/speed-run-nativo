@@ -47,6 +47,16 @@ body:has(#s-login.on) header,body:has(#s-login.on) .tabs{display:none!important}
 </style>
 <style>
 /* Correção sem quebrar letra por letra */
+/* CAUSA DO FALAR SAINDO: .btn tem width:100% + padding sem box-sizing -> estoura a coluna. Corrige aqui. */
+*, *::before, *::after { box-sizing: border-box; }
+.btn { box-sizing: border-box; min-width: 0; }
+.sr-voice-grid { display:flex !important; flex-direction:column !important; gap:10px; margin-top:10px; width:100%; }
+.sr-voice-grid .btn { font-size:16px !important; padding:16px 12px !important; width:100% !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; }
+.sr-voice-grid2 { display:flex !important; flex-direction:column !important; gap:10px; margin-top:8px; width:100%; }
+.sr-voice-grid2 .btn { font-size:16px !important; padding:16px 12px !important; width:100% !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; }
+/* Ranking: nome NUNCA corta com reticências */
+#srHomeRankingList b, #rankList b { white-space:normal !important; overflow:visible !important; text-overflow:clip !important; }
+
 html, body { max-width:100vw; overflow-x:hidden; }
 .screen { overflow-x:hidden; overflow-y:auto; }
 .card { max-width:100%; padding:14px; border-radius:18px; }
@@ -57,7 +67,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 .feed-item b{ font-size:14px; line-height:1.35; word-break:normal; overflow-wrap:normal; }
 .feed-item .mut{ font-size:12px; line-height:1.4; word-break:normal; overflow-wrap:normal; }
 .feed-item button{ flex:0 0 auto; font-size:12px; padding:8px 10px; white-space:nowrap; }
-#srHomeRankingList b, #srHomeRankingList span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
 </style>
 </head><body>
 <header><div class="logo">SPEED <b>RUN</b><small>CORRA • PEDALE • SUPERE</small></div><div style="display:flex;gap:8px;align-items:center"><span id="proBadge"></span><label class="avatar" id="headerAvatar" for="avatarInput">👤</label></div></header><input type="file" id="avatarInput" accept="image/*" onchange="onAvatarFile(event)" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
@@ -76,7 +86,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div id="s-home" class="screen">
 <div class="hero"><span class="chip">🔥 HOJE É DIA DE SUPERAR</span><h1>Bora correr<br>mais rápido?</h1><p>GPS ao vivo, ritmo, calorias e vídeo da sua rota.</p><div class="cta"><button class="btn btn-w btn-sm" onclick="startQuick('Corrida')">▶ COMEÇAR AGORA</button><button class="btn btn-dark btn-sm" onclick="show('pro')">⭐ VIRAR PRO</button></div></div>
 
-<div id="planBanner" class="card" style="display:none"></div><div id="offlineBanner" class="card" style="display:none;border-color:#FFC400"></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>📊 Seu instantâneo</h3><a href="#" onclick="show('hist');return false" style="color:#FF7A00;font-weight:800;text-decoration:none">Ver tudo →</a></div><div class="grid3"><div class="kpi"><b id="wAct">0</b><span>ATIVIDADES</span></div><div class="kpi"><b id="wTime">0h</b><span>TEMPO</span></div><div class="kpi"><b id="wDist">0 km</b><span>DISTÂNCIA</span></div></div><div class="progress"><i id="weekBar" style="width:30%"></i></div><p class="mut" style="margin:8px 0 0">Meta da semana: 15 km • Falta <span id="weekLeft">15 km</span></p></div>
+<div id="homeMontageCard" class="card" style="display:none;border-color:#FF4D00"><h3>🎨 Montagem PRO</h3><p class="mut">Sua foto ou vídeo + quadro com ritmo, distância e tempo. PNG transparente recortado para postar onde quiser.</p><button class="btn btn-o" onclick="openMontagem()">🎨 ABRIR MONTAGEM PRO</button></div><div id="planBanner" class="card" style="display:none"></div><div id="offlineBanner" class="card" style="display:none;border-color:#FFC400"></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>📊 Seu instantâneo</h3><a href="#" onclick="show('hist');return false" style="color:#FF7A00;font-weight:800;text-decoration:none">Ver tudo →</a></div><div class="grid3"><div class="kpi"><b id="wAct">0</b><span>ATIVIDADES</span></div><div class="kpi"><b id="wTime">0h</b><span>TEMPO</span></div><div class="kpi"><b id="wDist">0 km</b><span>DISTÂNCIA</span></div></div><div class="progress"><i id="weekBar" style="width:30%"></i></div><p class="mut" style="margin:8px 0 0">Meta da semana: 15 km • Falta <span id="weekLeft">15 km</span></p></div>
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="sport on" onclick="startQuick('Corrida')"><span>🏃</span><b>Corrida</b><small class="mut">GPS • Ritmo • Calorias</small></button><button class="sport" onclick="startQuick('Pedalada')"><span>🚴</span><b>Pedalada</b><small class="mut">Velocidade • Rota</small></button><button class="sport" onclick="startQuick('Caminhada')"><span>🚶</span><b>Caminhada</b><small class="mut">Leve • Diário</small></button><button class="sport" onclick="startQuick('Musculação')"><span>💪</span><b>Musculação</b><small class="mut">Força • Séries</small></button></div>
 
@@ -93,6 +103,45 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div style="display:flex;justify-content:space-between;align-items:center"><h1 id="recordTitle" style="font-size:26px;margin:0">Corrida</h1><span class="chip"><span class="pulse"></span> <span id="gpsStatus2">GPS</span></span></div>
 <p class="mut" id="gpsStatus">🛰️ Abra pelo link HTTPS da Vercel e permita a localização.</p>
 <div id="map"></div><div id="srCompassBadge" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="background:#111;border:1px solid #444;border-radius:999px;padding:8px 12px">🧭 <span id="srCompassNeedle2" style="display:inline-block">↑</span> <span id="srLiveHeading">0°</span></span><span class="mut">Gire o celular — a seta gira junto</span></div>
+<div id="srMapTypesPanel" style="display:none;background:#111;border:1px solid #333;border-radius:16px;padding:12px;margin-top:8px">
+  <b>Tipos de mapa</b>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+    <button data-srmap="padrao" onclick="srSetMapTypeStrava('padrao')" style="background:#111;border:1px solid #333;border-radius:12px;padding:10px 4px;color:#fff;font-size:12px">🗺️<br>Padrão</button>
+    <button data-srmap="satelite" onclick="srSetMapTypeStrava('satelite')" style="background:#111;border:1px solid #333;border-radius:12px;padding:10px 4px;color:#fff;font-size:12px">🛰️<br>Satélite</button>
+    <button data-srmap="hibrido" onclick="srSetMapTypeStrava('hibrido')" style="background:#3A1A00;border:1px solid #FF4D00;border-radius:12px;padding:10px 4px;color:#fff;font-size:12px">🌍<br>Híbrido</button>
+    <button data-srmap="inverno" onclick="srSetMapTypeStrava('inverno')" style="background:#111;border:1px solid #333;border-radius:12px;padding:10px 4px;color:#fff;font-size:12px">❄️<br>Inverno</button>
+  </div>
+  <p class="mut" style="margin:8px 0 0">Heatmap e camadas em breve — igual ao Strava.</p>
+</div>
+<div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
+  <button class="btn btn-g btn-sm" onclick="srToggleMapTypes()">🗺️ Tipo de mapa</button>
+  <button class="btn btn-g btn-sm" onclick="srToggle3D()">3D</button>
+  <button class="btn btn-g btn-sm" onclick="srRecenter()">🧭 Recentralizar</button>
+</div>
+<div id="srStravaCard" style="background:#000;border:1px solid #333;border-radius:16px;padding:12px;margin-top:10px">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b id="srStravaStatus" style="background:#333;color:#fff;padding:4px 10px;border-radius:999px;font-size:12px">Pronto para começar</b><span class="mut" id="srStravaSport">Corrida</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;margin-top:10px">
+    <div><div id="srStravaTime" style="font-size:22px;font-weight:900">00:00</div><div class="mut" style="font-size:11px">Tempo</div></div>
+    <div><div id="srStravaPace" style="font-size:22px;font-weight:900">--:--</div><div class="mut" style="font-size:11px">Média parcial (/km)</div></div>
+    <div><div style="font-size:22px;font-weight:900"><span id="srStravaDist">0.00</span></div><div class="mut" style="font-size:11px">Distância (km)</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+    <button class="btn btn-o" id="srStravaPauseBtn" onclick="if(!running){ startOrOpenRec(); } else { pauseRun(); }">▶ Iniciar</button>
+    <button class="btn btn-g" onclick="srOpenSaveScreen()">■ Concluir</button>
+  </div>
+</div>
+<div id="srSaveScreen" style="display:none;position:fixed;inset:0;background:#000;z-index:400;flex-direction:column;padding:20px;box-sizing:border-box;overflow-y:auto">
+  <b style="font-size:22px">Salvar atividade</b>
+  <input id="srSaveTitle" placeholder="Dê um título para sua corrida" style="margin-top:14px;padding:14px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:15px;width:100%;box-sizing:border-box">
+  <textarea placeholder="Como foi? Compartilhe mais informações sobre sua atividade." rows="3" style="margin-top:10px;padding:14px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:15px;width:100%;box-sizing:border-box"></textarea>
+  <div class="card" style="margin-top:12px"><b>Detalhes</b><p class="mut" style="margin:6px 0">Tempo: <span id="srSaveTime">00:00</span> • Distância: <span id="srSaveDist">0.00 km</span> • Ritmo: <span id="srSavePace">--:--</span></p><p class="mut">Seu mapa da atividade vai aparecer aqui depois de salvar — igual ao Strava.</p><button class="btn btn-g btn-sm" onclick="if(typeof makeRouteVideo==='function')makeRouteVideo();">🎬 Gerar vídeo 3D da rota</button><div id="srSaveVideoOut" style="margin-top:10px"></div></div>
+  <button class="btn btn-o btn-lg" style="margin-top:14px" onclick="srConfirmSave()">Salvar atividade</button>
+  <button class="btn btn-g" style="margin-top:8px" onclick="srCloseSaveScreen()">Cancelar</button>
+</div>
+<div id="srGoodJob" style="display:none;position:fixed;inset:0;background:#000;z-index:500;align-items:center;justify-content:center;flex-direction:column;text-align:center">
+  <div style="font-size:60px">👟</div><b style="font-size:34px;margin-top:12px">Bom trabalho!</b><p class="mut">Atividade salva. Bora para a próxima!</p>
+</div>
+
 <button class="btn btn-g btn-sm" id="btnOfflineMap" onclick="downloadOfflineMap()" style="margin-top:8px">🗺️ BAIXAR MAPA OFFLINE DA REGIÃO</button><p class="mut">Baixe com internet antes da trilha/área rural — o mapa fica salvo e o GPS grava por satélite mesmo sem internet.</p>
 <div id="musicMini" class="card" style="margin-top:8px"></div>
 <div class="card" style="margin-top:12px"><div class="live"><div><b id="lTime">00:00</b><span>TEMPO</span></div><div><b id="lPace">--:--</b><span>RITMO /KM</span></div><div><b id="lDist">0.00</b><span>KM</span></div></div><div class="live" style="margin-top:10px"><div><b id="lSpeed">0.0</b><span>KM/H AGORA</span></div><div><b id="lCal">0</b><span>CALORIAS</span></div><div><b id="lAvg">0.0</b><span>MÉDIA KM/H</span></div></div>
@@ -102,7 +151,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div id="liveNotify" class="card" style="display:none;border-color:#FF4D00"><b>🔴 AO VIVO NA NOTIFICAÇÃO</b><p class="mut" id="liveNotifyText" style="margin:6px 0">—</p><p class="mut" style="margin:8px 0 0">Notificação automática com tempo, distância e ritmo.</p></div>
 
 <div class="card"><h3>🔊 Configurar voz</h3><p class="mut">A voz fala: distância + ritmo + tempo + frase. Escolha o modo e de quanto em quanto tempo ela avisa.</p>
-<div class="row" style="margin-top:10px"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()">🗣️ Falar</button></div><div class="row" style="margin-top:8px"><span class="mut" style="align-self:center">Voz:</span><button class="btn btn-g" id="btnVoiceFem" onclick="setVoiceGender('feminina')">👩 Feminina</button><button class="btn btn-g" id="btnVoiceMasc" onclick="setVoiceGender('masculina')">👨 Masculina</button></div><p class="mut" id="voiceGenderStatus" style="margin:6px 0 0">Voz atual: 👩 Feminina • Português (Brasil)</p><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p><div class="row" style="margin-top:8px"><button class="btn btn-g" onclick="testVoice()">🧪 Testar voz</button></div>
+<div class="sr-voice-grid" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;box-sizing:border-box;width:100%"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')" style="width:100%;font-size:16px;padding:16px 12px">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')" style="width:100%;font-size:16px;padding:16px 12px">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()" style="width:100%;font-size:16px;padding:16px 12px">🗣️ Falar</button></div><div class="sr-voice-grid2" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;box-sizing:border-box;width:100%"><span class="mut">Voz:</span><button class="btn btn-g" id="btnVoiceFem" onclick="setVoiceGender('feminina')" style="width:100%;font-size:16px;padding:16px 12px">👩 Feminina</button><button class="btn btn-g" id="btnVoiceMasc" onclick="setVoiceGender('masculina')" style="width:100%;font-size:16px;padding:16px 12px">👨 Masculina</button></div><p class="mut" id="voiceGenderStatus" style="margin:6px 0 0">Voz atual: 👩 Feminina • Português (Brasil)</p><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p>
 <div id="zoacaoBanner" style="display:none;margin-top:10px;background:#3A1111;border:1px solid #661111;border-radius:12px;padding:12px;font-size:13px">⚠️ <b>Modo Zoação ligado.</b> As frases de zoação podem ser ofensivas. É só brincadeira — se não curtir, volta para o Motivacional. <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="openZoacaoTerms(true)">📜 Ver termos</button></div>
 <label class="mut">🔊 Avisar a cada</label><select id="voiceEvery" onchange="state.voiceEvery=this.value;save();"><option value="km1">A cada 1 km</option><option value="km2">A cada 2 km</option><option value="km3">A cada 3 km</option><option value="km5">A cada 5 km</option><option value="min1">A cada 1 min</option><option value="min2">A cada 2 min</option><option value="min5">A cada 5 min</option><option value="min10">A cada 10 min</option><option value="min15">A cada 15 min</option><option value="min30">A cada 30 min</option><option value="off">Desligado</option></select>
 <p class="mut" style="font-size:12px">A cada aviso, a voz fala a distância percorrida, o ritmo, o tempo + uma frase.</p></div>
@@ -133,11 +182,11 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div class="card"><h3>🗺️ Mapa da atividade</h3><div id="detailMap" style="height:280px;border-radius:18px;overflow:hidden"></div><div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="makeRouteVideo()">▶ Vídeo do percurso</button><button class="btn btn-g" onclick="exportTransparent()">🖼️ Imagem do percurso</button><button class="btn btn-o" onclick="openMontagem()">🎨 Montagem PRO</button></div><div class="card" style="margin-top:10px"><h3>▶ Replay da rota — igual ao Strava</h3><p class="mut">Aperte o play e veja o ponto percorrer a rota. Arraste o mapa para mover, use dois dedos ou o botão + para dar zoom.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" id="replayBtn" onclick="toggleDetailReplay()">▶ REPLAY</button><button class="btn btn-g" onclick="detailReplayGo(0)">⏮ Início</button></div><input type="range" id="replaySlider" min="0" max="1000" value="0" style="width:100%;margin-top:12px" oninput="detailReplayGo(this.value/1000)"><p class="mut" id="replayStats" style="margin-top:8px">—</p></div><div id="videoOut2" style="margin-top:10px"></div><button class="btn btn-g" style="margin-top:10px" onclick="openInGoogleMaps()">📍 Abrir no Google Maps</button></div>
 <div class="card"><h3>✏️ Editar atividade</h3><input id="editTitle" placeholder="Título"><textarea id="editDesc" placeholder="Como foi? Descrição" rows="3"></textarea><select id="editEffort"><option value="">Esforço: --</option><option>Leve</option><option>Moderado</option><option>Forte</option><option>Máximo</option></select><button class="btn btn-o" onclick="saveEdit()">💾 SALVAR EDIÇÃO</button><button class="btn btn-g" style="margin-top:10px;background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ EXCLUIR ATIVIDADE</button></div></div>
 <div id="s-montagem" class="screen"><button class="btn btn-g btn-sm" onclick="show('pro')">← Voltar</button><h1 style="font-size:28px;margin:14px 0 0">🎨 Montagem PRO</h1><p class="mut">Quadro estilo Strava, fonte <b>itálica</b>: nome do app, linha vermelha do percurso, e embaixo os dados — ritmo, distância e tempo. Fundo <b>transparente</b>. Arraste o quadro, use <b>pinça com 2 dedos</b> ou <b>− / +</b> para aumentar ou diminuir.</p>
-<div class="card"><label class="mut">📸 SUA FOTO</label><input type="file" id="montagePhoto" accept="image/*" onchange="onMontagePhoto(event)"><label class="mut">🎬 OU SEU VÍDEO DA GALERIA</label><input type="file" id="montageVideoFile" accept="video/*" onchange="onMontageVideoFile(event)"><label class="mut">🏃 ATIVIDADE</label><select id="montageAct" onchange="applyBox()"></select><label class="mut">✏️ NOME DO APP NA MONTAGEM</label><input type="text" id="montageAppName" value="SPEED RUN" oninput="applyBox()" style="width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:16px;font-weight:800"><p class="mut">A primeira palavra fica branca e o resto vermelho, igual ao nome do app. Pode escrever o nome que quiser.</p></div>
-<div class="card"><div id="montagePreview" style="position:relative;width:100%;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#111"><img id="montageImg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><video id="montageVideo" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video><div id="montageBox" class="mbox"><div class="mbox-app">SPEED RUN</div><canvas id="montageRouteMini" width="600" height="140"></canvas><div class="mbox-line" data-line="pace">RITMO 5:00 /km</div><div class="mbox-line big" data-line="dist">2.50 km</div><div class="mbox-line" data-line="time">TEMPO 12:34</div></div></div>
-<p class="mut" style="margin-top:8px">Arraste o quadro para mover • Pinça com 2 dedos para mudar o tamanho</p><div class="row"><button class="btn btn-g" onclick="montageBoxSize(-0.15)">A− MENOR</button><button class="btn btn-g" onclick="montageBoxSize(0.15)">A+ MAIOR</button></div>
+<div class="card"><label class="mut">📸 SUA FOTO</label><input type="file" id="montagePhoto" accept="image/*" onchange="onMontagePhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button class="btn btn-o" onclick="document.getElementById('montagePhoto').click()">📸 ESCOLHER FOTO DA GALERIA</button><button class="btn btn-g" style="margin-top:8px" onclick="document.getElementById('montageCamera').click()">📷 TIRAR FOTO AGORA</button><input type="file" id="montageCamera" accept="image/*" capture="environment" onchange="onMontagePhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><p class="mut" id="montagePhotoStatus" style="margin:8px 0 0">Nenhuma foto ainda. Escolha uma foto para ver o quadro por cima dela.</p><label class="mut">🎬 OU SEU VÍDEO DA GALERIA</label><input type="file" id="montageVideoFile" accept="video/*" onchange="onMontageVideoFile(event)"><label class="mut">🏃 ATIVIDADE</label><select id="montageAct" onchange="applyBox()"></select><label class="mut">✏️ NOME DO APP NA MONTAGEM</label><input type="text" id="montageAppName" value="SPEED RUN" oninput="applyBox()" style="width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:16px;font-weight:800"><p class="mut">A primeira palavra fica branca e o resto vermelho, igual ao nome do app. Pode escrever o nome que quiser.</p></div>
+<div class="card"><div id="montagePreview" style="position:relative;width:100%;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#111"><img id="montageImg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><video id="montageVideo" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video><div id="montageBox" class="mbox"><div id="montageResizeHandle" style="position:absolute;right:-10px;bottom:-10px;width:34px;height:34px;border-radius:50%;background:#FF4D00;color:#fff;display:grid;place-items:center;font-size:18px;touch-action:none;z-index:5">↘</div><div class="mbox-app">SPEED RUN</div><canvas id="montageRouteMini" width="600" height="140"></canvas><div class="mbox-line" data-line="pace">RITMO 5:00 /km</div><div class="mbox-line big" data-line="dist">2.50 km</div><div class="mbox-line" data-line="time">TEMPO 12:34</div></div></div>
+<p class="mut" style="margin-top:8px">Arraste o quadro para mover • Pinça com 2 dedos para mudar o tamanho</p><div class="row"><button class="btn btn-g" onclick="montageBoxSize(-0.15)">A− MENOR</button><button class="btn btn-g" onclick="montageBoxSize(0.15)">A+ MAIOR</button></div><label class="mut" style="margin-top:10px;display:block">↔ Largura do quadro: <span id="montageWLabel">100%</span></label><input type="range" min="40" max="200" value="100" oninput="montageSetSize('w', this.value/100)" style="width:100%"><label class="mut" style="margin-top:6px;display:block">↕ Altura do quadro: <span id="montageHLabel">100%</span></label><input type="range" min="40" max="200" value="100" oninput="montageSetSize('h', this.value/100)" style="width:100%"><p class="mut">Ou puxe a alça laranja ↘ no canto do quadro para redimensionar em todos os sentidos.</p>
 <div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="drawMontage()">🖼️ GERAR IMAGEM</button><button class="btn btn-o" onclick="makeMontageVideo()">🎬 VÍDEO DA MONTAGEM</button></div>
-<div class="row" style="margin-top:10px"><button class="btn btn-g" onclick="exportMontageTransparent()">⬇ PNG TRANSPARENTE (só o quadro)</button></div><div class="row" style="margin-top:10px"><button class="btn btn-g" onclick="shareMontage()">📤 COMPARTILHAR</button><button class="btn btn-g" onclick="downloadMontage()">⬇ BAIXAR PNG</button></div><p class="mut" style="margin-top:8px">No vídeo: sua foto ou seu vídeo da galeria + o quadro com os 3 dados + rota desenhando (só na foto).</p></div>
+<div class="row" style="margin-top:10px"><button class="btn btn-g" onclick="exportMontageTransparent()">⬇ PNG TRANSPARENTE RECORTADO (só o quadro)</button></div><div class="row" style="margin-top:10px"><button class="btn btn-g" onclick="shareMontage()">📤 COMPARTILHAR</button><button class="btn btn-g" onclick="downloadMontage()">⬇ BAIXAR PNG</button></div><p class="mut" style="margin-top:8px">No vídeo: sua foto ou seu vídeo da galeria + o quadro com os 3 dados + rota desenhando (só na foto).</p></div>
 <div class="card"><canvas id="montageCanvas" width="1080" height="1920" style="width:100%;border-radius:18px;background:#111"></canvas><div id="montageVideoOut" style="margin-top:10px"></div></div></div>
 <div id="delModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999;align-items:center;justify-content:center;padding:20px"><div class="card" style="width:100%;max-width:360px;text-align:center"><b style="font-size:20px">Excluir atividade?</b><p class="mut" id="delModalText"></p><div class="row"><button class="btn btn-g" onclick="cancelDelete()">CANCELAR</button><button class="btn" style="background:#C00" onclick="confirmDelete()">🗑️ EXCLUIR</button></div></div></div>
 <div id="recScreen" style="display:none;position:fixed;inset:0;background:#000;z-index:300;flex-direction:column;padding:20px;padding-top:calc(20px + env(safe-area-inset-top));width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box">
@@ -385,7 +434,7 @@ function srFirstName(u){
 }
 function srFmtTime(sec){ try{ sec=Math.floor(sec||0); var h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60; if(h>0) return h+'h '+String(m).padStart(2,'0')+'min'; return m+'min '+String(s).padStart(2,'0')+'s'; }catch(e){ return '0min'; } }
 function renderRank(){let info=document.getElementById('rankSyncInfo');if(info){let pend=(state.acts||[]).filter(a=>!a.synced).length;let lu=state.rankLastUpdate?new Date(state.rankLastUpdate).toLocaleString('pt-BR'):'ainda não sincronizado';if(!navigator.onLine){info.innerHTML='📴 <b>Offline</b> — mostrando o ranking salvo no celular.<br>🕒 <b>Última atualização:</b> '+lu+(pend?'<br>⏳ Você tem '+pend+' atividade(s) offline. Se subir de posição, o ranking atualiza sozinho ao sincronizar.':'');}else{info.innerHTML='✅ <b>Online</b> — ranking atualizado.<br>🕒 <b>Última atualização:</b> '+lu+(pend?'<br>⏳ Sincronizando '+pend+' atividade(s) offline...':'');}}
-let el=document.getElementById('rankList');if(!el)return;let list=[...rankData];list.sort((a,b)=>b.dist-a.dist);if(!list.length){el.innerHTML='<p class="mut">Nenhuma atividade ainda. Seja o primeiro do ranking!</p>';return;}let medals=['🥇','🥈','🥉'];el.innerHTML=list.map((u,i)=>'<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer;overflow:hidden" onclick="showRankUser(\''+u.email.replace(/'/g,'')+'\')">'+rankAvatar(u)+'<div style="flex:1;min-width:0;overflow:hidden"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+medals[i]+' '+srFirstName(u)+'</b><br><span class="mut">⏱ '+srFmtTime(u.time||0)+'</span></div><div style="text-align:right;flex-shrink:0"><b style="font-size:18px">'+u.dist.toFixed(1)+' km</b><br><span class="mut">distância total</span></div></div>').join('');}
+let el=document.getElementById('rankList');if(!el)return;let list=[...rankData];list.sort((a,b)=>b.dist-a.dist);if(!list.length){el.innerHTML='<p class="mut">Nenhuma atividade ainda. Seja o primeiro do ranking!</p>';return;}let medals=['🥇','🥈','🥉'];el.innerHTML=list.map((u,i)=>'<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="showRankUser(\''+u.email.replace(/'/g,'')+'\')">'+rankAvatar(u)+'<div style="flex:1;min-width:0"><b style="display:block;white-space:normal;overflow:visible">'+medals[i]+' '+srFirstName(u)+'</b><br><span class="mut">⏱ '+srFmtTime(u.time||0)+'</span></div><div style="text-align:right;flex-shrink:0"><b style="font-size:18px">'+u.dist.toFixed(1)+' km</b><br><span class="mut">distância total</span></div></div>').join('');}
 function showRankUser(email){let u=rankData.find(x=>x.email==email);let d=document.getElementById('rankDetail');if(!u||!d)return;let acts=(state.acts||[]).filter(a=>(a.user||'')==email).slice(0,3);d.innerHTML='<div class="card" style="border-color:#FFC400"><div style="display:flex;gap:12px;align-items:center">'+rankAvatar(u)+'<div><b style="font-size:20px">'+srFirstName(u)+'</b></div></div><div class="grid3" style="margin-top:12px"><div class="kpi"><b>'+srFmtTime(u.time||0)+'</b><span>TEMPO TOTAL</span></div><div class="kpi"><b>'+u.dist.toFixed(1)+' km</b><span>DISTÂNCIA</span></div></div><p class="mut" style="margin-top:10px">'+u.acts+' atividades</p>'+'<button class="btn btn-g btn-sm" onclick="document.getElementById(\'rankDetail\').innerHTML=\'\'">Fechar</button></div>';d.scrollIntoView({behavior:'smooth'});}
 function toggleRun(){if(running){finishRun();return;}running=true;paused=false;startTs=Date.now()-elapsed*1000;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';startTimerLoop();document.getElementById('liveNotify').style.display='block';autoLiveNotify();showLiveNotif(currentSport,'00:00 • 0.00 km');swPost({type:'start-live',startTs:startTs,name:currentSport,dist:0,voiceEvery:state.voiceEvery});openRecScreen();try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}startKeepAlive();startWatch();saveLive(true);}
 function restoreLive(){if(window._liveRestored)return;window._liveRestored=true;let raw=null;try{raw=localStorage.getItem('speedrun_live');}catch(e){}if(!raw)return;let L=null;try{L=JSON.parse(raw);}catch(e){return;}if(!L||!L.running)return;running=true;paused=!!L.paused;startTs=L.startTs||Date.now();elapsed=L.elapsed||0;dist=L.dist||0;path=L.path||[];splits=L.splits||[];currentSport=L.sport||'Corrida';cal=L.cal||0;document.getElementById('recordTitle').textContent=currentSport;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';document.getElementById('liveNotify').style.display='block';document.getElementById('lTime').textContent=fmt(elapsed);startTimerLoop();startWatch();autoLiveNotify();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});showLiveNotif(currentSport,fmt(elapsed)+' • '+dist.toFixed(2)+' km');if(poly)poly.setLatLngs(path.map(pp=>[pp.lat,pp.lng]));if(state.me)show('record');}
@@ -479,24 +528,25 @@ async function makeRouteVideo(){let a=window._current||state.acts[0];if(!a?.path
 function renderDetailMedia(a){let h='<div class="card"><h3>🎬 Vídeo e imagens da rota</h3>';if(a.imgSat)h+='<p class="mut">🛰️ Satélite</p><img src="'+a.imgSat+'" style="width:100%;border-radius:12px;margin-bottom:10px">';if(a.imgBlack)h+='<p class="mut">⬛ Fundo preto</p><img src="'+a.imgBlack+'" style="width:100%;border-radius:12px;margin-bottom:10px">';h+='<div id="detailVideoBox">';if(window._actVideos[a.id]){h+='<video controls style="width:100%;border-radius:12px" src="'+window._actVideos[a.id]+'"></video>';}else{h+='<p class="mut" id="detailVideoMsg">⏳ Vídeo sendo gerado automaticamente...</p>';}h+='</div></div>';return h;}
 function ensureActVideo(a){if(!a.path||!a.path.length||window._actVideos[a.id])return;buildRouteVideoBlob(a).then(url=>{if(!url)return;window._actVideos[a.id]=url;a.videoReady=true;saveQuiet();let box=document.getElementById('detailVideoBox');if(box)box.innerHTML='<video controls style="width:100%;border-radius:12px" src="'+url+'"></video>';});}
 async function exportTransparent(){let a=window._current||state.acts[0];if(!a?.path?.length){alert('Sem rota ainda.');return;}let c=document.getElementById('routeCanvas');await drawRealFrame(c,a,1);let l=document.createElement('a');l.download='speedrun-'+a.id+'.png';l.href=c.toDataURL('image/png');l.click();alert('Imagem exportada no formato do print: fundo preto, dados, só a linha vermelha do percurso e o nome do app.');}
-let montageBox={x:50,y:50,scale:1};let montagePhotoImg=null;let montageMode='photo';
+let montageBox={x:50,y:50,scale:1,scaleX:1,scaleY:1};
+function montageSetSize(which,v){ if(which==='w'){ montageBox.scaleX=v; var l=document.getElementById('montageWLabel'); if(l) l.textContent=Math.round(v*100)+'%'; } else { montageBox.scaleY=v; var l2=document.getElementById('montageHLabel'); if(l2) l2.textContent=Math.round(v*100)+'%'; } applyBox(); }let montagePhotoImg=null;let montageMode='photo';
 function montageActSel(){let sel=document.getElementById('montageAct');return state.acts.find(x=>String(x.id)===String(sel.value))||state.acts[0];}
 function montageBoxText(a){let ps=a.pace?Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0'):'--:--';return{dist:a.dist.toFixed(2)+' km',time:fmt(a.time),pace:ps+' /km'};}
 function drawMiniRoute(){let a=montageActSel();let cv=document.getElementById('montageRouteMini');if(!cv)return;let ctx=cv.getContext('2d');ctx.clearRect(0,0,600,140);let path=a?.path||[];if(path.length<2){cv.style.display='none';return;}cv.style.display='block';let lats=path.map(p=>p.lat),lngs=path.map(p=>p.lng);let mnLa=Math.min(...lats),mxLa=Math.max(...lats),mnLn=Math.min(...lngs),mxLn=Math.max(...lngs);let pts=path.map(p=>({x:20+((p.lng-mnLn)/Math.max(0.00001,(mxLn-mnLn)))*560,y:120-((p.lat-mnLa)/Math.max(0.00001,(mxLa-mnLa)))*100}));ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#FF0000';ctx.lineWidth=7;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
 function montagePreviewScale(){let pv=document.getElementById('montagePreview');return pv&&pv.clientWidth?pv.clientWidth/1080:0.333;}
-function applyBox(){let a=montageActSel();if(!a)return;let txt=montageBoxText(a);let box=document.getElementById('montageBox');box.style.left=montageBox.x+'%';box.style.top=montageBox.y+'%';let k=montagePreviewScale();let appEl=box.querySelector('.mbox-app');let nm=montageAppName();let pp=nm.split(/\s+/);appEl.innerHTML='<span style="color:#fff">'+(pp[0]||'SPEED')+'</span>'+(pp.length>1?' <span style="color:#FF0000">'+pp.slice(1).join(' ')+'</span>':'');appEl.style.fontSize=Math.round(44*montageBox.scale*k)+'px';let lines=box.querySelectorAll('.mbox-line');lines[0].textContent='RITMO '+txt.pace;lines[1].textContent=txt.dist;lines[2].textContent='TEMPO '+txt.time;lines[0].style.fontSize=Math.round(32*montageBox.scale*k)+'px';lines[1].style.fontSize=Math.round(56*montageBox.scale*k)+'px';lines[2].style.fontSize=Math.round(32*montageBox.scale*k)+'px';lines.forEach(l=>l.style.marginTop=Math.round(18*montageBox.scale*k)+'px');drawMiniRoute();}
+function applyBox(){let a=montageActSel();if(!a)return;let txt=montageBoxText(a);let box=document.getElementById('montageBox');box.style.left=montageBox.x+'%';box.style.top=montageBox.y+'%';let k=montagePreviewScale(); let _sx=montageBox.scaleX||1, _sy=montageBox.scaleY||1; box.style.width=(74*_sx)+'%';let appEl=box.querySelector('.mbox-app');let nm=montageAppName();let pp=nm.split(/\s+/);appEl.innerHTML='<span style="color:#fff">'+(pp[0]||'SPEED')+'</span>'+(pp.length>1?' <span style="color:#FF0000">'+pp.slice(1).join(' ')+'</span>':'');appEl.style.fontSize=Math.round(44*montageBox.scale*k)+'px';let lines=box.querySelectorAll('.mbox-line');lines[0].textContent='RITMO '+txt.pace;lines[1].textContent=txt.dist;lines[2].textContent='TEMPO '+txt.time;lines[0].style.fontSize=Math.round(32*montageBox.scale*k)+'px';lines[1].style.fontSize=Math.round(56*montageBox.scale*k)+'px';lines[2].style.fontSize=Math.round(32*montageBox.scale*k)+'px';lines.forEach(l=>l.style.marginTop=Math.round(18*montageBox.scale*k)+'px');drawMiniRoute();}
 window.addEventListener('resize',()=>{let s=document.getElementById('s-montagem');if(s&&s.classList.contains('on'))applyBox();});
 function montageBoxSize(d){montageBox.scale=Math.max(0.4,Math.min(3,montageBox.scale+d));applyBox();}
-function onMontagePhoto(ev){let f=ev.target.files[0];if(!f)return;montageMode='photo';let url=URL.createObjectURL(f);let img=document.getElementById('montageImg');img.src=url;img.style.display='block';let v=document.getElementById('montageVideo');v.pause();v.style.display='none';let im=new Image();im.onload=()=>{montagePhotoImg=im;};im.src=url;}
+function onMontagePhoto(ev){ let f=ev.target.files&&ev.target.files[0]; if(!f){ var st0=document.getElementById('montagePhotoStatus'); if(st0) st0.textContent='Nenhuma foto selecionada. Tente de novo.'; return; } montageMode='photo'; var st=document.getElementById('montagePhotoStatus'); if(st) st.textContent='⏳ Carregando foto...'; var rd=new FileReader(); rd.onload=function(e){ var url=e.target.result; var img=document.getElementById('montageImg'); img.src=url; img.style.display='block'; var v=document.getElementById('montageVideo'); if(v){ v.pause(); v.style.display='none'; } var im=new Image(); im.onload=function(){ montagePhotoImg=im; if(st) st.textContent='✅ Foto carregada! Agora arraste o quadro e ajuste o tamanho.'; applyBox(); }; im.onerror=function(){ if(st) st.textContent='❌ Não consegui abrir essa foto. Tente outra foto.'; }; im.src=url; }; rd.onerror=function(){ if(st) st.textContent='❌ Erro ao ler a foto. Tente outra.'; }; rd.readAsDataURL(f); }
 function onMontageVideoFile(ev){let f=ev.target.files[0];if(!f)return;montageMode='video';let url=URL.createObjectURL(f);let v=document.getElementById('montageVideo');v.src=url;v.style.display='block';document.getElementById('montageImg').style.display='none';v.play().catch(()=>{});}
 function openMontagem(){if(!isPro()){alert('⭐ A montagem é só para PRO. Peça ao usuário-chave para liberar seu PRO.');show('pro');return;}let sel=document.getElementById('montageAct');sel.innerHTML=state.acts.map(a=>'<option value="'+a.id+'">'+(a.title||a.sport)+' • '+a.dist.toFixed(2)+' km • '+new Date(a.date).toLocaleDateString('pt-BR')+'</option>').join('');if(!state.acts.length)alert('Sem atividades ainda — grave uma corrida primeiro.');show('montagem');applyBox();}
-function drawMontageBox(ctx,W,H,progress){let a=montageActSel();let txt=montageBoxText(a);let bx=montageBox.x/100*W,by=montageBox.y/100*H,sc2=montageBox.scale;drawAppName(ctx,bx,by-270*sc2,Math.round(44*sc2));let path=a.path||[];if(path.length>1){let lats=path.map(p=>p.lat),lngs=path.map(p=>p.lng);let mnLa=Math.min(...lats),mxLa=Math.max(...lats),mnLn=Math.min(...lngs),mxLn=Math.max(...lngs);let n=Math.max(2,Math.floor(path.length*(progress||1)));let pts=path.slice(0,n).map(p=>({x:bx-310*sc2+((p.lng-mnLn)/Math.max(0.00001,(mxLn-mnLn)))*620*sc2,y:by-20*sc2-((p.lat-mnLa)/Math.max(0.00001,(mxLa-mnLa)))*160*sc2}));ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#FF0000';ctx.lineWidth=7;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
+function drawMontageBox(ctx,W,H,progress){let a=montageActSel();let txt=montageBoxText(a);let bx=montageBox.x/100*W,by=montageBox.y/100*H,sc2=montageBox.scale; let _sx=montageBox.scaleX||1, _sy=montageBox.scaleY||1;drawAppName(ctx,bx,by-270*sc2*_sy,Math.round(44*sc2*Math.min(_sx,_sy)));let path=a.path||[];if(path.length>1){let lats=path.map(p=>p.lat),lngs=path.map(p=>p.lng);let mnLa=Math.min(...lats),mxLa=Math.max(...lats),mnLn=Math.min(...lngs),mxLn=Math.max(...lngs);let n=Math.max(2,Math.floor(path.length*(progress||1)));let pts=path.slice(0,n).map(p=>({x:bx-310*sc2*_sx+((p.lng-mnLn)/Math.max(0.00001,(mxLn-mnLn)))*620*sc2*_sx,y:by-20*sc2*_sy-((p.lat-mnLa)/Math.max(0.00001,(mxLa-mnLa)))*160*sc2*_sy}));ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#FF0000';ctx.lineWidth=7;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=14;ctx.fillStyle='#fff';
-  ctx.font='italic 800 '+Math.round(32*sc2)+'px Arial';ctx.fillText('RITMO '+txt.pace,bx,by+85*sc2);
-  ctx.font='italic 1000 '+Math.round(56*sc2)+'px Arial';ctx.fillText(txt.dist,bx,by+165*sc2);
-  ctx.font='italic 800 '+Math.round(32*sc2)+'px Arial';ctx.fillText('TEMPO '+txt.time,bx,by+245*sc2);
+  ctx.font='italic 800 '+Math.round(32*sc2)+'px Arial';ctx.fillText('RITMO '+txt.pace,bx,by+85*sc2*_sy);
+  ctx.font='italic 1000 '+Math.round(56*sc2)+'px Arial';ctx.fillText(txt.dist,bx,by+165*sc2*_sy);
+  ctx.font='italic 800 '+Math.round(32*sc2)+'px Arial';ctx.fillText('TEMPO '+txt.time,bx,by+245*sc2*_sy);
   ctx.shadowBlur=0;}
-function exportMontageTransparent(){let a=montageActSel();if(!a){alert('Grave uma atividade primeiro.');return;}let c=document.getElementById('montageCanvas');let ctx=c.getContext('2d');c.width=1080;c.height=1920;ctx.clearRect(0,0,1080,1920);drawMontageBox(ctx,1080,1920,1);let l=document.createElement('a');l.download='speedrun-overlay-'+a.id+'.png';l.href=c.toDataURL('image/png');l.click();alert('✅ PNG transparente baixado! Coloque por cima da sua foto ou vídeo.');}
+function exportMontageTransparent(){ let a=montageActSel(); if(!a){ alert('Grave uma atividade primeiro.'); return; } let tmp=document.createElement('canvas'); tmp.width=1080; tmp.height=1920; let tctx=tmp.getContext('2d'); tctx.clearRect(0,0,1080,1920); drawMontageBox(tctx,1080,1920,1); let d=tctx.getImageData(0,0,1080,1920).data; let minX=1080,minY=1920,maxX=-1,maxY=-1; for(let y=0;y<1920;y++){ for(let x=0;x<1080;x++){ if(d[(y*1080+x)*4+3]>8){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } } } if(maxX<0){ alert('Quadro vazio — grave uma atividade primeiro.'); return; } let pad=24; minX=Math.max(0,minX-pad); minY=Math.max(0,minY-pad); maxX=Math.min(1079,maxX+pad); maxY=Math.min(1919,maxY+pad); let w=maxX-minX+1, h=maxY-minY+1; let out=document.createElement('canvas'); out.width=w; out.height=h; let octx=out.getContext('2d'); octx.clearRect(0,0,w,h); octx.drawImage(tmp,minX,minY,w,h,0,0,w,h); let l=document.createElement('a'); l.download='speedrun-quadro-'+a.id+'.png'; l.href=out.toDataURL('image/png'); l.click(); alert('✅ PNG transparente RECORTADO baixado ('+w+'x'+h+')! Sem espaço vazio — coloque por cima da sua foto ou vídeo e redimensione em todos os sentidos.'); }
 function renderMontageCanvas(progress,useVideo){let a=montageActSel();let c=document.getElementById('montageCanvas'),ctx=c.getContext('2d');let W=1080,H=1920;c.width=W;c.height=H;
   if(useVideo){let v=document.getElementById('montageVideo');if(v.readyState>=2){let sc=Math.max(W/v.videoWidth,H/v.videoHeight),dw=v.videoWidth*sc,dh=v.videoHeight*sc;ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);}else{ctx.fillStyle='#0A0A0A';ctx.fillRect(0,0,W,H);}}
   else if(montagePhotoImg){let sc=Math.max(W/montagePhotoImg.width,H/montagePhotoImg.height),dw=montagePhotoImg.width*sc,dh=montagePhotoImg.height*sc;ctx.drawImage(montagePhotoImg,(W-dw)/2,(H-dh)/2,dw,dh);}else{ctx.fillStyle='#0A0A0A';ctx.fillRect(0,0,W,H);}
@@ -815,11 +865,21 @@ applyLock();registerSW();initSB();render();
   window.srShowHomeRanking = function(){
     try{
       var home=document.getElementById('s-home'); if(!home) return;
-      var old=document.getElementById('srHomeRanking'); if(old) return;
+      var hero=home.querySelector('.hero'); if(!hero) return;
+      var old=document.getElementById('srHomeRanking');
+      // Se já existe mas está DENTRO do laranja (bug da versão antiga), apaga e recria fora
+      if(old && hero.contains(old)){ old.remove(); old=null; }
+      // Se já existe e já está logo depois do hero, só garante o clique e sai
+      if(old && old.previousElementSibling===hero){ return; }
+      if(old) old.remove();
       var card=document.createElement('div'); card.id='srHomeRanking'; card.className='card';
-      card.innerHTML='<h3>🏆 Ranking — Top corredores</h3><p class="mut">Quem mais correu. Atualiza a cada atividade.</p><div id="srHomeRankingList"><p class="mut">Carregando ranking...</p></div><button class="btn btn-g btn-sm" style="margin-top:8px" onclick="if(typeof loadRanking===\'function\')loadRanking(); srRefreshHomeRanking();">🔄 Atualizar ranking</button>';
-      // Coloca no topo da home, depois do título
-      var first=home.querySelector('h1, h2'); if(first && first.parentNode) first.parentNode.insertBefore(card, first.nextSibling); else home.prepend(card);
+      card.style.marginTop='12px';
+      card.innerHTML='<div id="srRankHeader" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div><h3 style="margin:0">🏆 Ranking — Top corredores</h3><p class="mut" style="margin:4px 0 0">Quem mais correu. Atualiza a cada atividade.</p></div><span id="srRankArrow" style="font-size:20px">▼</span></div><div id="srRankBody"><div id="srHomeRankingList"><p class="mut">Carregando ranking...</p></div><button class="btn btn-g btn-sm" style="margin-top:8px" onclick="if(typeof loadRanking===\'function\')loadRanking(); srRefreshHomeRanking();">🔄 Atualizar ranking</button></div>';
+      // ABAIXO do laranja, como irmão do hero — NUNCA dentro dele
+      home.insertBefore(card, hero.nextSibling);
+      var hdr=document.getElementById('srRankHeader');
+      if(hdr) hdr.onclick=function(){ var body=document.getElementById('srRankBody'); var ar=document.getElementById('srRankArrow'); if(!body) return; var open = body.style.display!=='none'; body.style.display = open?'none':'block'; if(ar) ar.textContent = open?'▶':'▼'; try{ localStorage.setItem('sr_rank_open', open?'0':'1'); }catch(e){} };
+      try{ if(localStorage.getItem('sr_rank_open')==='0'){ document.getElementById('srRankBody').style.display='none'; document.getElementById('srRankArrow').textContent='▶'; } }catch(e){}
       srRefreshHomeRanking();
     }catch(e){}
   };
@@ -841,6 +901,9 @@ applyLock();registerSW();initSB();render();
     window.show = function(id){ var r=_origShow.apply(this, arguments); if(id==='home'){ setTimeout(window.srShowHomeRanking, 300); } return r; };
   }
   setTimeout(window.srShowHomeRanking, 1500);
+  // Defesa: se qualquer botão Testar voz existir (versão antiga / cache), remove
+  function srKillTestVoice(){ try{ document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').indexOf('Testar voz')>=0 || (b.getAttribute('onclick')||'').indexOf('testVoice')>=0){ b.remove(); } }); }catch(e){} }
+  srKillTestVoice(); setInterval(srKillTestVoice, 2000);
   // --- VOZ COM TELA BLOQUEADA: manda config pro serviço nativo a cada anúncio ---
   // O serviço nativo passa a falar sozinho a cada intervalo, mesmo com WebView pausado.
   setInterval(function(){
@@ -856,23 +919,134 @@ applyLock();registerSW();initSB();render();
 })();
 </script>
 
-<div id="permOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">
+<div id="permOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">
   <div class="card" style="width:100%;max-width:380px;text-align:left">
     <b style="font-size:20px">🔐 Permissões do Speed Run</b>
-    <p class="mut" style="margin:8px 0 12px">Para o app funcionar, libere o que ele precisa. Você pode negar qualquer uma depois nas configurações.</p>
-    <div style="font-size:14px;line-height:1.6">
-      <div>📍 <b>Localização</b> — desenhar sua rota no mapa</div>
-      <div>📍 <b>Localização em 2º plano</b> — continuar gravando com a tela bloqueada</div>
-      <div>🔔 <b>Notificações</b> — mostrar tempo, distância e botões Pausar / Fechar / Abrir</div>
-      <div>🏃 <b>Atividade física</b> — contar seus treinos</div>
+    <p class="mut" style="margin:8px 0 12px">Sem isso o app não grava rota nem mostra notificação. Faça os 2 passos — a janela só some quando terminar.</p>
+    <div style="font-size:14px;line-height:1.7">
+      <div id="srPermStep1Row">1️⃣ <b>Localização + Notificações + Atividade</b> <span id="srPermStep1Status" class="mut">— pendente</span></div>
+      <div id="srPermStep2Row" style="opacity:.5">2️⃣ <b>Localização em 2º plano</b> <span id="srPermStep2Status" class="mut">— aguarde o passo 1</span></div>
     </div>
-    <button class="btn btn-o btn-lg" style="margin-top:16px" onclick="srAcceptPermissions()">✅ LIBERAR PERMISSÕES</button>
-    <button class="btn btn-g" style="margin-top:8px" onclick="srSkipPermissions()">Agora não</button>
+    <p class="mut" id="srPermMsg" style="margin:10px 0 0">Aperte o botão e responda <b>Permitir</b> nos avisos do sistema.</p>
+    <button id="srPermBtn1" class="btn btn-o btn-lg" style="margin-top:14px" onclick="srPermDoStep1()">✅ PASSO 1 — LIBERAR LOCALIZAÇÃO E NOTIFICAÇÕES</button>
+    <button id="srPermBtn2" class="btn btn-g" style="margin-top:8px;display:none" onclick="srPermDoStep2()">✅ PASSO 2 — LIBERAR 2º PLANO (tela bloqueada)</button>
+    <button id="srPermBtnSettings" class="btn btn-g" style="margin-top:8px;display:none" onclick="srPermOpenSettings()">⚙️ ABRIR CONFIGURAÇÕES DO APP</button>
+    <button class="btn btn-g" style="margin-top:8px" onclick="srPermLater()">Agora não</button>
   </div>
 </div>
 <script>
-window.srAcceptPermissions = function(){ try{localStorage.setItem('sr_perm_asked','1');}catch(e){} var o=document.getElementById('permOverlay'); if(o) o.style.display='none'; try{ window.srRequestAllPermissions(); }catch(e){} };
-window.srSkipPermissions = function(){ try{localStorage.setItem('sr_perm_asked','1');}catch(e){} var o=document.getElementById('permOverlay'); if(o) o.style.display='none'; };
-setTimeout(function(){ try{ if(!localStorage.getItem('sr_perm_asked')){ var o=document.getElementById('permOverlay'); if(o) o.style.display='flex'; } }catch(e){} }, 600);
+window.srPermState = { step1:false, step2:false };
+window.srPermDoStep1 = function(){ var m=document.getElementById('srPermMsg'); if(m) m.textContent='⏳ Aguarde o aviso do sistema e aperte Permitir...'; try{ if(window.SpeedRunNative && window.SpeedRunNative.requestStep1) window.SpeedRunNative.requestStep1(); else window.srRequestAllPermissions(); }catch(e){} };
+window.srPermDoStep2 = function(){ var m=document.getElementById('srPermMsg'); if(m) m.textContent='⏳ Aguarde o aviso de localização em 2º plano e aperte Permitir o tempo todo...'; try{ if(window.SpeedRunNative && window.SpeedRunNative.requestBackground) window.SpeedRunNative.requestBackground(); else window.srRequestAllPermissions(); }catch(e){} };
+window.srPermOpenSettings = function(){ try{ if(window.SpeedRunNative && window.SpeedRunNative.openAppSettings) window.SpeedRunNative.openAppSettings(); }catch(e){} };
+// Chamado pelo código nativo quando o usuário responde cada passo
+window.srPermStepDone = function(step, granted){
+  try{
+    if(step===1){ window.srPermState.step1 = !!granted; var s=document.getElementById('srPermStep1Status'); if(s) s.textContent = granted ? '✅ liberado' : '❌ negado'; var b2=document.getElementById('srPermBtn2'); if(b2) b2.style.display='block'; var r2=document.getElementById('srPermStep2Row'); if(r2) r2.style.opacity='1'; var m=document.getElementById('srPermMsg'); if(m) m.textContent = granted ? 'Passo 1 pronto! Agora faça o passo 2.' : 'Passo 1 negado. Aperte ABRIR CONFIGURAÇÕES e libere manualmente, ou faça o passo 2.'; var bs=document.getElementById('srPermBtnSettings'); if(bs && !granted) bs.style.display='block'; }
+    if(step===2){ window.srPermState.step2 = !!granted; var s2=document.getElementById('srPermStep2Status'); if(s2) s2.textContent = granted ? '✅ liberado' : '❌ negado'; var m2=document.getElementById('srPermMsg'); if(m2) m2.textContent = granted ? '✅ Tudo liberado! Bom treino!' : '2º plano negado. Aperte ABRIR CONFIGURAÇÕES > Permissões > Localização > Permitir o tempo todo.'; var bs2=document.getElementById('srPermBtnSettings'); if(bs2) bs2.style.display='block'; if(granted){ try{ localStorage.setItem('sr_perm_done','1'); }catch(e){} setTimeout(function(){ var o=document.getElementById('permOverlay'); if(o) o.style.display='none'; }, 1200); } }
+  }catch(e){}
+};
+window.srPermLater = function(){ var o=document.getElementById('permOverlay'); if(o) o.style.display='none'; };
+// Compat: botão antigo
+window.srAcceptPermissions = function(){ window.srPermDoStep1(); };
+window.srSkipPermissions = function(){ window.srPermLater(); };
+setTimeout(function(){ try{ if(!localStorage.getItem('sr_perm_done')){ var o=document.getElementById('permOverlay'); if(o) o.style.display='flex'; } }catch(e){} }, 600);
+</script>
+
+<script>
+(function(){
+  // --- STRAVA: tipos de mapa (Padrão / Satélite / Híbrido / Inverno) ---
+  window.srMapType = 'hibrido';
+  window.srToggleMapTypes = function(){
+    var p=document.getElementById('srMapTypesPanel'); if(!p) return;
+    p.style.display = (p.style.display==='none' || !p.style.display) ? 'block' : 'none';
+  };
+  window.srSetMapTypeStrava = function(type){
+    window.srMapType = type;
+    try{ if(typeof srSetMapLayer==='function'){ if(type==='padrao') srSetMapLayer('ruas'); else if(type==='satelite') srSetMapLayer('sat'); else if(type==='hibrido') srSetMapLayer('hibrido'); else if(type==='inverno') srSetMapLayer('ruas'); } }catch(e){}
+    var btns=document.querySelectorAll('[data-srmap]'); btns.forEach(function(b){ b.style.borderColor = (b.dataset.srmap===type) ? '#FF4D00' : '#333'; b.style.background = (b.dataset.srmap===type) ? '#3A1A00' : '#111'; });
+    var p=document.getElementById('srMapTypesPanel'); if(p) p.style.display='none';
+  };
+  window.srToggle3D = function(){
+    var m=document.getElementById('map'); if(!m) return;
+    var on = m.dataset.sr3d==='1';
+    if(on){ m.style.transform=''; m.style.perspective=''; m.dataset.sr3d='0'; }
+    else { m.style.transform='perspective(900px) rotateX(48deg) scale(1.25)'; m.style.transformOrigin='center bottom'; m.dataset.sr3d='1'; }
+  };
+  // --- STRAVA: card inferior igual ao vídeo (Tempo / Média / Distância + Pausar / Volta) ---
+  // O recScreen já tem os dados; aqui só sincroniza o card do Strava na tela Gravar
+  window.srSyncStravaCard = function(){
+    try{
+      var t=document.getElementById('srStravaTime'); if(t) t.textContent = (typeof fmt==='function' ? fmt(elapsed||0) : '00:00');
+      var paceEl=document.getElementById('srStravaPace'); if(paceEl){ var pc=(dist>0&&elapsed>0)?(elapsed/dist):0; paceEl.textContent = pc? (Math.floor(pc/60)+':'+String(Math.round(pc%60)).padStart(2,'0')) : '--:--'; }
+      var d=document.getElementById('srStravaDist'); if(d) d.textContent = (dist||0).toFixed(2);
+      var st=document.getElementById('srStravaStatus'); if(st){ st.textContent = (!running?'Pronto para começar':(paused?'Parado':'Corrida')); st.style.background = (!running?'#333':(paused?'#FFC400':'#FF4D00')); st.style.color = paused?'#000':'#fff'; }
+      var pauseBtn=document.getElementById('srStravaPauseBtn'); if(pauseBtn) pauseBtn.textContent = (!running?'▶ Iniciar':(paused?'▶ Retomar':'⏸ Pausar'));
+    }catch(e){}
+  };
+  setInterval(window.srSyncStravaCard, 1000);
+  // --- STRAVA: ao concluir, mostra tela Salvar + Bom trabalho + Vídeo 3D ---
+  var _origFinish = window.finishRun;
+  // Não sobrescreve finishRun (ele salva direto) — em vez disso, o botão Concluir do card Strava abre a tela Salvar
+  window.srOpenSaveScreen = function(){
+    if(!running && !(path && path.length)){ alert('Inicie uma atividade primeiro.'); return; }
+    var s=document.getElementById('srSaveScreen'); if(!s) return;
+    var tt=document.getElementById('srSaveTime'); if(tt) tt.textContent = (typeof fmt==='function'?fmt(elapsed||0):'00:00');
+    var dd=document.getElementById('srSaveDist'); if(dd) dd.textContent = (dist||0).toFixed(2)+' km';
+    var pc=document.getElementById('srSavePace'); if(pc){ var p=(dist>0&&elapsed>0)?(elapsed/dist):0; pc.textContent = p?(Math.floor(p/60)+':'+String(Math.round(p%60)).padStart(2,'0')+' /km'):'--:--'; }
+    s.style.display='flex';
+  };
+  window.srCloseSaveScreen = function(){ var s=document.getElementById('srSaveScreen'); if(s) s.style.display='none'; };
+  window.srConfirmSave = function(){
+    var title=document.getElementById('srSaveTitle'); var tval=title?title.value.trim():'';
+    if(tval){ try{ state.me = state.me||{}; }catch(e){} }
+    srCloseSaveScreen();
+    // Bom trabalho! igual ao Strava
+    var b=document.getElementById('srGoodJob'); if(b){ b.style.display='flex'; }
+    setTimeout(function(){ var b2=document.getElementById('srGoodJob'); if(b2) b2.style.display='none'; if(typeof finishRun==='function') finishRun(); }, 1600);
+  };
+})();
+</script>
+
+<script>
+(function(){
+  function srSweep(){
+    try{
+      // Testar voz: apaga qualquer botão com esse texto, qualquer versão
+      document.querySelectorAll('button').forEach(function(b){ if(((b.textContent||'').indexOf('Testar voz')>=0) || ((b.getAttribute('onclick')||'').indexOf('testVoice')>=0)){ b.remove(); } });
+      // Ranking dentro do laranja: acha QUALQUER elemento dentro de .hero que contenha "Top corredores" e tira pra fora
+      var hero=document.querySelector('#s-home .hero'); if(hero){
+        var all=hero.querySelectorAll('div,section'); for(var i=0;i<all.length;i++){ var el=all[i]; if(el && (el.textContent||'').indexOf('Top corredores')>=0 && el.id!=='srHomeRanking'){ /* é o card do ranking ou um wrapper dele */ var card=el; while(card.parentNode && card.parentNode!==hero){ card=card.parentNode; } if(card.parentNode===hero){ hero.parentNode.insertBefore(card, hero.nextSibling); } break; } }
+        var old=document.getElementById('srHomeRanking'); if(old && hero.contains(old)){ hero.parentNode.insertBefore(old, hero.nextSibling); }
+      }
+      // Voz: qualquer container com os 3 botões lado a lado vira coluna
+      document.querySelectorAll('.sr-voice-grid, .sr-voice-grid2').forEach(function(g){ g.style.display='flex'; g.style.flexDirection='column'; g.style.width='100%'; g.querySelectorAll('button').forEach(function(b){ b.style.width='100%'; b.style.whiteSpace='normal'; }); });
+      // Ranking: nome sem reticências
+      document.querySelectorAll('#srHomeRankingList b, #rankList b').forEach(function(b){ b.style.whiteSpace='normal'; b.style.overflow='visible'; b.style.textOverflow='clip'; });
+    }catch(e){}
+  }
+  setInterval(srSweep, 1000); srSweep();
+})();
+</script>
+
+<script>
+(function(){
+  function srMontageHandle(){
+    var h=document.getElementById('montageResizeHandle'); if(!h || h.dataset.srOn) return; h.dataset.srOn='1';
+    var startX=0,startY=0,startSX=1,startSY=1;
+    function onMove(e){ var pt=e.touches?e.touches[0]:e; var dx=(pt.clientX-startX), dy=(pt.clientY-startY); var pv=document.getElementById('montagePreview'); var w=pv?pv.clientWidth:360, hh=pv?pv.clientHeight:640; montageBox.scaleX=Math.max(0.4,Math.min(2,startSX+dx/(w*0.6))); montageBox.scaleY=Math.max(0.4,Math.min(2,startSY+dy/(hh*0.6))); var wl=document.getElementById('montageWLabel'); if(wl) wl.textContent=Math.round(montageBox.scaleX*100)+'%'; var hl=document.getElementById('montageHLabel'); if(hl) hl.textContent=Math.round(montageBox.scaleY*100)+'%'; applyBox(); }
+    function onEnd(){ document.removeEventListener('mousemove',onMove); document.removeEventListener('mouseup',onEnd); document.removeEventListener('touchmove',onMove); document.removeEventListener('touchend',onEnd); }
+    function onStart(e){ e.preventDefault(); e.stopPropagation(); var pt=e.touches?e.touches[0]:e; startX=pt.clientX; startY=pt.clientY; startSX=montageBox.scaleX||1; startSY=montageBox.scaleY||1; document.addEventListener('mousemove',onMove); document.addEventListener('mouseup',onEnd); document.addEventListener('touchmove',onMove,{passive:false}); document.addEventListener('touchend',onEnd); }
+    h.addEventListener('mousedown',onStart); h.addEventListener('touchstart',onStart,{passive:false});
+  }
+  setInterval(srMontageHandle, 1000); srMontageHandle();
+})();
+</script>
+
+<script>
+(function(){
+  function srShowHomeMontage(){ try{ var card=document.getElementById('homeMontageCard'); if(!card) return; var isPro=false; try{ isPro = !!(state && state.me && state.me.pro); }catch(e){} card.style.display = isPro ? 'block' : 'none'; }catch(e){} }
+  setInterval(srShowHomeMontage, 1500); srShowHomeMontage();
+})();
 </script>
 </body></html>
