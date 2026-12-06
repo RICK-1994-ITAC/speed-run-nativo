@@ -17,16 +17,16 @@ jobs:
           node-version: '20'
       - run: npm ci || npm install
       - run: npx cap add android || true
-      - name: Copiar arquivos nativos personalizados
+      - run: npx cap sync android
+      - name: Copiar arquivos nativos personalizados (DEPOIS do sync)
         run: |
           mkdir -p android/app/src/main/java/com/speedrun/app
           cp MainActivity.java android/app/src/main/java/com/speedrun/app/MainActivity.java
           cp GpsForegroundService.java android/app/src/main/java/com/speedrun/app/GpsForegroundService.java
           cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-          cp native-android/file_paths.xml android/app/src/main/res/xml/file_paths.xml || (mkdir -p android/app/src/main/res/xml && cp native-android/file_paths.xml android/app/src/main/res/xml/file_paths.xml)
-          cp native-android/app-build.gradle android/app/build.gradle
+          mkdir -p android/app/src/main/res/xml
+          cp native-android/file_paths.xml android/app/src/main/res/xml/file_paths.xml
           cp -r native-android/res/* android/app/src/main/res/ || true
-      - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
