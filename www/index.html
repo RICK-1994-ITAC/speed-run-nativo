@@ -46,19 +46,18 @@ body:has(#s-login.on) header,body:has(#s-login.on) .tabs{display:none!important}
 .showpass{position:absolute;right:12px;bottom:14px;background:#242433;border:1px solid #333;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer}.login-logo-title{font-size:42px;font-weight:1000;letter-spacing:-1.5px;margin:6px 0 2px}.login-logo-title b{color:#FF4D00}.field{position:relative;text-align:left}.field label{display:block;font-size:13px;font-weight:800;color:#A6A6B5;margin:14px 0 4px 4px}.field input{padding:18px 18px 18px 52px;font-size:17px}.field .ico{position:absolute;left:16px;bottom:20px;font-size:22px}.divider{display:flex;align-items:center;gap:12px;color:#A6A6B5;font-size:12px;margin:18px 0}.divider:before,.divider:after{content:'';flex:1;height:1px;background:#2A2A35}.progress{height:10px;background:#262633;border-radius:999px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:linear-gradient(90deg,#FF4D00,#FFC400);border-radius:999px}
 </style>
 <style>
-/* Não trava a rolagem vertical — só impede quebrar para a lateral */
+/* Correção sem quebrar letra por letra */
 html, body { max-width:100vw; overflow-x:hidden; }
-.screen { overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-#s-login { overflow-y:auto; }
-.card { overflow-x:hidden; max-width:100%; }
-.card *, .screen * { min-width:0; box-sizing:border-box; }
-img, video, input, select, textarea, button { max-width:100%; }
-.row { flex-wrap:wrap; }
-#srHomeRankingList > div, #srHomeRankingList div { display:flex; gap:10px; align-items:center; overflow:hidden; }
-#srHomeRankingList b, #srHomeRankingList span, #srHomeRankingList p { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#srHomeRankingList b { flex:1; }
-/* Quebra só textos longos sem espaço (e-mail, link) — sem travar a tela */
-.card p, .card span, .card b, .card div { overflow-wrap:anywhere; }
+.screen { overflow-x:hidden; overflow-y:auto; }
+.card { max-width:100%; padding:14px; border-radius:18px; }
+@media (max-width:420px){ .screen{padding-left:10px!important; padding-right:10px!important;} .card{padding:12px; margin:10px 0;} }
+/* Card da atividade: texto em cima, botões embaixo — nada espremido na lateral */
+.feed-item{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px; width:100%; box-sizing:border-box; }
+.feed-item > div:nth-child(2){ flex:1 1 150px; min-width:0; }
+.feed-item b{ font-size:14px; line-height:1.35; word-break:normal; overflow-wrap:normal; }
+.feed-item .mut{ font-size:12px; line-height:1.4; word-break:normal; overflow-wrap:normal; }
+.feed-item button{ flex:0 0 auto; font-size:12px; padding:8px 10px; white-space:nowrap; }
+#srHomeRankingList b, #srHomeRankingList span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 </style>
 </head><body>
 <header><div class="logo">SPEED <b>RUN</b><small>CORRA • PEDALE • SUPERE</small></div><div style="display:flex;gap:8px;align-items:center"><span id="proBadge"></span><label class="avatar" id="headerAvatar" for="avatarInput">👤</label></div></header><input type="file" id="avatarInput" accept="image/*" onchange="onAvatarFile(event)" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
@@ -762,9 +761,9 @@ applyLock();registerSW();initSB();render();
     if(bf) bf.style.opacity=(g==='feminina')?'1':'0.5'; if(bm) bm.style.opacity=(g==='masculina')?'1':'0.5';
     try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceGender) window.SpeedRunNative.setVoiceGender(g); }catch(e){}
     try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig) window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, everySec:60, everyKm:0})); }catch(e){}
-    try{ speak(g==='masculina' ? 'Voz masculina ativada. Bora correr!' : 'Voz feminina ativada. Bora correr!'); }catch(e){}
+    /* não fala sozinho ao abrir — só fala quando você apertar Testar */
   };
-  try{ var _g=localStorage.getItem('sr_voice_gender')||'feminina'; setTimeout(function(){ setVoiceGender(_g); }, 800); }catch(e){}
+  try{ var _g=localStorage.getItem('sr_voice_gender')||'feminina'; var _bf=document.getElementById('btnVoiceFem'), _bm=document.getElementById('btnVoiceMasc'); if(_bf) _bf.style.opacity=(_g==='feminina')?'1':'0.5'; if(_bm) _bm.style.opacity=(_g==='masculina')?'1':'0.5'; var _gs=document.getElementById('voiceGenderStatus'); if(_gs) _gs.textContent='Voz atual: '+(_g==='masculina'?'👨 Masculina':'👩 Feminina')+' • Português (Brasil)'; try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceGender) window.SpeedRunNative.setVoiceGender(_g); }catch(e){} }catch(e){}
   // --- BÚSSOLA CALIBRADA: gira com o telefone em tempo real ---
   window._heading = 0;
   function onHeading(ev){
@@ -811,11 +810,7 @@ applyLock();registerSW();initSB();render();
     try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(){}, function(){}); }catch(e){}
   };
   // Chama 1x na primeira abertura após login/visitante
-  try{
-    if(!localStorage.getItem('sr_perm_asked')){
-      setTimeout(function(){ window.srRequestAllPermissions(); try{localStorage.setItem('sr_perm_asked','1');}catch(e){} }, 1200);
-    }
-  }catch(e){}
+  /* permissões só depois da tela de permissões — nada automático */
   // --- RANKING NA TELA DE INÍCIO ---
   window.srShowHomeRanking = function(){
     try{
@@ -859,5 +854,25 @@ applyLock();registerSW();initSB();render();
     }catch(e){}
   }, 5000);
 })();
+</script>
+
+<div id="permOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">
+  <div class="card" style="width:100%;max-width:380px;text-align:left">
+    <b style="font-size:20px">🔐 Permissões do Speed Run</b>
+    <p class="mut" style="margin:8px 0 12px">Para o app funcionar, libere o que ele precisa. Você pode negar qualquer uma depois nas configurações.</p>
+    <div style="font-size:14px;line-height:1.6">
+      <div>📍 <b>Localização</b> — desenhar sua rota no mapa</div>
+      <div>📍 <b>Localização em 2º plano</b> — continuar gravando com a tela bloqueada</div>
+      <div>🔔 <b>Notificações</b> — mostrar tempo, distância e botões Pausar / Fechar / Abrir</div>
+      <div>🏃 <b>Atividade física</b> — contar seus treinos</div>
+    </div>
+    <button class="btn btn-o btn-lg" style="margin-top:16px" onclick="srAcceptPermissions()">✅ LIBERAR PERMISSÕES</button>
+    <button class="btn btn-g" style="margin-top:8px" onclick="srSkipPermissions()">Agora não</button>
+  </div>
+</div>
+<script>
+window.srAcceptPermissions = function(){ try{localStorage.setItem('sr_perm_asked','1');}catch(e){} var o=document.getElementById('permOverlay'); if(o) o.style.display='none'; try{ window.srRequestAllPermissions(); }catch(e){} };
+window.srSkipPermissions = function(){ try{localStorage.setItem('sr_perm_asked','1');}catch(e){} var o=document.getElementById('permOverlay'); if(o) o.style.display='none'; };
+setTimeout(function(){ try{ if(!localStorage.getItem('sr_perm_asked')){ var o=document.getElementById('permOverlay'); if(o) o.style.display='flex'; } }catch(e){} }, 600);
 </script>
 </body></html>
