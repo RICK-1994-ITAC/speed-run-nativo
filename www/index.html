@@ -178,7 +178,12 @@ function requirePro(feature){if(isPro())return true;if(state.me&&state.me.role==
 function applyLock(){let locked=!state.me;document.body.classList.toggle('locked',locked);document.body.classList.toggle('unlocked',!locked);}
 function show(id,el){if(id!=='login' && !state.me){id='login';}applyLock();document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById('s-'+id).classList.add('on');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');if(id=='record')setTimeout(initMap,120);if(id=='rank')loadRanking();if(id=='music')musicRender();render();}
 let map,poly,watchId,running=false,paused=false,elapsed=0,startTs=0,timerInt=null,path=[],lastPos=null,dist=0,currentSport='Corrida',cal=0;
-function initMap(){if(map)return;map=L.map('map').setView([-15.9,-44.1],15);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7}).addTo(map);}
+function initMap(){if(map)return;map=L.map('map',{zoomControl:false,rotate:true}).setView([-15.9,-44.1],16);window._satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);window._labelLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:19,opacity:0.9}).addTo(map);window._roadLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19});window._polyShadow=L.polyline([],{color:'#000',weight:11,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);window._startMarker=null;window._liveMarker=null;window._follow=true;window._bearing=0;map.on('movestart',function(){if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });}
+function srSetMapLayer(mode){if(!map)return;try{map.removeLayer(window._satLayer);map.removeLayer(window._labelLayer);map.removeLayer(window._roadLayer);}catch(e){} if(mode==='ruas'){window._roadLayer.addTo(map);} else if(mode==='sat'){window._satLayer.addTo(map);} else {window._satLayer.addTo(map);window._labelLayer.addTo(map);} try{if(window._polyShadow)window._polyShadow.bringToFront();if(poly)poly.bringToFront();}catch(e){} try{localStorage.setItem('sr_map_layer',mode);}catch(e){} var b=document.querySelectorAll('.sr-mapbtn');b.forEach(function(x){x.style.opacity=(x.dataset.layer===mode)?'1':'0.6';});}
+function srRecenter(){window._follow=true;if(map&&lastPos)map.setView([lastPos.lat,lastPos.lng],Math.max(map.getZoom(),16));if(map)map.setBearing(0);window._bearing=0;}
+function srCompass(){if(!map)return;window._bearing=(window._bearing+45)%360;try{map.setBearing(window._bearing);}catch(e){} var el=document.getElementById('srCompassNeedle');if(el)el.style.transform='rotate('+window._bearing+'deg)';}
+function srUpdateLiveMarkers(){try{if(!map||!path.length)return;var s=path[0];if(!window._startMarker){window._startMarker=L.circleMarker([s.lat,s.lng],{radius:9,color:'#fff',weight:3,fillColor:'#22C55E',fillOpacity:1}).addTo(map);} if(lastPos){if(!window._liveMarker){window._liveMarker=L.circleMarker([lastPos.lat,lastPos.lng],{radius:10,color:'#fff',weight:3,fillColor:'#FF4D00',fillOpacity:1}).addTo(map);} else window._liveMarker.setLatLng([lastPos.lat,lastPos.lng]);} if(window._polyShadow)window._polyShadow.setLatLngs(path.map(function(pp){return [pp.lat,pp.lng];}));}catch(e){}}
+
 function changeMap(){if(!map)return;let v=document.getElementById('mapType').value;map.eachLayer(l=>{if(l instanceof L.TileLayer)map.removeLayer(l)});if(v=='google'){loadGoogleMaps();return;}if(v=='hybrid'){map.eachLayer(l=>{if(l instanceof L.TileLayer)map.removeLayer(l)});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);if(poly)poly.addTo(map);return;}let u=v=='sat'?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':v=='dark'?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png':v=='terrain'?'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png':'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';L.tileLayer(u,{maxZoom:19}).addTo(map);if(poly)poly.addTo(map);}
 function fmt(s){let h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');}
 function hav(a,b){let R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
@@ -227,8 +232,8 @@ async function registerSW(){try{if('serviceWorker' in navigator){let reg=await n
 async function showLiveNotif(title,body){try{if(!('serviceWorker' in navigator))return;let reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body:body,icon:'notif-icon.png',badge:'notif-badge.png',tag:'speedrun-live',renotify:false,silent:true,requireInteraction:true,actions:[{action:'open',title:'▶ Abrir app'},{action:'close',title:'✖ Fechar'}]});}catch(e){try{new Notification(title,{body:body,tag:'speedrun-live',silent:true,icon:'notif-icon.png'});}catch(e2){}}}
 async function closeLiveNotif(){try{if(!('serviceWorker' in navigator))return;let reg=await navigator.serviceWorker.ready;let ns=await reg.getNotifications({tag:'speedrun-live'});ns.forEach(n=>n.close());}catch(e){}}
 async function autoLiveNotify(){try{if(!('Notification' in window))return;if(Notification.permission==='default'){await Notification.requestPermission();}if(Notification.permission==='granted'){liveNotifyOn=true;await registerSW();}}catch(e){}}
-async function enableLiveNotify(){try{let perm=await Notification.requestPermission();if(perm!=='granted'){alert('❌ Você negou a notificação. Vá em: Chrome > ⋮ > Configurações > Notificações > Speed Run > Permitir. Depois aperte o botão de novo.');return;}liveNotifyOn=true;await registerSW();await showLiveNotif('Speed Run','Notificação ligada');alert('✅ Notificação LIGADA! Agora minimize o app e puxe a barra de notificações — vai aparecer Speed Run com tempo e distância. Se não aparecer, veja o passo a passo abaixo do botão.');}catch(e){alert('Notificação não suportada. O título da aba vai mostrar tempo/distância.');}try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
-function updateLiveNotify(){if(!running)return;if(!paused)elapsed=Math.floor((Date.now()-startTs)/1000);let paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0;let pm=Math.floor(paceSec/60),ps=Math.round(paceSec%60);if(ps===60){pm++;ps=0;}let paceTxt=(dist>0)?(String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0')+' /km'):'--:-- /km';let icon=currentSport==='Corrida'?'🏃':currentSport==='Ciclismo'?'🚴':currentSport==='Caminhada'?'🚶':'🏃';let txt=icon+' '+currentSport+' • '+fmt(elapsed)+' • '+paceTxt+' • '+dist.toFixed(2)+' km';try{if(window.SpeedRunNative&&window.SpeedRunNative.updateNotif)window.SpeedRunNative.updateNotif(txt);}catch(e){}document.title='🔴 '+txt+' — Speed Run';let el=document.getElementById('liveNotifyText');if(el)el.textContent=txt;if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Speed Run — '+currentSport,artist:txt,album:'Atividade ao vivo'});}catch(e){}}if(liveNotifyOn && Notification.permission==='granted'){swPost({type:'update-live',dist:dist,voiceEvery:state.voiceEvery});}}
+async function enableLiveNotify(){try{let perm=await Notification.requestPermission();if(perm!=='granted'){// sem alertareturn;}liveNotifyOn=true;await registerSW();await showLiveNotif('Speed Run','Notificação ligada');// sem alerta}catch(e){// sem alerta}try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+function updateLiveNotify(){if(!running)return;if(!paused)elapsed=Math.floor((Date.now()-startTs)/1000);let paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0;let pm=Math.floor(paceSec/60),ps=Math.round(paceSec%60);if(ps===60){pm++;ps=0;}let paceTxt=(dist>0)?(String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0')+' /km'):'--:-- /km';let icon=currentSport==='Corrida'?'🏃':currentSport==='Ciclismo'?'🚴':currentSport==='Caminhada'?'🚶':'🏃';let txt=icon+' '+currentSport+' • '+fmt(elapsed)+' • '+dist.toFixed(2)+' km';try{if(window.SpeedRunNative&&window.SpeedRunNative.updateNotif)window.SpeedRunNative.updateNotif(txt);}catch(e){}document.title='🔴 '+txt+' — Speed Run';let el=document.getElementById('liveNotifyText');if(el)el.textContent=txt;if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Speed Run — '+currentSport,artist:txt,album:'Atividade ao vivo'});}catch(e){}}if(liveNotifyOn && Notification.permission==='granted'){swPost({type:'update-live',dist:dist,voiceEvery:state.voiceEvery});}}
 function resetCounters(){dist=0;elapsed=0;cal=0;path=[];splits=[];lastPos=null;lastSplitDist=0;lastSplitTime=0;paused=false;startTs=0;window._lastKm=0;window._lastAnnouncedKm=0;window._lastSwPost=0;window._lastPrefetch=0;try{if(poly)poly.setLatLngs([]);document.title='Speed Run — Corra Mais Rápido';var b=document.getElementById('btnStart');if(b)b.innerHTML='▶ &nbsp; INICIAR CORRIDA';var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};set('lTime','00:00');set('lPace','--:--');set('lDist','0.00');set('lSpeed','0.0');set('lCal','0');set('lAvg','0.0');set('recBigTime','00:00');set('recBigPace','--:--');set('recBigDist','0.00 km');set('recBigSpeed','0.0 km/h');set('recBigCal','0 kcal');set('gpsStatus2','GPS');var ln=document.getElementById('liveNotify');if(ln)ln.style.display='none';}catch(e){}}
 function cancelRun(skipConfirm){if(!running&&!path.length){alert('Nenhuma atividade em andamento.');return;}if(!skipConfirm&&!confirm('Cancelar esta atividade SEM SALVAR? Ela será descartada.'))return;running=false;clearInterval(timerInt);clearLive();try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;stopKeepAlive();}}catch(e){}stopKeepAlive();swPost({type:'stop-live'});closeRecScreen();if(watchId)navigator.geolocation.clearWatch(watchId);resetCounters();closeLiveNotif();alert('Atividade cancelada e descartada.');show('home');}
 function openInGoogleMaps(){let a=window._current||state.acts[0];if(!a||!a.path?.length){alert('Sem rota para abrir.');return;}let p=a.path[Math.floor(a.path.length/2)];window.open('https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng,'_blank');}
@@ -331,7 +336,7 @@ function startKeepAlive(){try{if(keepAliveCtx)return;let AC=window.AudioContext|
 function stopKeepAlive(){try{if(keepAliveOsc)keepAliveOsc.stop();}catch(e){}try{if(keepAliveCtx)keepAliveCtx.close();}catch(e){}keepAliveOsc=null;keepAliveCtx=null;}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{if(keepAliveCtx&&keepAliveCtx.state==='suspended')keepAliveCtx.resume();}catch(e){}}});
 
-async function enableBackground(){try{if('Notification' in window&&Notification.permission!=='granted'){await Notification.requestPermission();}}catch(e){}try{if('wakeLock' in navigator){let w=await navigator.wakeLock.request('screen');wakeLock=w;}}catch(e){}try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission){await DeviceMotionEvent.requestPermission();}}catch(e){}startKeepAlive();enableLiveNotify();alert('🔋 2º plano ativado: notificação fixa + voz + GPS. No Android, deixe também: Configurações > Apps > Speed Run > Bateria > Sem restrições.');}
+async function enableBackground(){try{if('Notification' in window&&Notification.permission!=='granted'){await Notification.requestPermission();}}catch(e){}try{if('wakeLock' in navigator){let w=await navigator.wakeLock.request('screen');wakeLock=w;}}catch(e){}try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission){await DeviceMotionEvent.requestPermission();}}catch(e){}startKeepAlive();enableLiveNotify();// sem alerta - automático}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&!paused){try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}}});
 async function downloadOfflineMap(){try{let c=map?map.getCenter():null;let lat=c?c.lat:(lastPos?lastPos.lat:-15.9),lng=c?c.lng:(lastPos?lastPos.lng:-44.1);let btn=document.getElementById('btnOfflineMap');if(btn)btn.textContent='⏳ Baixando mapa...';let cache=await caches.open('speedrun-tiles');let urls=[];for(let z=13;z<=16;z++){let n=Math.pow(2,z);let x0=Math.floor((lng-0.05+180)/360*n),x1=Math.floor((lng+0.05+180)/360*n);let y0=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);let y1=Math.floor((1-Math.log(Math.tan((lat+0.05)*Math.PI/180)+1/Math.cos((lat+0.05)*Math.PI/180))/Math.PI)/2*n);for(let x=Math.min(x0,x1);x<=Math.max(x0,x1);x++){for(let y=Math.min(y0,y1);y<=Math.max(y0,y1);y++){urls.push('https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png');}}}urls=urls.slice(0,300);let done=0;for(let u of urls){try{let r=await fetch(u);if(r.ok)await cache.put(u,r.clone());done++;}catch(e){}if(btn&&done%50===0)btn.textContent='⏳ Baixando mapa... '+done+'/'+urls.length;}if(btn)btn.textContent='✅ Mapa offline pronto ('+done+' blocos)';alert('Mapa offline pronto! Sem internet, o mapa da região continua aparecendo.');}catch(e){alert('Não deu para baixar o mapa: '+e.message);}}
 let musicAudio=null,musicCurrentId=null,musicListCache=[];
@@ -598,4 +603,124 @@ applyLock();registerSW();initSB();render();
   }, 1000);
 })();
 </script>
+
+<style>
+.sr-livecard{position:fixed;left:12px;right:12px;bottom:12px;z-index:999;background:rgba(10,10,14,.92);border:1px solid #FF4D00;border-radius:18px;padding:12px 14px;display:none;backdrop-filter:blur(6px)}
+.sr-livecard.on{display:block}
+.sr-livecard .row{display:flex;justify-content:space-between;text-align:center}
+.sr-livecard .v{font-size:22px;font-weight:1000;color:#fff}
+.sr-livecard .l{font-size:11px;color:#aaa;font-weight:700}
+.sr-mapctl{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.sr-mapctl button,.sr-mapbtn{background:#111;border:1px solid #333;color:#fff;border-radius:999px;width:44px;height:44px;font-size:18px;cursor:pointer}
+.sr-mapbar{position:absolute;top:10px;left:10px;z-index:1000;display:flex;gap:6px}
+.sr-mapbar button{background:rgba(0,0,0,.7);border:1px solid #444;color:#fff;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.sr-videowrap{background:#000;border-radius:18px;overflow:hidden;position:relative}
+.sr-videowrap canvas{width:100%;display:block;background:#0a0a0a}
+.sr-videobar{position:absolute;left:0;right:0;top:0;padding:10px;display:flex;justify-content:space-between;color:#fff;font-weight:1000;text-shadow:0 2px 6px #000;text-align:center}
+.sr-videobar small{display:block;font-size:11px;font-weight:700;opacity:.9}
+</style>
+<div id="srLiveCard" class="sr-livecard"><div style="text-align:center;font-weight:1000;color:#FF4D00;margin-bottom:6px">🔴 AO VIVO • <span id="srLiveSport">Corrida</span></div><div class="row"><div><div class="v" id="srLiveTime">00:00</div><div class="l">TEMPO</div></div><div><div class="v" id="srLivePace">--:--</div><div class="l">RITMO /KM</div></div><div><div class="v" id="srLiveDist">0.00</div><div class="l">DISTÂNCIA KM</div></div><div><div class="v" id="srLiveElev">—</div><div class="l">ELEVAÇÃO M</div></div></div><div style="text-align:center;margin-top:8px"><button onclick="srRecenter()" style="background:#FF4D00;border:0;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800">◎ Recentralizar</button> <button onclick="srCompass()" style="background:#222;border:1px solid #444;color:#fff;border-radius:999px;padding:8px 14px;font-weight:800">🧭 <span id="srCompassNeedle" style="display:inline-block">↑</span></button></div></div>
+<script>
+(function(){
+  // Card ao vivo: atualiza junto com updateLiveNotify
+  var _origUpdate = window.updateLiveNotify;
+  window.srSyncLiveCard = function(){
+    try{
+      var c=document.getElementById('srLiveCard'); if(!c) return;
+      if(typeof running!=='undefined' && running){ c.classList.add('on'); } else { c.classList.remove('on'); return; }
+      var t=document.getElementById('srLiveTime'); if(t) t.textContent=(typeof fmt!=='undefined')?fmt(elapsed):'00:00';
+      var paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0; var pm=Math.floor(paceSec/60), ps=Math.round(paceSec%60); if(ps===60){pm++;ps=0;}
+      var p=document.getElementById('srLivePace'); if(p) p.textContent=(dist>0)?(String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0')):'--:--';
+      var d=document.getElementById('srLiveDist'); if(d) d.textContent=dist.toFixed(2);
+      var s=document.getElementById('srLiveSport'); if(s) s.textContent=currentSport||'Corrida';
+      var e=document.getElementById('srLiveElev'); if(e && path.length){ var alts=path.map(function(x){return x.alt||0;}); var mn=Math.min.apply(null,alts), mx=Math.max.apply(null,alts); e.textContent=Math.round(mx-mn); }
+      if(typeof srUpdateLiveMarkers==='function') srUpdateLiveMarkers();
+    }catch(err){}
+  };
+  setInterval(function(){ try{ window.srSyncLiveCard(); }catch(e){} }, 1000);
+  // Botões de mapa: injeta controles quando o mapa existir
+  setInterval(function(){
+    try{
+      var m=document.getElementById('map'); if(!m||m.dataset.srCtl) return; m.dataset.srCtl='1'; m.style.position='relative';
+      var bar=document.createElement('div'); bar.className='sr-mapbar';
+      bar.innerHTML='<button class="sr-mapbtn" data-layer="hibrido" onclick="srSetMapLayer(\'hibrido\')">🛰️ Híbrido</button><button class="sr-mapbtn" data-layer="sat" onclick="srSetMapLayer(\'sat\')">🌍 Satélite</button><button class="sr-mapbtn" data-layer="ruas" onclick="srSetMapLayer(\'ruas\')">🗺️ Ruas</button>';
+      m.appendChild(bar);
+      var ctl=document.createElement('div'); ctl.className='sr-mapctl';
+      ctl.innerHTML='<button onclick="map && map.zoomIn()">＋</button><button onclick="map && map.zoomOut()">－</button><button onclick="srRecenter()">◎</button><button onclick="srCompass()">🧭</button>';
+      m.appendChild(ctl);
+      try{ var saved=localStorage.getItem('sr_map_layer')||'hibrido'; srSetMapLayer(saved); }catch(e){ srSetMapLayer('hibrido'); }
+    }catch(e){}
+  }, 800);
+  // VÍDEO estilo Strava: desenha a rota animada num canvas, com play/pause/velocidade, e baixa como .webm
+  window.srVideo = {playing:false, prog:0, timer:null, speed:1, recorder:null, chunks:[]};
+  window.srOpenVideo = function(){
+    try{
+      var pts = (typeof path!=='undefined' && path.length>2) ? path : [{lat:-15.9,lng:-44.1},{lat:-15.905,lng:-44.105},{lat:-15.91,lng:-44.11}];
+      var w=document.getElementById('srVideoWrap'); if(!w){ alert('Abra o Histórico e aperte Gerar vídeo da rota.'); return; }
+      w.style.display='block'; w.scrollIntoView({behavior:'smooth'});
+      srVideo.pts=pts; srVideo.prog=0; srVideoDraw(0);
+    }catch(e){}
+  };
+  window.srVideoDraw = function(prog){
+    try{
+      var cv=document.getElementById('srVideoCanvas'); if(!cv) return;
+      var ctx=cv.getContext('2d'); var W=cv.width, H=cv.height;
+      var pts=srVideo.pts||[]; if(!pts.length) return;
+      var lats=pts.map(function(p){return p.lat;}), lngs=pts.map(function(p){return p.lng;});
+      var mnLat=Math.min.apply(null,lats), mxLat=Math.max.apply(null,lats), mnLng=Math.min.apply(null,lngs), mxLng=Math.max.apply(null,lngs);
+      var pad=40; var sx=(W-pad*2)/Math.max(0.0001,(mxLng-mnLng)), sy=(H-pad*2)/Math.max(0.0001,(mxLat-mnLat)); var sc=Math.min(sx,sy);
+      function XY(p){ return [pad+(p.lng-mnLng)*sc+(W-pad*2-(mxLng-mnLng)*sc)/2, H-pad-(p.lat-mnLat)*sc-(H-pad*2-(mxLat-mnLat)*sc)/2]; }
+      // fundo satélite escuro + grade
+      ctx.fillStyle='#1a2a1a'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,255,255,0.06)'; for(var gx=0;gx<W;gx+=40){ctx.fillRect(gx,0,1,H);} for(var gy=0;gy<H;gy+=40){ctx.fillRect(0,gy,W,1);}
+      ctx.fillStyle='#FF4D00'; ctx.font='bold 28px Arial'; ctx.fillText('SPEED RUN', 20, 38);
+      ctx.fillStyle='#fff'; ctx.font='bold 22px Arial';
+      var paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0; var pm=Math.floor(paceSec/60), ps=Math.round(paceSec%60);
+      ctx.fillText((String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0'))+' /km', 20, 78); try{var _p=document.getElementById('srVideoPace'); if(_p)_p.textContent=String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0'); var _d=document.getElementById('srVideoDist'); if(_d)_d.textContent=(dist||0).toFixed(2); var _e=document.getElementById('srVideoElev'); if(_e)_e.textContent=Math.round(Math.max.apply(null,alts)-Math.min.apply(null,alts));}catch(e){}
+      ctx.fillText((dist||0).toFixed(2)+' km', W/2-40, 78);
+      var alts=pts.map(function(p){return p.alt||0;}); ctx.fillText(Math.round(Math.max.apply(null,alts)-Math.min.apply(null,alts))+' m', W-90, 78);
+      ctx.fillStyle='#fff'; ctx.font='12px Arial'; ctx.fillText('RITMO', 20, 96); ctx.fillText('DISTÂNCIA', W/2-40, 96); ctx.fillText('ELEVAÇÃO', W-90, 96);
+      var n=Math.max(2, Math.floor(pts.length*prog));
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.strokeStyle='#000'; ctx.lineWidth=12; ctx.beginPath(); for(var i=0;i<n;i++){var xy=XY(pts[i]); if(i===0)ctx.moveTo(xy[0],xy[1]); else ctx.lineTo(xy[0],xy[1]);} ctx.stroke();
+      ctx.strokeStyle='#FF4D00'; ctx.lineWidth=7; ctx.beginPath(); for(var j=0;j<n;j++){var xy2=XY(pts[j]); if(j===0)ctx.moveTo(xy2[0],xy2[1]); else ctx.lineTo(xy2[0],xy2[1]);} ctx.stroke();
+      var last=XY(pts[Math.min(n-1,pts.length-1)]);
+      ctx.fillStyle='#22C55E'; ctx.beginPath(); ctx.arc(XY(pts[0])[0], XY(pts[0])[1], 9, 0, 7); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(XY(pts[0])[0], XY(pts[0])[1], 4, 0, 7); ctx.fill();
+      ctx.fillStyle='#FF4D00'; ctx.beginPath(); ctx.arc(last[0], last[1], 11, 0, 7); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.stroke();
+    }catch(e){}
+  };
+  window.srVideoPlay = function(){
+    if(srVideo.playing){ srVideo.playing=false; clearInterval(srVideo.timer); var b=document.getElementById('srVideoPlayBtn'); if(b)b.textContent='▶'; return; }
+    srVideo.playing=true; var b2=document.getElementById('srVideoPlayBtn'); if(b2)b2.textContent='⏸';
+    srVideo.timer=setInterval(function(){ srVideo.prog+=0.005*srVideo.speed; if(srVideo.prog>=1){srVideo.prog=1; srVideo.playing=false; clearInterval(srVideo.timer); var b3=document.getElementById('srVideoPlayBtn'); if(b3)b3.textContent='▶';} srVideoDraw(srVideo.prog); var r=document.getElementById('srVideoRange'); if(r) r.value=Math.round(srVideo.prog*100); }, 30);
+  };
+  window.srVideoSpeed = function(){ srVideo.speed = (srVideo.speed===1)?2:1; var s=document.getElementById('srVideoSpeedBtn'); if(s) s.textContent=srVideo.speed+'x'; };
+  window.srVideoDownload = function(){
+    try{
+      var cv=document.getElementById('srVideoCanvas'); var stream=cv.captureStream(30);
+      var rec=new MediaRecorder(stream,{mimeType:'video/webm'}); srVideo.chunks=[];
+      rec.ondataavailable=function(e){ if(e.data.size) srVideo.chunks.push(e.data); };
+      rec.onstop=function(){ var blob=new Blob(srVideo.chunks,{type:'video/webm'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='speedrun-rota.webm'; a.click(); };
+      rec.start(); srVideo.prog=0; srVideo.playing=true;
+      var t=setInterval(function(){ srVideo.prog+=0.01; srVideoDraw(srVideo.prog); if(srVideo.prog>=1){clearInterval(t); rec.stop(); srVideo.playing=false;} }, 40);
+    }catch(e){ alert('Não deu pra gravar o vídeo neste aparelho. Use o botão Compartilhar da imagem da rota.'); }
+  };
+})();
+</script>
+
+<div id="srVideoWrap" class="card sr-videowrap" style="display:none;margin:12px">
+  <div style="padding:12px"><b>🎬 Vídeo da rota — estilo Strava</b><p class="mut" style="margin:4px 0 0">Rota desenhando em cima do mapa, com ritmo, distância e elevação. Dá play, muda a velocidade e baixa.</p></div>
+  <div class="sr-videowrap"><canvas id="srVideoCanvas" width="720" height="1080"></canvas>
+    <div class="sr-videobar"><div><span id="srVideoPace">--:--</span><small>RITMO /KM</small></div><div><span id="srVideoDist">0.00</span><small>DISTÂNCIA KM</small></div><div><span id="srVideoElev">—</span><small>ELEVAÇÃO M</small></div></div>
+  </div>
+  <div style="display:flex;gap:8px;padding:12px;flex-wrap:wrap">
+    <button class="btn btn-o" onclick="srOpenVideo()">🎬 Gerar vídeo da rota</button>
+    <button class="btn btn-g" id="srVideoPlayBtn" onclick="srVideoPlay()">▶</button>
+    <input id="srVideoRange" type="range" min="0" max="100" value="0" style="flex:1" oninput="srVideo.prog=this.value/100; srVideoDraw(srVideo.prog)">
+    <button class="btn btn-g" id="srVideoSpeedBtn" onclick="srVideoSpeed()">1x</button>
+    <button class="btn btn-y" onclick="srVideoDownload()">⬇ Baixar vídeo</button>
+  </div>
+</div>
 </body></html>
