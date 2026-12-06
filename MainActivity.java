@@ -22,7 +22,10 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface public void setVoiceGender(String g) { setVoiceGenderStatic(g); }
         @JavascriptInterface public void closeNotif() { GpsForegroundService.closeNotifStatic(); }
         @JavascriptInterface public void setVoiceConfig(String json) { GpsForegroundService.setVoiceConfigStatic(json); setVoiceGenderFromJson(json); }
-        @JavascriptInterface public void requestPermissions() { act.requestAllPermissions(); }
+        @JavascriptInterface public void requestPermissions() { act.requestStep1(); }
+        @JavascriptInterface public void requestStep1() { act.requestStep1(); }
+        @JavascriptInterface public void requestBackground() { act.requestBackground(); }
+        @JavascriptInterface public void openAppSettings() { act.openAppSettings(); }
     }
     private static void setVoiceGenderFromJson(String json){
         try{ if(json!=null && json.contains("masculina")) setVoiceGenderStatic("masculina"); else if(json!=null && json.contains("feminina")) setVoiceGenderStatic("feminina"); }catch(Exception ignored){}
@@ -58,15 +61,51 @@ public class MainActivity extends BridgeActivity {
             }catch(Exception ignored){}
         }catch(Exception ignored){}
     }
-    public void requestAllPermissions(){
+    // PASSO 1: localização em uso + notificações + atividade — SEM background junto (o Android descarta o background se vier junto)
+    public void requestStep1(){
         try{
             java.util.ArrayList<String> need=new java.util.ArrayList<>();
             if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_FINE_LOCATION);
             if(checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
             if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
-            if(Build.VERSION.SDK_INT>=29 && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
             if(Build.VERSION.SDK_INT>=29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACTIVITY_RECOGNITION);
-            if(!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1001);
+            if(need.isEmpty()){ notifyPermJs(1, true); return; }
+            requestPermissions(need.toArray(new String[0]), 1001);
+        }catch(Exception ignored){}
+    }
+    // PASSO 2: SÓ background, SÓ depois que o foreground foi liberado — é assim que o Android aceita
+    public void requestBackground(){
+        try{
+            if(Build.VERSION.SDK_INT<29){ notifyPermJs(2, true); return; }
+            if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){ notifyPermJs(2, false); return; }
+            if(checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)==PackageManager.PERMISSION_GRANTED){ notifyPermJs(2, true); return; }
+            requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 1002);
+        }catch(Exception ignored){}
+    }
+    public void requestAllPermissions(){ requestStep1(); }
+    public void openAppSettings(){
+        try{
+            Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(android.net.Uri.fromParts("package", getPackageName(), null));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        }catch(Exception ignored){}
+    }
+    private void notifyPermJs(final int step, final boolean granted){
+        try{
+            runOnUiThread(new Runnable(){ @Override public void run(){
+                try{ getBridge().getWebView().evaluateJavascript("if(window.srPermStepDone) window.srPermStepDone("+step+","+(granted?"true":"false")+");", null); }catch(Exception ignored){}
+            }});
+        }catch(Exception ignored){}
+    }
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults){
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        try{
+            boolean all=true;
+            for(int r : grantResults){ if(r!=PackageManager.PERMISSION_GRANTED) all=false; }
+            // Se o usuário negou com "não perguntar de novo", o sistema não mostra mais o aviso — o JS mostra o botão Configurações
+            if(requestCode==1001) notifyPermJs(1, all);
+            if(requestCode==1002) notifyPermJs(2, all);
         }catch(Exception ignored){}
     }
     @Override protected void onCreate(Bundle savedInstanceState) {
