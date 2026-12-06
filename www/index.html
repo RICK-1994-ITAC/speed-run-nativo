@@ -87,7 +87,7 @@ body:has(#s-login.on) header,body:has(#s-login.on) .tabs{display:none!important}
 <div id="liveNotify" class="card" style="display:none;border-color:#FF4D00"><b>🔴 AO VIVO NA NOTIFICAÇÃO</b><p class="mut" id="liveNotifyText" style="margin:6px 0">—</p><p class="mut" style="margin:8px 0 0">Notificação automática com tempo, distância e ritmo.</p></div>
 
 <div class="card"><h3>🔊 Configurar voz</h3><p class="mut">A voz fala: distância + ritmo + tempo + frase. Escolha o modo e de quanto em quanto tempo ela avisa.</p>
-<div class="row" style="margin-top:10px"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()">🗣️ Falar</button></div><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p><div class="row" style="margin-top:8px"><button class="btn btn-g" onclick="testVoice()">🧪 Testar voz</button></div>
+<div class="row" style="margin-top:10px"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()">🗣️ Falar</button></div><div class="row" style="margin-top:8px"><span class="mut" style="align-self:center">Voz:</span><button class="btn btn-g" id="btnVoiceFem" onclick="setVoiceGender('feminina')">👩 Feminina</button><button class="btn btn-g" id="btnVoiceMasc" onclick="setVoiceGender('masculina')">👨 Masculina</button></div><p class="mut" id="voiceGenderStatus" style="margin:6px 0 0">Voz atual: 👩 Feminina • Português (Brasil)</p><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p><div class="row" style="margin-top:8px"><button class="btn btn-g" onclick="testVoice()">🧪 Testar voz</button></div>
 <div id="zoacaoBanner" style="display:none;margin-top:10px;background:#3A1111;border:1px solid #661111;border-radius:12px;padding:12px;font-size:13px">⚠️ <b>Modo Zoação ligado.</b> As frases de zoação podem ser ofensivas. É só brincadeira — se não curtir, volta para o Motivacional. <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="openZoacaoTerms(true)">📜 Ver termos</button></div>
 <label class="mut">🔊 Avisar a cada</label><select id="voiceEvery" onchange="state.voiceEvery=this.value;save();"><option value="km1">A cada 1 km</option><option value="km2">A cada 2 km</option><option value="km3">A cada 3 km</option><option value="km5">A cada 5 km</option><option value="min1">A cada 1 min</option><option value="min2">A cada 2 min</option><option value="min5">A cada 5 min</option><option value="min10">A cada 10 min</option><option value="min15">A cada 15 min</option><option value="min30">A cada 30 min</option><option value="off">Desligado</option></select>
 <p class="mut" style="font-size:12px">A cada aviso, a voz fala a distância percorrida, o ritmo, o tempo + uma frase.</p></div>
@@ -605,7 +605,7 @@ applyLock();registerSW();initSB();render();
 </script>
 
 <style>
-.sr-livecard{position:fixed;left:12px;right:12px;bottom:12px;z-index:999;background:rgba(10,10,14,.92);border:1px solid #FF4D00;border-radius:18px;padding:12px 14px;display:none;backdrop-filter:blur(6px)}
+.sr-livecard{display:none!important;position:fixed;left:12px;right:12px;bottom:12px;z-index:999;background:rgba(10,10,14,.92);border:1px solid #FF4D00;border-radius:18px;padding:12px 14px;display:none;backdrop-filter:blur(6px)}
 .sr-livecard.on{display:block}
 .sr-livecard .row{display:flex;justify-content:space-between;text-align:center}
 .sr-livecard .v{font-size:22px;font-weight:1000;color:#fff}
@@ -627,7 +627,7 @@ applyLock();registerSW();initSB();render();
   window.srSyncLiveCard = function(){
     try{
       var c=document.getElementById('srLiveCard'); if(!c) return;
-      if(typeof running!=='undefined' && running){ c.classList.add('on'); } else { c.classList.remove('on'); return; }
+      if(typeof running!=='undefined' && running){ /* janela removida */ } else { c.classList.remove('on'); return; }
       var t=document.getElementById('srLiveTime'); if(t) t.textContent=(typeof fmt!=='undefined')?fmt(elapsed):'00:00';
       var paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0; var pm=Math.floor(paceSec/60), ps=Math.round(paceSec%60); if(ps===60){pm++;ps=0;}
       var p=document.getElementById('srLivePace'); if(p) p.textContent=(dist>0)?(String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0')):'--:--';
@@ -723,4 +723,104 @@ applyLock();registerSW();initSB();render();
     <button class="btn btn-y" onclick="srVideoDownload()">⬇ Baixar vídeo</button>
   </div>
 </div>
+
+<script>
+(function(){
+  // --- VOZ: feminina / masculina ---
+  window.setVoiceGender = function(g){
+    try{ localStorage.setItem('sr_voice_gender', g); }catch(e){}
+    var el=document.getElementById('voiceGenderStatus'); if(el) el.textContent='Voz atual: '+(g==='masculina'?'👨 Masculina':'👩 Feminina')+' • Português (Brasil)';
+    var bf=document.getElementById('btnVoiceFem'), bm=document.getElementById('btnVoiceMasc');
+    if(bf) bf.style.opacity=(g==='feminina')?'1':'0.5'; if(bm) bm.style.opacity=(g==='masculina')?'1':'0.5';
+    try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceGender) window.SpeedRunNative.setVoiceGender(g); }catch(e){}
+    try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig) window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, every: (typeof state!=='undefined' && state.voiceEvery)?state.voiceEvery:60})); }catch(e){}
+    try{ speak(g==='masculina' ? 'Voz masculina ativada. Bora correr!' : 'Voz feminina ativada. Bora correr!'); }catch(e){}
+  };
+  try{ var _g=localStorage.getItem('sr_voice_gender')||'feminina'; setTimeout(function(){ setVoiceGender(_g); }, 800); }catch(e){}
+  // --- BÚSSOLA CALIBRADA: gira com o telefone em tempo real ---
+  window._heading = 0;
+  function onHeading(ev){
+    try{
+      var h = (ev.webkitCompassHeading!=null)?ev.webkitCompassHeading:(ev.alpha!=null?(360-ev.alpha):null);
+      if(h==null) return; window._heading=h;
+      var needle=document.getElementById('srCompassNeedle'); if(needle) needle.style.transform='rotate('+h+'deg)';
+      var live=document.getElementById('srLiveHeading'); if(live) live.textContent=Math.round(h)+'°';
+      // Gira o marcador do usuário (seta) - não gira o mapa inteiro pra não travar o toque
+      var arrow=document.getElementById('srUserArrow'); if(arrow) arrow.style.transform='rotate('+h+'deg)';
+      if(typeof map!=='undefined' && map && window._follow){
+        try{ if(map.setBearing) map.setBearing(h); }catch(e){}
+      }
+    }catch(e){}
+  }
+  if(window.DeviceOrientationEvent){
+    try{
+      if(typeof DeviceOrientationEvent.requestPermission==='function'){
+        document.addEventListener('click', function reqComp(){ try{ DeviceOrientationEvent.requestPermission().then(function(r){ if(r==='granted') window.addEventListener('deviceorientation', onHeading); }); }catch(e){} document.removeEventListener('click', reqComp); }, {once:true});
+      } else { window.addEventListener('deviceorientation', onHeading); }
+    }catch(e){}
+  }
+  // --- AÇÕES DA NOTIFICAÇÃO: Pausar / Finalizar / Abrir ---
+  window.__onNotifAction = function(action){
+    try{
+      if(action==='pause'){ if(typeof togglePause==='function') togglePause(); else if(typeof pauseRun==='function') pauseRun(); }
+      else if(action==='finish'){ if(typeof finishRun==='function') finishRun(); else if(typeof stopRun==='function') stopRun(); }
+      else if(action==='close'){ try{ if(window.SpeedRunNative && window.SpeedRunNative.stopGps) window.SpeedRunNative.stopGps(); }catch(e){} }
+    }catch(e){}
+  };
+  // --- PERMISSÕES: pede todas de uma vez na primeira abertura ---
+  window.srRequestAllPermissions = function(){
+    try{ if(window.SpeedRunNative && window.SpeedRunNative.requestPermissions) window.SpeedRunNative.requestPermissions(); }catch(e){}
+    try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
+    try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(){}, function(){}); }catch(e){}
+  };
+  // Chama 1x na primeira abertura após login/visitante
+  try{
+    if(!localStorage.getItem('sr_perm_asked')){
+      setTimeout(function(){ window.srRequestAllPermissions(); try{localStorage.setItem('sr_perm_asked','1');}catch(e){} }, 1200);
+    }
+  }catch(e){}
+  // --- RANKING NA TELA DE INÍCIO ---
+  window.srShowHomeRanking = function(){
+    try{
+      var home=document.getElementById('s-home'); if(!home) return;
+      var old=document.getElementById('srHomeRanking'); if(old) return;
+      var card=document.createElement('div'); card.id='srHomeRanking'; card.className='card';
+      card.innerHTML='<h3>🏆 Ranking — Top corredores</h3><p class="mut">Quem mais correu. Atualiza a cada atividade.</p><div id="srHomeRankingList"><p class="mut">Carregando ranking...</p></div><button class="btn btn-g btn-sm" style="margin-top:8px" onclick="if(typeof loadRanking===\'function\')loadRanking(); srRefreshHomeRanking();">🔄 Atualizar ranking</button>';
+      // Coloca no topo da home, depois do título
+      var first=home.querySelector('h1, h2'); if(first && first.parentNode) first.parentNode.insertBefore(card, first.nextSibling); else home.prepend(card);
+      srRefreshHomeRanking();
+    }catch(e){}
+  };
+  window.srRefreshHomeRanking = function(){
+    try{
+      if(typeof loadRanking==='function') loadRanking();
+      setTimeout(function(){
+        var src=document.getElementById('rankingList')||document.querySelector('[id*="rank"]');
+        var dst=document.getElementById('srHomeRankingList'); if(!dst) return;
+        // Se já tem ranking em outro lugar, espelha; senão mantém o texto
+        var candidates=document.querySelectorAll('#rankList, #rankingList, .ranking-list');
+        for(var i=0;i<candidates.length;i++){ if(candidates[i] && candidates[i].innerHTML && candidates[i].innerHTML.length>30){ dst.innerHTML=candidates[i].innerHTML; return; } }
+      }, 800);
+    }catch(e){}
+  };
+  // Mostra ranking quando abrir a home
+  var _origShow = window.show;
+  if(typeof _origShow==='function'){
+    window.show = function(id){ var r=_origShow.apply(this, arguments); if(id==='home'){ setTimeout(window.srShowHomeRanking, 300); } return r; };
+  }
+  setTimeout(window.srShowHomeRanking, 1500);
+  // --- VOZ COM TELA BLOQUEADA: manda config pro serviço nativo a cada anúncio ---
+  // O serviço nativo passa a falar sozinho a cada intervalo, mesmo com WebView pausado.
+  setInterval(function(){
+    try{
+      if(typeof running!=='undefined' && running && window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig){
+        var g='feminina'; try{ g=localStorage.getItem('sr_voice_gender')||'feminina'; }catch(e){}
+        window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, every: (typeof state!=='undefined' && state.voiceEvery)?state.voiceEvery:60, mode: (typeof state!=='undefined' && state.voiceMode)?state.voiceMode:'motivacional', running:true, dist: (typeof dist!=='undefined')?dist:0, elapsed: (typeof elapsed!=='undefined')?elapsed:0}));
+      } else if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig){
+        window.SpeedRunNative.setVoiceConfig(JSON.stringify({running:false}));
+      }
+    }catch(e){}
+  }, 5000);
+})();
+</script>
 </body></html>
