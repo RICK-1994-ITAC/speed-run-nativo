@@ -1,1 +1,35 @@
-
+name: Build APK Speed Run
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci || npm install
+      - run: npx cap add android || true
+      - name: Copiar arquivos nativos personalizados
+        run: |
+          mkdir -p android/app/src/main/java/com/speedrun/app
+          cp MainActivity.java android/app/src/main/java/com/speedrun/app/MainActivity.java
+          cp GpsForegroundService.java android/app/src/main/java/com/speedrun/app/GpsForegroundService.java
+          cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp native-android/file_paths.xml android/app/src/main/res/xml/file_paths.xml || (mkdir -p android/app/src/main/res/xml && cp native-android/file_paths.xml android/app/src/main/res/xml/file_paths.xml)
+          cp native-android/app-build.gradle android/app/build.gradle
+          cp -r native-android/res/* android/app/src/main/res/ || true
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeedRun-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
