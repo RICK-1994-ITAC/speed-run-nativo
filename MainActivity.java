@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 public class MainActivity extends BridgeActivity {
     private static TextToSpeech tts;
+    private static String voiceGender = "feminina";
     public static class NativeBridge {
         private final MainActivity act;
         public NativeBridge(MainActivity a) { this.act = a; }
@@ -18,49 +19,64 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface public void speak(String txt) { speakStatic(txt); }
         @JavascriptInterface public void startGps() { startGpsService(act); }
         @JavascriptInterface public void stopGps() { stopGpsService(act); }
+        @JavascriptInterface public void setVoiceGender(String g) { setVoiceGenderStatic(g); }
+        @JavascriptInterface public void setVoiceConfig(String json) { GpsForegroundService.setVoiceConfigStatic(json); setVoiceGenderFromJson(json); }
+        @JavascriptInterface public void requestPermissions() { act.requestAllPermissions(); }
+    }
+    private static void setVoiceGenderFromJson(String json){
+        try{ if(json!=null && json.contains("masculina")) setVoiceGenderStatic("masculina"); else if(json!=null && json.contains("feminina")) setVoiceGenderStatic("feminina"); }catch(Exception ignored){}
+    }
+    public static void setVoiceGenderStatic(String g){
+        voiceGender = (g!=null && g.toLowerCase(Locale.ROOT).contains("masc")) ? "masculina" : "feminina";
+        applyVoiceSettings();
+    }
+    private static void applyVoiceSettings(){
+        try{
+            if(tts==null) return;
+            tts.setLanguage(new Locale("pt","BR"));
+            if("masculina".equals(voiceGender)){ tts.setPitch(0.85f); tts.setSpeechRate(1.0f); }
+            else { tts.setPitch(1.35f); tts.setSpeechRate(1.05f); }
+            try{
+                Set<android.speech.tts.Voice> voices = tts.getVoices();
+                if(voices!=null){
+                    android.speech.tts.Voice best=null;
+                    for(android.speech.tts.Voice v: voices){
+                        String loc=v.getLocale().toString().toLowerCase(Locale.ROOT);
+                        String n=v.getName().toLowerCase(Locale.ROOT);
+                        if(loc.startsWith("pt_pt")||n.contains("pt-pt")||n.contains("portugal")) continue;
+                        boolean isBR=loc.equals("pt_br")||loc.equals("pt-br")||n.contains("pt-br")||n.contains("brasil")||n.contains("brazil");
+                        if(!isBR) continue;
+                        boolean female=n.contains("femin")||n.contains("female")||n.contains("luciana")||n.contains("camila")||n.contains("woman");
+                        boolean male=n.contains("masc")||n.contains("male")||n.contains("daniel")||n.contains("felipe");
+                        if("masculina".equals(voiceGender) && male){ best=v; break; }
+                        if("feminina".equals(voiceGender) && female){ best=v; break; }
+                        if(best==null && !female && !male) best=v;
+                    }
+                    if(best!=null) tts.setVoice(best);
+                }
+            }catch(Exception ignored){}
+        }catch(Exception ignored){}
+    }
+    public void requestAllPermissions(){
+        try{
+            java.util.ArrayList<String> need=new java.util.ArrayList<>();
+            if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            if(checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
+            if(Build.VERSION.SDK_INT>=29 && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
+            if(Build.VERSION.SDK_INT>=29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACTIVITY_RECOGNITION);
+            if(!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1001);
+        }catch(Exception ignored){}
     }
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         GpsForegroundService.setBridge(getBridge());
         try { getBridge().getWebView().addJavascriptInterface(new NativeBridge(this), "SpeedRunNative"); } catch (Exception ignored) {}
-        try {
-            java.util.ArrayList<String> need = new java.util.ArrayList<>();
-            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_FINE_LOCATION);
-            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
-            if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
-            if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1001);
-        } catch (Exception ignored) {}
+        // Pede TODAS as permissões de uma vez na primeira abertura
+        requestAllPermissions();
         try {
             tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-                @Override public void onInit(int s) {
-                    if (s != TextToSpeech.SUCCESS || tts == null) return;
-                    tts.setLanguage(new Locale("pt", "BR"));
-                    tts.setPitch(1.35f);
-                    tts.setSpeechRate(1.05f);
-                    try {
-                        Set<android.speech.tts.Voice> voices = tts.getVoices();
-                        android.speech.tts.Voice bestFemaleBR = null;
-                        android.speech.tts.Voice bestBR = null;
-                        if (voices != null) {
-                            for (android.speech.tts.Voice v : voices) {
-                                String loc = v.getLocale().toString().toLowerCase(Locale.ROOT);
-                                String n = v.getName().toLowerCase(Locale.ROOT);
-                                boolean isPT = loc.startsWith("pt_pt") || n.contains("pt-pt") || n.contains("portugal");
-                                if (isPT) continue;
-                                boolean isBR = loc.equals("pt_br") || loc.equals("pt-br") || n.contains("pt-br") || n.contains("pt_br") || n.contains("brasil") || n.contains("brazil");
-                                if (!isBR) continue;
-                                boolean female = n.contains("femin") || n.contains("female") || n.contains("luciana") || n.contains("camila") || n.contains("daniela") || n.contains("woman");
-                                boolean male = n.contains("masc") || n.contains("male") || n.contains("daniel") || n.contains("felipe");
-                                if (female && bestFemaleBR == null) bestFemaleBR = v;
-                                if (!male && bestBR == null) bestBR = v;
-                            }
-                        }
-                        android.speech.tts.Voice chosen = (bestFemaleBR != null) ? bestFemaleBR : bestBR;
-                        if (chosen != null) tts.setVoice(chosen);
-                        tts.setLanguage(new Locale("pt", "BR"));
-                    } catch (Exception ignored) {}
-                }
+                @Override public void onInit(int s) { if(s==TextToSpeech.SUCCESS) applyVoiceSettings(); }
             });
         } catch (Exception ignored) {}
     }
