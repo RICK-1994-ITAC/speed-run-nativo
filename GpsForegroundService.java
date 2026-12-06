@@ -32,7 +32,7 @@ public class GpsForegroundService extends Service {
         startGps();
         return START_STICKY;
     }
-    private void startGps() {
+    private void startGps() { instance = this;
         if (running) return;
         running = true;
         createChannel();
@@ -79,8 +79,12 @@ public class GpsForegroundService extends Service {
         }
     }
     private Notification buildNotification(String title, String text) {
-        return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build();
+        return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setOngoing(true).build();
     }
+    private static String lastNotif = "Speed Run - GPS ativo";
+    public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
+    private static GpsForegroundService instance;
+    private int getIconRes(){ try{ int id = getResources().getIdentifier("ic_stat_run","mipmap",getPackageName()); if(id!=0) return id; }catch(Exception ignored){} return android.R.drawable.ic_menu_mylocation; }
     private void updateNotification(String title, String text) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
