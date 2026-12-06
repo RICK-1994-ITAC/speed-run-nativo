@@ -84,8 +84,8 @@ body:has(#s-login.on) header,body:has(#s-login.on) .tabs{display:none!important}
 <div style="margin-top:16px"><button class="btn btn-o btn-lg" id="btnStart" onclick="startOrOpenRec()">▶ &nbsp; INICIAR CORRIDA</button></div>
 <div class="row" style="margin-top:10px"><button class="btn btn-g btn-lg" onclick="pauseRun()">⏸ Pausar</button><button class="btn btn-w btn-lg" onclick="finishRun()">■ Concluir</button></div>
 <button class="btn btn-g btn-lg" style="margin-top:10px;background:#3A1111;border:1px solid #661111;color:#fff" onclick="cancelRun()">✖ CANCELAR SEM SALVAR</button>
-<div id="liveNotify" class="card" style="display:none;border-color:#FF4D00"><b>🔴 AO VIVO NA NOTIFICAÇÃO</b><p class="mut" id="liveNotifyText" style="margin:6px 0">—</p><button class="btn btn-o btn-sm" onclick="enableLiveNotify()">🔔 ATIVAR NOTIFICAÇÃO NA BARRA</button><button class="btn btn-g btn-sm" style="margin-top:8px" onclick="showLiveNotif('🏃 Speed Run — teste','Se você está vendo isso, a notificação está funcionando!')">🧪 TESTAR NOTIFICAÇÃO AGORA</button><p class="mut" style="margin:8px 0 0">AGORA É AUTOMÁTICO: ao apertar INICIAR, a notificação aparece sozinha com tipo, tempo em segundos e distância, e tocar nela abre o app. Com o celular bloqueado, a voz vira um aviso escrito na barra de notificação e, ao desbloquear, ela fala o marco mais recente. Para o GPS continuar com o celular bloqueado: Android > Apps > Speed Run > Bateria > Sem restrições. (PWA não tem serviço nativo como app de loja — com bateria sem restrições + notificação ativa, o GPS segue marcando em segundo plano.)</p></div>
-<button class="btn btn-y btn-lg" style="margin-top:10px" onclick="enableBackground()">🔋 ATIVAR 2º PLANO (voz + GPS com tela bloqueada)</button><p class="mut">Ativa notificação fixa, trava a tela acesa e o áudio de fundo. No Android, deixe também: Configurações > Apps > Speed Run > Bateria > Sem restrições.</p>
+<div id="liveNotify" class="card" style="display:none;border-color:#FF4D00"><b>🔴 AO VIVO NA NOTIFICAÇÃO</b><p class="mut" id="liveNotifyText" style="margin:6px 0">—</p><p class="mut" style="margin:8px 0 0">Notificação automática com tempo, distância e ritmo.</p></div>
+
 <div class="card"><h3>🔊 Configurar voz</h3><p class="mut">A voz fala: distância + ritmo + tempo + frase. Escolha o modo e de quanto em quanto tempo ela avisa.</p>
 <div class="row" style="margin-top:10px"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()">🗣️ Falar</button></div><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p><div class="row" style="margin-top:8px"><button class="btn btn-g" onclick="testVoice()">🧪 Testar voz</button></div>
 <div id="zoacaoBanner" style="display:none;margin-top:10px;background:#3A1111;border:1px solid #661111;border-radius:12px;padding:12px;font-size:13px">⚠️ <b>Modo Zoação ligado.</b> As frases de zoação podem ser ofensivas. É só brincadeira — se não curtir, volta para o Motivacional. <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="openZoacaoTerms(true)">📜 Ver termos</button></div>
@@ -529,4 +529,35 @@ applyLock();registerSW();initSB();render();
 
 </script>
 <script src="native-gps-bridge.js"></script>
+
+<script>
+(function(){
+  // AUTOMÁTICO: sem botão. Quando começa a gravar, ativa notificação + 2º plano sozinho.
+  var _autoTried=false;
+  setInterval(function(){
+    try{
+      var gravando = !!(window.running || document.getElementById('liveNotify'));
+      var el = document.getElementById('liveNotifyText');
+      var txt = el ? el.textContent : '';
+      // Atualiza a notificação NATIVA com os dados ao vivo + ícone do app
+      if(window.SpeedRunNative && window.SpeedRunNative.updateNotif && txt && txt!=='—'){
+        try{ window.SpeedRunNative.updateNotif(txt); }catch(e){}
+      }
+      if(window.running && !_autoTried){
+        _autoTried=true;
+        try{ if(typeof enableLiveNotify==='function') enableLiveNotify(); }catch(e){}
+        try{ if(typeof enableBackground==='function') enableBackground(); }catch(e){}
+        try{ if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) window.Capacitor.Plugins.LocalNotifications.requestPermissions(); }catch(e){}
+      }
+      if(!window.running) _autoTried=false;
+    }catch(e){}
+  }, 2000);
+  // Voz nativa: se o WebView travar com tela bloqueada, o Android fala
+  var _origSpeak = window.speak || null;
+  window.speakNative = function(msg){
+    try{ if(window.SpeedRunNative && window.SpeedRunNative.speak){ window.SpeedRunNative.speak(String(msg)); return true; } }catch(e){}
+    return false;
+  };
+})();
+</script>
 </body></html>
