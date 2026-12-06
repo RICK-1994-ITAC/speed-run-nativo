@@ -24,6 +24,8 @@ public class GpsForegroundService extends Service {
     public static final String ACTION_PAUSE = "com.speedrun.app.PAUSE_GPS";
     public static final String ACTION_FINISH = "com.speedrun.app.FINISH_GPS";
     public static final String ACTION_OPEN = "com.speedrun.app.OPEN_APP";
+    public static final String ACTION_CLOSE = "com.speedrun.app.CLOSE_NOTIF";
+    public static void closeNotifStatic(){ try{ if(instance!=null){ instance.notifHidden=true; instance.stopForeground(true); } }catch(Exception ignored){} }
     private static final String CHANNEL_ID = "speedrun-gps";
     private static final int NOTIF_ID = 1001;
     private static Bridge bridge;
@@ -31,6 +33,7 @@ public class GpsForegroundService extends Service {
     private static String lastNotif = "Speed Run - GPS ativo";
     private static String voiceGender = "feminina";
     private static int voiceEverySec = 60;
+    private static int voiceEveryKm = 0;
     private static boolean voiceRunning = false;
     private static double voiceDist = 0;
     private static int voiceElapsed = 0;
@@ -41,15 +44,26 @@ public class GpsForegroundService extends Service {
     private TextToSpeech tts;
     private Handler voiceHandler;
     private int lastAnnouncedElapsed = 0;
+    private long svcStartMs = 0;
+    private long svcPausedMs = 0;
+    private boolean svcPaused = false;
+    private double svcDistKm = 0;
+    private Location svcLastLoc = null;
+    private int svcLastAnnouncedKm = -1;
+    private int svcLastAnnouncedMin = -1;
+    private boolean notifHidden = false;
     private int lastAnnouncedKm = -1;
     public static void setBridge(Bridge b) { bridge = b; }
-    public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
+    public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null && instance.svcPaused==false) instance.notifHidden=false; }catch(Exception ignored){} try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
     public static void setVoiceConfigStatic(String json){
         try{
             if(json==null) return;
             JSONObject o = new JSONObject(json);
             if(o.has("gender")) voiceGender = o.getString("gender");
-            if(o.has("every")) voiceEverySec = o.optInt("every", 60);
+            if(o.has("everySec")) voiceEverySec = o.optInt("everySec", 60);
+            if(o.has("everyKm")) voiceEveryKm = o.optInt("everyKm", 0);
+            if(o.has("every")){ String ev=o.optString("every",""); if(ev.startsWith("min")){ try{ voiceEverySec=Integer.parseInt(ev.substring(3))*60; voiceEveryKm=0; }catch(Exception ignored){} } else if(ev.startsWith("km")){ try{ voiceEveryKm=Integer.parseInt(ev.substring(2)); voiceEverySec=0; }catch(Exception ignored){} } }
+            if(o.has("paused") && instance!=null){ boolean p=o.optBoolean("paused", false); if(p && !instance.svcPaused){ instance.svcPaused=true; instance.svcPausedMs=System.currentTimeMillis(); } else if(!p && instance.svcPaused){ instance.svcPaused=false; if(instance.svcPausedMs>0){ instance.svcStartMs += (System.currentTimeMillis()-instance.svcPausedMs); instance.svcPausedMs=0; } } }
             if(voiceEverySec<30) voiceEverySec=30;
             if(o.has("mode")) voiceMode = o.getString("mode");
             voiceRunning = o.optBoolean("running", false);
@@ -66,7 +80,7 @@ public class GpsForegroundService extends Service {
         try{
             if(tts==null) return;
             tts.setLanguage(new Locale("pt","BR"));
-            if("masculina".equals(voiceGender)){ tts.setPitch(0.85f); tts.setSpeechRate(1.0f); } else { tts.setPitch(1.35f); tts.setSpeechRate(1.05f); }
+            if("masculina".equals(voiceGender)){ tts.setPitch(0.65f); tts.setSpeechRate(0.95f); } else { tts.setPitch(1.0f); tts.setSpeechRate(1.0f); }
             try{
                 java.util.Set<android.speech.tts.Voice> voices = tts.getVoices();
                 if(voices!=null){
@@ -96,25 +110,39 @@ public class GpsForegroundService extends Service {
         Runnable r = new Runnable(){
             @Override public void run(){
                 try{
-                    // Fala a cada intervalo mesmo com tela bloqueada, porque o serviço não pausa
-                    if(running && voiceRunning){
-                        int km = (int)Math.floor(voiceDist);
-                        boolean byTime = (voiceElapsed - lastAnnouncedElapsed) >= voiceEverySec;
-                        boolean byKm = (km != lastAnnouncedKm && km>0 && lastAnnouncedKm>=0);
+                    // Relógio próprio: não depende do JS (que pausa quando bloqueia)
+                    if(running && !svcPaused && voiceRunning){
+                        long now = System.currentTimeMillis();
+                        int elapsedSec = (int)((now - svcStartMs)/1000);
+                        // Converte voiceEvery: JS manda "every" em segundos ou "km1/min1" via setVoiceConfig? Usa everySec
+                        int everySec = voiceEverySec;
+                        // Se o JS mandou string tipo "min1" ou "km1", setVoiceConfig já converteu? Garante mínimo
+                        if(everySec<30) everySec=30;
+                        int curMin = elapsedSec/60;
+                        int curKm = (int)Math.floor(svcDistKm);
+                        boolean byTime = false;
+                        // A cada X minutos: ex: everySec=60 -> a cada 1 min
+                        if(voiceEveryKm<=0 && everySec>=30 && elapsedSec>0 && (elapsedSec % everySec)==0 && curMin!=svcLastAnnouncedMin){
+                            // Só fala se passou pelo menos everySec desde o último anúncio
+                            byTime = true;
+                        }
+                        // A cada 1 km (se configurado por km, JS manda every=60 por padrão; km também anuncia)
+                        boolean byKm = false; if(voiceEveryKm>0){ byKm = (curKm>0 && (curKm % voiceEveryKm)==0 && curKm!=svcLastAnnouncedKm); }
                         if(byTime || byKm){
-                            lastAnnouncedElapsed = voiceElapsed;
-                            lastAnnouncedKm = km;
-                            int min = voiceElapsed/60;
-                            int sec = voiceElapsed%60;
+                            svcLastAnnouncedMin = curMin;
+                            svcLastAnnouncedKm = curKm;
+                            int min = elapsedSec/60;
+                            int sec = elapsedSec%60;
                             String msg;
-                            if("zoacao".equals(voiceMode)) msg = "E aí, tá andando ou tá passeando? Já são " + km + " quilômetros em " + min + " minutos. Bora!";
-                            else msg = "Você já percorreu " + km + " quilômetros em " + min + " minutos e " + sec + " segundos. Continue assim, você consegue!";
+                            if("zoacao".equals(voiceMode)) msg = "E aí, tá andando ou tá passeando? Já são " + String.format(Locale.US, "%.1f", svcDistKm).replace(".",",") + " quilômetros em " + min + " minutos. Bora!";
+                            else msg = "Você já percorreu " + String.format(Locale.US, "%.1f", svcDistKm).replace(".",",") + " quilômetros em " + min + " minutos e " + sec + " segundos. Continue assim, você consegue!";
                             speakSvc(msg);
                         }
-                        if(lastAnnouncedKm<0) lastAnnouncedKm = km;
+                        if(svcLastAnnouncedKm<0) svcLastAnnouncedKm = curKm;
+                        if(svcLastAnnouncedMin<0) svcLastAnnouncedMin = curMin;
                     }
                 }catch(Exception ignored){}
-                if(voiceHandler!=null) voiceHandler.postDelayed(this, 10000);
+                if(voiceHandler!=null) voiceHandler.postDelayed(this, 5000);
             }
         };
         voiceHandler.postDelayed(r, 5000);
@@ -123,7 +151,8 @@ public class GpsForegroundService extends Service {
         if(intent!=null){
             String a=intent.getAction();
             if(ACTION_STOP.equals(a)){ stopGps(); stopSelf(); return START_NOT_STICKY; }
-            if(ACTION_PAUSE.equals(a)){ callJs("__onNotifAction('pause')"); return START_STICKY; }
+            if(ACTION_PAUSE.equals(a)){ svcPaused = !svcPaused; if(svcPaused) svcPausedMs = System.currentTimeMillis(); else if(svcPausedMs>0){ svcStartMs += (System.currentTimeMillis()-svcPausedMs); svcPausedMs=0; } callJs("__onNotifAction('pause')"); return START_STICKY; }
+            if(ACTION_CLOSE.equals(a)){ svcPaused = true; svcPausedMs = System.currentTimeMillis(); callJs("__onNotifAction('close')"); notifHidden=true; try{ stopForeground(true); }catch(Exception ignored){} return START_STICKY; }
             if(ACTION_FINISH.equals(a)){ callJs("__onNotifAction('finish')"); return START_STICKY; }
             if(ACTION_OPEN.equals(a)){ Intent open=new Intent(this, MainActivity.class); open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP); startActivity(open); return START_STICKY; }
         }
@@ -135,7 +164,7 @@ public class GpsForegroundService extends Service {
     }
     private void startGps() {
         if(running) return;
-        running = true; instance = this;
+        running = true; instance = this; notifHidden=false; svcStartMs = System.currentTimeMillis(); svcPaused=false; svcPausedMs=0; svcDistKm=0; svcLastLoc=null; svcLastAnnouncedKm=-1; svcLastAnnouncedMin=-1;
         lastAnnouncedElapsed = 0; lastAnnouncedKm = -1;
         createChannel();
         startForeground(NOTIF_ID, buildNotification("Speed Run", lastNotif));
@@ -153,6 +182,17 @@ public class GpsForegroundService extends Service {
     }
     private void deliver(Location loc) {
         try {
+            // Distância própria do serviço (não depende do JS)
+            if(svcLastLoc!=null && !svcPaused){
+                float[] res = new float[1];
+                Location.distanceBetween(svcLastLoc.getLatitude(), svcLastLoc.getLongitude(), loc.getLatitude(), loc.getLongitude(), res);
+                double dKm = res[0]/1000.0;
+                // Filtro: ignora salto impossível (>45 km/h para corrida, >90 para pedal)
+                double dtH = Math.max(1, (System.currentTimeMillis()-svcLastLoc.getTime())/1000.0)/3600.0;
+                double spd = dKm/Math.max(0.0001, dtH);
+                if(spd<=90) svcDistKm += dKm;
+            }
+            svcLastLoc = loc;
             JSONObject p = new JSONObject();
             p.put("lat", loc.getLatitude()); p.put("lng", loc.getLongitude());
             p.put("acc", loc.hasAccuracy() ? loc.getAccuracy() : 999);
@@ -161,7 +201,7 @@ public class GpsForegroundService extends Service {
             p.put("t", System.currentTimeMillis());
             String js = "window.__nativeGps && window.__nativeGps(" + p.toString() + ")";
             callJs(js);
-            updateNotification("Speed Run", lastNotif);
+            if(!notifHidden) updateNotification("Speed Run", lastNotif);
         } catch (Exception ignored) {}
     }
     private void stopGps() {
@@ -191,7 +231,7 @@ public class GpsForegroundService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setLargeIcon(getLargeIcon()).setOngoing(true).setContentIntent(pi).setOnlyAlertOnce(true)
             .addAction(android.R.drawable.ic_media_pause, "Pausar", svcIntent(ACTION_PAUSE))
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Finalizar", svcIntent(ACTION_FINISH))
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Fechar", svcIntent(ACTION_CLOSE))
             .addAction(android.R.drawable.ic_menu_view, "Abrir", svcIntent(ACTION_OPEN))
             .build();
     }

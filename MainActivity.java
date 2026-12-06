@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface public void startGps() { startGpsService(act); }
         @JavascriptInterface public void stopGps() { stopGpsService(act); }
         @JavascriptInterface public void setVoiceGender(String g) { setVoiceGenderStatic(g); }
+        @JavascriptInterface public void closeNotif() { GpsForegroundService.closeNotifStatic(); }
         @JavascriptInterface public void setVoiceConfig(String json) { GpsForegroundService.setVoiceConfigStatic(json); setVoiceGenderFromJson(json); }
         @JavascriptInterface public void requestPermissions() { act.requestAllPermissions(); }
     }
@@ -34,8 +35,8 @@ public class MainActivity extends BridgeActivity {
         try{
             if(tts==null) return;
             tts.setLanguage(new Locale("pt","BR"));
-            if("masculina".equals(voiceGender)){ tts.setPitch(0.85f); tts.setSpeechRate(1.0f); }
-            else { tts.setPitch(1.35f); tts.setSpeechRate(1.05f); }
+            if("masculina".equals(voiceGender)){ tts.setPitch(0.65f); tts.setSpeechRate(0.95f); }
+            else { tts.setPitch(1.0f); tts.setSpeechRate(1.0f); }
             try{
                 Set<android.speech.tts.Voice> voices = tts.getVoices();
                 if(voices!=null){
