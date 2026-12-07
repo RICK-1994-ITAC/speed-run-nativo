@@ -25,7 +25,7 @@ public class GpsForegroundService extends Service {
     public static final String ACTION_FINISH = "com.speedrun.app.FINISH_GPS";
     public static final String ACTION_OPEN = "com.speedrun.app.OPEN_APP";
     public static final String ACTION_CLOSE = "com.speedrun.app.CLOSE_NOTIF";
-    public static void closeNotifStatic(){ try{ if(instance!=null){ instance.notifHidden=true; instance.stopForeground(true); } }catch(Exception ignored){} }
+    public static void closeNotifStatic(){ try{ if(instance!=null){ instance.notifHidden=true; try{ android.app.NotificationManager nm=(android.app.NotificationManager) instance.getSystemService(NOTIFICATION_SERVICE); if(nm!=null) nm.cancel(NOTIF_ID); }catch(Exception ignored){} instance.stopForeground(true); } }catch(Exception ignored){} }
     private static final String CHANNEL_ID = "speedrun-gps";
     private static final int NOTIF_ID = 1001;
     private static Bridge bridge;
@@ -53,8 +53,11 @@ public class GpsForegroundService extends Service {
     private int svcLastAnnouncedMin = -1;
     private boolean notifHidden = false;
     private int lastAnnouncedKm = -1;
+    private long nextVoiceAtMs = 0;
+    private int lastSyncedElapsed = -1;
+    private long lastSyncWallMs = 0;
     public static void setBridge(Bridge b) { bridge = b; }
-    public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null && instance.svcPaused==false) instance.notifHidden=false; }catch(Exception ignored){} try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
+    public static void updateNotifStatic(String txt){ lastNotif = txt; try{ if(instance!=null && instance.notifHidden) return; }catch(Exception ignored){} try{ if(instance!=null) instance.updateNotification("Speed Run", txt); }catch(Exception ignored){} }
     public static void setVoiceConfigStatic(String json){
         try{
             if(json==null) return;
@@ -68,8 +71,8 @@ public class GpsForegroundService extends Service {
             if(o.has("mode")) voiceMode = o.getString("mode");
             voiceRunning = o.optBoolean("running", false);
             if(o.has("dist")) voiceDist = o.optDouble("dist", 0);
-            if(o.has("elapsed")) voiceElapsed = o.optInt("elapsed", 0);
-            if(instance!=null) instance.applyVoiceSettings();
+            if(o.has("elapsed")){ voiceElapsed = o.optInt("elapsed", 0); try{ if(instance!=null && o.optBoolean("running", false) && !instance.svcPaused && voiceElapsed>=0){ if(voiceElapsed < instance.lastSyncedElapsed){ instance.lastSyncedElapsed = voiceElapsed; } else if(voiceElapsed > instance.lastSyncedElapsed){ long wantStart = System.currentTimeMillis() - (long)voiceElapsed*1000L; if(instance.lastSyncedElapsed < 0 || Math.abs(wantStart - instance.svcStartMs) > 2000L){ instance.svcStartMs = wantStart; if(instance.nextVoiceAtMs <= 0) instance.nextVoiceAtMs = instance.svcStartMs + (long)voiceEverySec*1000L; } instance.lastSyncedElapsed = voiceElapsed; } } }catch(Exception ignored){} }
+            if(instance!=null){ instance.applyVoiceSettings(); try{ if(instance.voiceHandler==null) instance.startVoiceLoop(); }catch(Exception ignored){} }
         }catch(Exception ignored){}
     }
     @Override public void onCreate() { super.onCreate(); locationManager = (LocationManager) getSystemService(LOCATION_SERVICE); initTts(); }
@@ -120,17 +123,16 @@ public class GpsForegroundService extends Service {
                         if(everySec<30) everySec=30;
                         int curMin = elapsedSec/60;
                         int curKm = (int)Math.floor(svcDistKm);
-                        boolean byTime = false;
-                        // A cada X minutos: ex: everySec=60 -> a cada 1 min
-                        if(voiceEveryKm<=0 && everySec>=30 && elapsedSec>0 && (elapsedSec % everySec)==0 && curMin!=svcLastAnnouncedMin){
-                            // Só fala se passou pelo menos everySec desde o último anúncio
-                            byTime = true;
+boolean byTime = false;
+                        if(voiceEveryKm<=0 && everySec>=30){
+                            if(nextVoiceAtMs<=0) nextVoiceAtMs = svcStartMs + (long)everySec*1000L;
+                            if(now >= nextVoiceAtMs) byTime = true;
                         }
-                        // A cada 1 km (se configurado por km, JS manda every=60 por padrão; km também anuncia)
                         boolean byKm = false; if(voiceEveryKm>0){ byKm = (curKm>0 && (curKm % voiceEveryKm)==0 && curKm!=svcLastAnnouncedKm); }
                         if(byTime || byKm){
+                            if(byTime){ if(nextVoiceAtMs <= now) nextVoiceAtMs += (long)everySec*1000L; if(nextVoiceAtMs <= now) nextVoiceAtMs = now + (long)everySec*1000L; }
                             svcLastAnnouncedMin = curMin;
-                            svcLastAnnouncedKm = curKm;
+                            svcLastAnnouncedKm = curKm; lastAnnouncedElapsed = elapsedSec;
                             int min = elapsedSec/60;
                             int sec = elapsedSec%60;
                             String msg;
@@ -142,19 +144,19 @@ public class GpsForegroundService extends Service {
                         if(svcLastAnnouncedMin<0) svcLastAnnouncedMin = curMin;
                     }
                 }catch(Exception ignored){}
-                if(voiceHandler!=null) voiceHandler.postDelayed(this, 5000);
+                if(voiceHandler!=null) voiceHandler.postDelayed(this, 1000);
             }
         };
-        voiceHandler.postDelayed(r, 5000);
+        voiceHandler.postDelayed(r, 1000);
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if(intent!=null){
             String a=intent.getAction();
             if(ACTION_STOP.equals(a)){ stopGps(); stopSelf(); return START_NOT_STICKY; }
             if(ACTION_PAUSE.equals(a)){ svcPaused = !svcPaused; if(svcPaused) svcPausedMs = System.currentTimeMillis(); else if(svcPausedMs>0){ svcStartMs += (System.currentTimeMillis()-svcPausedMs); svcPausedMs=0; } callJs("__onNotifAction('pause')"); return START_STICKY; }
-            if(ACTION_CLOSE.equals(a)){ svcPaused = true; svcPausedMs = System.currentTimeMillis(); callJs("__onNotifAction('close')"); notifHidden=true; try{ stopForeground(true); }catch(Exception ignored){} return START_STICKY; }
+            if(ACTION_CLOSE.equals(a)){ notifHidden=true; try{ android.app.NotificationManager nm2=(android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE); if(nm2!=null) nm2.cancel(NOTIF_ID); }catch(Exception ignored){} try{ stopForeground(true); }catch(Exception ignored){} callJs("__onNotifAction('close')"); return START_STICKY; }
             if(ACTION_FINISH.equals(a)){ callJs("__onNotifAction('finish')"); return START_STICKY; }
-            if(ACTION_OPEN.equals(a)){ Intent open=new Intent(this, MainActivity.class); open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP); startActivity(open); return START_STICKY; }
+            if(ACTION_OPEN.equals(a)){ try{ Intent open=new Intent(this, MainActivity.class); open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP); startActivity(open); }catch(Exception ignored){} return START_STICKY; }
         }
         startGps();
         return START_STICKY;
@@ -164,7 +166,7 @@ public class GpsForegroundService extends Service {
     }
     private void startGps() {
         if(running) return;
-        running = true; instance = this; notifHidden=false; svcStartMs = System.currentTimeMillis(); svcPaused=false; svcPausedMs=0; svcDistKm=0; svcLastLoc=null; svcLastAnnouncedKm=-1; svcLastAnnouncedMin=-1;
+        running = true; instance = this; notifHidden=false; lastAnnouncedElapsed=0; nextVoiceAtMs=0; lastSyncedElapsed=-1; svcStartMs = System.currentTimeMillis(); svcPaused=false; svcPausedMs=0; svcDistKm=0; svcLastLoc=null; svcLastAnnouncedKm=-1; svcLastAnnouncedMin=-1;
         lastAnnouncedElapsed = 0; lastAnnouncedKm = -1;
         createChannel();
         startForeground(NOTIF_ID, buildNotification("Speed Run", lastNotif));
@@ -227,12 +229,15 @@ public class GpsForegroundService extends Service {
     private int getIconRes(){ try{ int id = getResources().getIdentifier("ic_stat_run","drawable",getPackageName()); if(id==0) id = getResources().getIdentifier("ic_stat_run","mipmap",getPackageName()); if(id!=0) return id; }catch(Exception ignored){} return android.R.drawable.ic_menu_mylocation; }
     private Notification buildNotification(String title, String text) {
         Intent open = new Intent(this, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 100, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent openAction = new Intent(this, MainActivity.class);
+        openAction.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent openPi = PendingIntent.getActivity(this, 101, openAction, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title).setContentText(text).setSmallIcon(getIconRes()).setLargeIcon(getLargeIcon()).setOngoing(true).setContentIntent(pi).setOnlyAlertOnce(true)
             .addAction(android.R.drawable.ic_media_pause, "Pausar", svcIntent(ACTION_PAUSE))
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Fechar", svcIntent(ACTION_CLOSE))
-            .addAction(android.R.drawable.ic_menu_view, "Abrir", svcIntent(ACTION_OPEN))
+            .addAction(android.R.drawable.ic_menu_view, "Abrir", openPi)
             .build();
     }
     private void updateNotification(String title, String text) {
