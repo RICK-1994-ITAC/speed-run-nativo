@@ -92,7 +92,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <button class="btn btn-g btn-sm" style="margin-top:10px" onclick="testConnection(this)">🔍 TESTAR CONEXÃO COM O BANCO</button><p class="mut" id="sbStatusLogin" style="text-align:center;margin-top:14px">☁️ Conectando ao Supabase...</p></div></div>
 
 <div id="s-home" class="screen">
-<div class="hero"><span class="chip">🔥 HOJE É DIA DE SUPERAR</span><h1>Bora correr<br>mais rápido?</h1><p>GPS ao vivo, ritmo, calorias e vídeo da sua rota.</p><div class="cta"><button class="btn btn-w btn-sm" onclick="startQuick('Corrida')">▶ COMEÇAR AGORA</button><button class="btn btn-dark btn-sm" onclick="show('pro')">⭐ VIRAR PRO</button></div></div><div id="musicMiniHome" class="card" style="margin-top:8px"></div><div id="homeMontageCard" class="card" style="display:none;border-color:#FF4D00"><h3>🎨 Montagem PRO</h3><p class="mut">Sua foto ou vídeo + quadro com ritmo, distância e tempo. PNG transparente recortado para postar onde quiser.</p><button class="btn btn-o" onclick="openMontagem()">🎨 ABRIR MONTAGEM PRO</button></div><div id="planBanner" class="card" style="display:none"></div><div id="offlineBanner" class="card" style="display:none;border-color:#FFC400"></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>📊 Seu instantâneo</h3><a href="#" onclick="show('hist');return false" style="color:#FF7A00;font-weight:800;text-decoration:none">Ver tudo →</a></div><div class="grid3"><div class="kpi"><b id="wAct">0</b><span>ATIVIDADES</span></div><div class="kpi"><b id="wTime">0h</b><span>TEMPO</span></div><div class="kpi"><b id="wDist">0 km</b><span>DISTÂNCIA</span></div></div><div class="progress"><i id="weekBar" style="width:30%"></i></div><p class="mut" style="margin:8px 0 0">Meta da semana: 15 km • Falta <span id="weekLeft">15 km</span></p></div>
+<div class="hero"><span class="chip">🔥 HOJE É DIA DE SUPERAR</span><h1>Bora correr<br>mais rápido?</h1><p>GPS ao vivo, ritmo, calorias e vídeo da sua rota.</p><div class="cta"><button class="btn btn-w btn-sm" onclick="startQuick('Corrida')">▶ COMEÇAR AGORA</button><button class="btn btn-dark btn-sm sr-pro-cta-hide sr-pro-cta-pulse" onclick="show('pro')">⭐ VIRAR PRO</button></div></div><div id="musicMiniHome" class="card" style="margin-top:8px"></div><div id="homeMontageCard" class="card" style="display:none;border-color:#FF4D00"><h3>🎨 Montagem PRO</h3><p class="mut">Sua foto ou vídeo + quadro com ritmo, distância e tempo. PNG transparente recortado para postar onde quiser.</p><button class="btn btn-o" onclick="openMontagem()">🎨 ABRIR MONTAGEM PRO</button></div><div id="planBanner" class="card" style="display:none"></div><div id="offlineBanner" class="card" style="display:none;border-color:#FFC400"></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>📊 Seu instantâneo</h3><a href="#" onclick="show('hist');return false" style="color:#FF7A00;font-weight:800;text-decoration:none">Ver tudo →</a></div><div class="grid3"><div class="kpi"><b id="wAct">0</b><span>ATIVIDADES</span></div><div class="kpi"><b id="wTime">0h</b><span>TEMPO</span></div><div class="kpi"><b id="wDist">0 km</b><span>DISTÂNCIA</span></div></div><div class="progress"><i id="weekBar" style="width:30%"></i></div><p class="mut" style="margin:8px 0 0">Meta da semana: 15 km • Falta <span id="weekLeft">15 km</span></p></div>
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="sport on" onclick="startQuick('Corrida')"><span>🏃</span><b>Corrida</b><small class="mut">GPS • Ritmo • Calorias</small></button><button class="sport" onclick="startQuick('Pedalada')"><span>🚴</span><b>Pedalada</b><small class="mut">Velocidade • Rota</small></button><button class="sport" onclick="startQuick('Caminhada')"><span>🚶</span><b>Caminhada</b><small class="mut">Leve • Diário</small></button><button class="sport" onclick="startQuick('Musculação')"><span>💪</span><b>Musculação</b><small class="mut">Força • Séries</small></button></div>
 
@@ -122,7 +122,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
   <button class="btn btn-g btn-sm" onclick="srToggleMapTypes()">🗺️ Tipo de mapa</button>
   <button class="btn btn-g btn-sm" onclick="srToggle3D()">3D</button>
-  <button class="btn btn-g btn-sm" onclick="srRecenter()">🧭 Recentralizar</button>
+  <button class="btn btn-g btn-sm" onclick="srRecenter()">🧭 Recentralizar</button>   <button class="btn btn-g btn-sm" onclick="centerMapOnMe(true)">📍 Minha posição</button>
 </div>
 <div id="srStravaCard" style="background:#000;border:1px solid #333;border-radius:16px;padding:12px;margin-top:10px">
   <div style="display:flex;justify-content:space-between;align-items:center"><b id="srStravaStatus" style="background:#333;color:#fff;padding:4px 10px;border-radius:999px;font-size:12px">Pronto para começar</b><span class="mut" id="srStravaSport">Corrida</span></div>
@@ -158,7 +158,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div class="card"><h3>🔊 Configurar voz</h3><p class="mut">A voz fala: distância + ritmo + tempo + frase. Escolha o modo e de quanto em quanto tempo ela avisa.</p>
 <div class="sr-voice-grid" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;box-sizing:border-box;width:100%"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')" style="width:100%;font-size:16px;padding:16px 12px">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')" style="width:100%;font-size:16px;padding:16px 12px">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()" style="width:100%;font-size:16px;padding:16px 12px">🗣️ Falar</button></div><div class="sr-voice-grid2" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;box-sizing:border-box;width:100%"><span class="mut">Voz:</span><button class="btn btn-g" id="btnVoiceFem" onclick="setVoiceGender('feminina')" style="width:100%;font-size:16px;padding:16px 12px">👩 Feminina</button><button class="btn btn-g" id="btnVoiceMasc" onclick="setVoiceGender('masculina')" style="width:100%;font-size:16px;padding:16px 12px">👨 Masculina</button></div><p class="mut" id="voiceGenderStatus" style="margin:6px 0 0">Voz atual: 👩 Feminina • Português (Brasil)</p><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p>
 <div id="zoacaoBanner" style="display:none;margin-top:10px;background:#3A1111;border:1px solid #661111;border-radius:12px;padding:12px;font-size:13px">⚠️ <b>Modo Zoação ligado.</b> As frases de zoação podem ser ofensivas. É só brincadeira — se não curtir, volta para o Motivacional. <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="openZoacaoTerms(true)">📜 Ver termos</button></div>
-<label class="mut">🔊 Avisar a cada</label><select id="voiceEvery" onchange="state.voiceEvery=this.value;save();"><option value="km1">A cada 1 km</option><option value="km2">A cada 2 km</option><option value="km3">A cada 3 km</option><option value="km5">A cada 5 km</option><option value="min1">A cada 1 min</option><option value="min2">A cada 2 min</option><option value="min5">A cada 5 min</option><option value="min10">A cada 10 min</option><option value="min15">A cada 15 min</option><option value="min30">A cada 30 min</option><option value="off">Desligado</option></select>
+<label class="mut">🔊 Avisar a cada</label><select id="voiceEvery" onchange="state.voiceEvery=this.value;save();if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();"><option value="km1">A cada 1 km</option><option value="km2">A cada 2 km</option><option value="km3">A cada 3 km</option><option value="km5">A cada 5 km</option><option value="min1">A cada 1 min</option><option value="min2">A cada 2 min</option><option value="min5">A cada 5 min</option><option value="min10">A cada 10 min</option><option value="min15">A cada 15 min</option><option value="min30">A cada 30 min</option><option value="off">Desligado</option></select>
 <p class="mut" style="font-size:12px">A cada aviso, a voz fala a distância percorrida, o ritmo, o tempo + uma frase.</p></div>
 <label class="mut">Tipo de mapa</label><select id="mapType" onchange="changeMap()"><option value="std">🗺️ Ruas Reais (OpenStreetMap)</option><option value="sat">🛰️ Satélite Real (Esri)</option><option value="hybrid">🌍 Híbrido Real (Satélite + Ruas)</option><option value="dark">🌙 Escuro / Heatmap</option><option value="google">🗺️ Google Maps (com chave)</option><option value="terrain">⛰️ Terreno</option></select>
 <input id="gmapsKey" placeholder="Chave Google Maps (opcional) — cole aqui para mapa 100% Google" oninput="localStorage.setItem('gmaps_key',this.value)"><button class="btn btn-g btn-sm" onclick="loadGoogleMaps()">🗺️ ATIVAR GOOGLE MAPS</button>
@@ -169,15 +169,16 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div class="card"><h3>🎬 Vídeo da rota</h3><p class="mut">Gera vídeo animado da última rota + PNG sem fundo.</p><button class="btn btn-o" onclick="makeRouteVideo()">▶ GERAR VÍDEO DA ROTA</button><button class="btn btn-g" style="margin-top:10px" onclick="exportTransparent()">🖼️ EXPORTAR PNG SEM FUNDO</button><button class="btn btn-o" style="margin-top:10px" onclick="exportStravaPng()">🖼️ PNG IGUAL AO PRINT (transparente)</button><div id="videoOut" style="margin-top:12px"></div><canvas id="routeCanvas" width="540" height="960" style="margin-top:10px"></canvas></div></div>
 
 <div id="s-pro" class="screen"><h1 style="font-size:28px;margin:0">Speed Run PRO ⭐</h1><p class="mut">Desbloqueie tudo. O usuário-chave pode liberar PRO pra você.</p>
+<div id="proWelcome" class="card" style="display:none;border-color:#FFC400"><h3>✅ Você já é assinante do plano PRO — seja bem-vindo!</h3><p>Aproveite as nossas incríveis funcionalidades:</p><ul class="feat"><li>🎨 <b>Montagem PRO</b> — sua foto ou vídeo + quadro com distância, tempo e mapa</li><li>🖼️ <b>PNG transparente</b> do quadro para postar onde quiser</li><li>😂 <b>Voz com frases de zoação</b> + motivacionais</li><li>🗣️ <b>Avisos de voz</b> a cada km ou a cada minuto — do jeito que você configurar</li><li>🗺️ <b>Heatmap</b> no mapa</li><li>📊 <b>Análise por km</b> com gráfico de ritmo</li><li>🎬 <b>Vídeo da rota em HD</b></li></ul></div>
 <div class="card"><h3>⭐ O que você ganha com o PRO</h3><ul class="feat"><li>🎨 <b>Montagem PRO</b> — sua foto ou vídeo + quadro com distância, tempo e mapa</li><li>🖼️ <b>PNG transparente</b> do quadro para postar onde quiser</li><li>😂 <b>Voz com frases de zoação</b> + motivacionais</li><li>🗣️ <b>Avisos de voz</b> a cada 1, 2 ou 5 km — ou a cada 5 ou 10 min</li><li>🗺️ <b>Heatmap</b> no mapa</li><li>📊 <b>Análise por km</b> com gráfico de ritmo</li></ul></div>
 <div class="card"><h3>📱 Modo Normal (sem PRO)</h3><ul class="feat"><li>▶️ <b>Gravar com GPS</b> em tempo real</li><li>⏱️ <b>Tempo, distância, ritmo e calorias</b> ao vivo</li><li>🗺️ <b>Mapa ao vivo</b> com sua posição</li><li>🔔 <b>Notificação ao vivo</b> na barra</li><li>🎬 <b>Vídeo da rota em satélite + imagens</b> gerados automaticamente ao encerrar</li><li>📜 <b>Histórico</b> com prévia da rota</li><li>🔊 <b>Voz motivacional</b> a cada 1 km</li><li>👤 <b>1 foto de perfil</b></li></ul></div>
-<div class="pro"><span class="chip" style="background:#111;color:#FFC400">⭐ MAIS VANTAJOSO</span><h3 style="margin-top:10px">Anual 12x R$ 9,99</h3><p style="margin:6px 0">7 dias grátis com cartão • Heatmap • Vídeo HD • Análise por km</p><button class="btn btn-dark" onclick="buyPro('anual')">QUERO O ANUAL →</button></div>
-<div class="card"><h3>Mensal R$ 14,99</h3><p class="mut">Tudo do PRO, sem fidelidade.</p><button class="btn btn-y" onclick="buyPro('mensal')">ASSINAR MENSAL</button></div>
-<div class="card"><h3>Pix • 3 dias grátis</h3><p class="mut">Pague com Pix por chave ou QR.</p><button class="btn btn-g" onclick="buyPro('pix')">PAGAR COM PIX</button></div><div class="card"><h3>🎨 Montagem PRO</h3><p class="mut">Sua foto + overlay com distância, tempo e mapa. Pronta para postar.</p><button class="btn btn-o" onclick="openMontagem()">🎨 CRIAR MONTAGEM</button></div></div>
+<div class="pro sr-pro-upsell"><span class="chip" style="background:#111;color:#FFC400">⭐ MAIS VANTAJOSO</span><h3 style="margin-top:10px">Anual 12x R$ 9,99</h3><p style="margin:6px 0">7 dias grátis com cartão • Heatmap • Vídeo HD • Análise por km</p><button class="btn btn-dark sr-pro-cta-pulse" onclick="buyPro('anual')">QUERO O ANUAL →</button></div>
+<div class="card sr-pro-upsell"><h3>Mensal R$ 14,99</h3><p class="mut">Tudo do PRO, sem fidelidade.</p><button class="btn btn-y sr-pro-cta-pulse" onclick="buyPro('mensal')">ASSINAR MENSAL</button></div>
+<div class="card sr-pro-upsell"><h3>Pix • 3 dias grátis</h3><p class="mut">Pague com Pix por chave ou QR.</p><button class="btn btn-g sr-pro-cta-pulse" onclick="buyPro('pix')">PAGAR COM PIX</button></div><div class="card"><h3>🎨 Montagem PRO</h3><p class="mut">Sua foto + overlay com distância, tempo e mapa. Pronta para postar.</p><button class="btn btn-o" onclick="openMontagem()">🎨 CRIAR MONTAGEM</button></div></div>
 
 <div id="s-perfil" class="screen"><h1 style="font-size:28px;margin:0">Você 👤</h1><div style="display:flex;gap:14px;align-items:center;margin:14px 0"><label id="profileAvatar" for="avatarInput" style="width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#FF4D00,#FFC400);display:grid;place-items:center;font-size:34px;cursor:pointer;overflow:hidden;flex-shrink:0">👤</label><div><b>Foto do perfil</b><p class="mut" style="margin:4px 0">Toque na foto para escolher uma imagem sua.</p><label class="btn btn-g btn-sm" for="avatarInput" style="display:inline-block;text-align:center">📸 TROCAR FOTO</label></div></div>
 <div class="card"><div id="authBox"></div><div id="loginForm"><p class="mut">Você saiu. Use a tela de login para entrar novamente.</p><button class="btn btn-o" onclick="goLogin()">🔐 IR PARA TELA DE LOGIN</button></div><p class="mut" style="margin-top:10px">Você continua logado sempre — mesmo fechando o app. Sem PIN. Só vai pedir a senha de novo se você apertar Sair aqui.</p><button class="btn btn-g" style="margin-top:6px" onclick="if(confirm('Sair mesmo? Na próxima vez vai pedir e-mail e senha de novo.'))logout()">🚪 Sair</button></div>
-<div class="card" id="keyPanel" style="display:none"><h3>🔑 Painel Usuário-Chave</h3><p class="mut">Libere PRO para cada usuário.</p><div id="usersList"></div><button class="btn btn-g" style="margin-top:10px" onclick="loadUsers()">🔄 Atualizar lista</button>
+<div class="card" id="keyPanel" style="display:none"><h3>🔑 Painel Usuário-Chave</h3><p class="mut">Libere PRO para cada usuário.</p><div id="usersList"></div><button class="btn btn-g" style="margin-top:10px" onclick="loadUsers()">🔄 Atualizar lista</button><button id="keyTestToggle" class="btn btn-g" style="margin-top:10px" onclick="toggleKeyTestMode()">🧪 Testar como usuário normal</button><p class="mut" style="margin-top:6px">Só aparece pra você, usuário-chave: teste o app como um usuário normal (sem PRO) e volte quando quiser.</p>
 <div style="margin-top:18px;border-top:1px solid #222;padding-top:14px"><h3>🗣️ Frases de voz</h3><p class="mut">Você adiciona ou exclui — vale para <b>todos os usuários cadastrados</b>. A voz sorteia sem repetir até passar por todas.</p><p class="mut" id="phraseCount"></p><div class="row"><button class="btn btn-g" data-pmode="motivacional" onclick="setPhraseMode('motivacional')">🔊 Motivacional</button><button class="btn btn-g" data-pmode="zoacao" onclick="setPhraseMode('zoacao')">😂 Zoação</button></div><p class="mut" style="margin:10px 0 4px">Mostrando: <b id="phraseModeLabel">🔊 Motivacional</b></p><div id="phraseList"></div><label class="mut" style="margin-top:12px">➕ Nova frase</label><input id="newPhrase" placeholder="Ex.: Vai, que o próximo km é seu!" maxlength="140"><button class="btn btn-o" onclick="addPhrase()">➕ ADICIONAR FRASE</button><button class="btn btn-g" style="margin-top:8px" onclick="loadPhrases(true)">🔄 Sincronizar frases do banco</button></div></div>
 <div class="card" id="supabaseCard"><h3>⚙️ Supabase</h3><p class="mut">Cole URL + anon key do seu projeto.</p><input id="sbUrl" value="https://dtmqipxlffpguzjjnfog.supabase.co" readonly><input id="sbKey" value="Supabase já configurado ✅" readonly><button class="btn btn-o" onclick="saveSB()">SALVAR E CONECTAR</button><p class="mut" id="sbStatus">Modo local: salva neste aparelho. Com Supabase, sincroniza.</p></div></div>
 
@@ -242,10 +243,10 @@ let sb=null;function saveSession(){try{if(state.me)localStorage.setItem('speedru
 function clearSession(){try{localStorage.removeItem('speedrun_session');}catch(e){}}
 function restoreSession(){try{if(state.me)return true;let s=JSON.parse(localStorage.getItem('speedrun_session')||'null');if(s&&s.email){state.me={name:s.name,email:s.email,role:s.role||'user',pro:!!s.pro,photo:s.photo||'',pass:''};return true;}}catch(e){}return false;}
 function save(){try{if(state.me)saveSession();}catch(e){}try{localStorage.setItem('speedrun_v2',JSON.stringify(state));}catch(e){try{state.acts.forEach(a=>{if(a.path&&a.path.length>200)a.path=a.path.slice(0,200);});localStorage.setItem('speedrun_v2',JSON.stringify(state));}catch(e2){console.log('save falhou (armazenamento cheio?)',e2.message);}}try{render();}catch(e){console.log('render falhou',e.message);}}
-function isPro(){return !!(state.me && state.me.pro)}
+function isPro(){ if(window.__srKeyTestFree) return false; return !!(state.me && (state.me.pro || state.me.role==='chave')); }
 function requirePro(feature){if(isPro())return true;if(state.me&&state.me.role==='visitante'){alert('🔒 Visitante: '+feature+' é restrito. Faça login com uma conta para usar.');}else{alert('🔒 '+feature+' é PRO. Peça ao usuário-chave para liberar seu PRO.');show('pro');}return false;}
 function applyLock(){let locked=!state.me;document.body.classList.toggle('locked',locked);document.body.classList.toggle('unlocked',!locked);}
-function show(id,el){if(id!=='login' && !state.me){id='login';}applyLock();document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById('s-'+id).classList.add('on');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');if(id=='record'){ setTimeout(initMap,120); /* NÃO liga o serviço aqui: ele liga só ao apertar INICIAR, senão o relógio da voz começa antes da corrida */ }if(id=='rank')loadRanking();if(id=='music')musicRender();render();}
+function show(id,el){if(id!=='login' && !state.me){id='login';}applyLock();document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById('s-'+id).classList.add('on');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');if(id=='record'){ setTimeout(function(){initMap(); try{if(!running && typeof centerMapOnMe==='function') centerMapOnMe(false);}catch(e){}},120); /* NÃO liga o serviço aqui: ele liga só ao apertar INICIAR, senão o relógio da voz começa antes da corrida */ }if(id=='rank')loadRanking();if(id=='music')musicRender();render();}
 let map,poly,watchId,running=false,paused=false,elapsed=0,startTs=0,timerInt=null,path=[],lastPos=null,dist=0,currentSport='Corrida',cal=0;
 function initMap(){if(map)return;map=L.map('map',{zoomControl:false,rotate:true}).setView([-15.9,-44.1],16);window._satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);window._labelLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,opacity:0.55}).addTo(map); /* Hibrido: satelite Esri + ruas OSM, sem Carto, sem chave */ window._roadLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19});window._polyShadow=L.polyline([],{color:'#000',weight:11,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);window._startMarker=null;window._liveMarker=null;window._follow=true;window._bearing=0;map.on('movestart',function(){if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });}
 function srSetMapLayer(mode){if(!map)return;try{map.removeLayer(window._satLayer);map.removeLayer(window._labelLayer);map.removeLayer(window._roadLayer);}catch(e){} if(mode==='ruas'){window._roadLayer.addTo(map);} else if(mode==='sat'){window._satLayer.addTo(map);} else {window._satLayer.addTo(map);window._labelLayer.addTo(map);} try{if(window._polyShadow)window._polyShadow.bringToFront();if(poly)poly.bringToFront();}catch(e){} try{localStorage.setItem('sr_map_layer',mode);}catch(e){} var b=document.querySelectorAll('.sr-mapbtn');b.forEach(function(x){x.style.opacity=(x.dataset.layer===mode)?'1':'0.6';});}
@@ -466,8 +467,8 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(restoreLive,400));se
 function finishRun(){if(state.me&&state.me.role==='visitante'){alert('👀 Modo visitante: você pode testar, mas para SALVAR a atividade faça login ou cadastre-se.');running=false;clearInterval(timerInt);clearLive();try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}}catch(e){}stopKeepAlive();swPost({type:'stop-live'});closeRecScreen();if(watchId)navigator.geolocation.clearWatch(watchId);resetCounters();show('login');return;}if(!running&&!path.length){alert('Inicie uma atividade primeiro.');return;}running=false;clearInterval(timerInt);clearLive();try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}}catch(e){}stopKeepAlive();swPost({type:'stop-live'});closeRecScreen();if(watchId)navigator.geolocation.clearWatch(watchId);let fixed=recalcDist(path,currentSport);if(fixed>0.05&&Math.abs(fixed-dist)>0.02){dist=fixed;}
 let elevGain=calcElevGain(path);
 let avg=elapsed?dist/(elapsed/3600):0;let act={id:Date.now(),sport:currentSport,dist:+dist.toFixed(2),time:elapsed,cal,avg:+avg.toFixed(1),pace:dist?elapsed/dist:0,elevGain:elevGain,date:new Date().toISOString(),startTime:new Date(startTs).toISOString(),path,splits:[...splits],user:state.me?.email||'visitante',title:currentSport+' • '+new Date().toLocaleDateString('pt-BR'),desc:'',effort:''};document.getElementById('liveNotify').style.display='none';closeLiveNotif();document.title='Speed Run — Corra Mais Rápido';splits=[];lastSplitTime=0;state.acts.unshift(act);save();setTimeout(()=>generateActMedia(act),500);try{if(sb&&state.me){sb.from('activities').insert([{user_email:state.me.email,sport:act.sport,distance_km:act.dist,duration_sec:act.time,avg_speed:act.avg,calories:act.cal,path:act.path,title:act.title,description:act.desc||'',effort:act.effort||'',pace:act.pace,splits:act.splits}]).then(r=>{if(r.error)console.log('saveAct SB',r.error.message);else{act.synced=true;saveQuiet();}});}}catch(e){console.log('saveAct',e);}alert(`✅ Salvo! ${act.dist} km • ${fmt(elapsed)} • ${act.avg} km/h • ${cal} kcal`);resetCounters();speak('Atividade concluída, parabéns!');show('hist');}
-function render(){applyLock();let ob=document.getElementById('offlineBanner');if(ob){if(!navigator.onLine){ob.style.display='block';ob.innerHTML='📴 <b>Você está sem internet</b> — o GPS funciona por satélite e a atividade fica salva no celular. Quando a internet voltar, o app sincroniza sozinho e lança os dados no banco.';}else if(state._syncMsg&&Date.now()-(state._syncAt||0)<60000){ob.style.display='block';ob.innerHTML=state._syncMsg;}else ob.style.display='none';}let zb=document.getElementById('zoacaoBanner');if(zb)zb.style.display=state.voice=='zoacao'?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';syncVoiceUI();renderPhraseList();if(state.me?.role==='chave'&&!window._usersAutoLoaded){window._usersAutoLoaded=true;setTimeout(loadUsers,800);}let acts=state.acts.filter(a=>!state.me||a.user===(state.me.email||'visitante')||state.me.role==='chave');let totalDist=acts.reduce((a,b)=>a+b.dist,0);document.getElementById('wAct').textContent=acts.length;document.getElementById('wTime').textContent=(acts.reduce((a,b)=>a+b.time,0)/3600).toFixed(1)+'h';document.getElementById('wDist').textContent=totalDist.toFixed(1)+' km';document.getElementById('weekBar').style.width=Math.min(100,totalDist/15*100)+'%';document.getElementById('weekLeft').textContent=Math.max(0,15-totalDist).toFixed(1)+' km';let kb=document.getElementById('keyRegisterBox');if(kb)kb.style.display=state.keyCreated?'none':'block';let _banner=document.getElementById('planBanner');if(_banner){_banner.style.display='block';_banner.innerHTML=state.me?.role==='visitante'?'👀 <b>VISITANTE</b> — funcionalidades restritas: sem salvar, sem vídeo da rota, sem PNG, sem PRO. <button class="btn btn-o btn-sm" onclick="logout()" style="margin-top:8px">FAZER LOGIN →</button>':state.me?.pro?'⭐ <b>PRO ATIVO</b> — todas as funcionalidades liberadas.':state.me?'✅ <b>USUÁRIO NORMAL</b> — funcionalidades normais ativas. PRO bloqueado até o usuário-chave liberar.':'';}
-document.getElementById('proBadge').innerHTML=state.me?.pro?'<span class="badge">⭐ PRO</span>':'';document.getElementById('authBox').innerHTML=state.me?`<b style="font-size:18px">Olá, ${state.me.name} 👋</b><br><span class="mut">${state.me.email} • ${state.me.role=='chave'?'Usuário-Chave 🔑':'Usuário'} • ${state.me.pro?'PRO ativo ⭐':'Plano Grátis'}</span>`:'<b>Modo visitante 👀</b><p class="mut">Explore sem cadastro. Para salvar na nuvem, crie conta.</p>';document.getElementById('keyPanel').style.display=state.me?.role=='chave'?'block':'none';let _sc=document.getElementById('supabaseCard');if(_sc)_sc.style.display=state.me?.role=='chave'?'block':'none';let _ha=document.getElementById('headerAvatar');if(_ha)_ha.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';let _pa=document.getElementById('profileAvatar');if(_pa)_pa.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';document.getElementById('loginForm').style.display=state.me?'none':'block';
+function render(){try{syncProUI();renderHeroInfo();}catch(e){}applyLock();let ob=document.getElementById('offlineBanner');if(ob){if(!navigator.onLine){ob.style.display='block';ob.innerHTML='📴 <b>Você está sem internet</b> — o GPS funciona por satélite e a atividade fica salva no celular. Quando a internet voltar, o app sincroniza sozinho e lança os dados no banco.';}else if(state._syncMsg&&Date.now()-(state._syncAt||0)<60000){ob.style.display='block';ob.innerHTML=state._syncMsg;}else ob.style.display='none';}let zb=document.getElementById('zoacaoBanner');if(zb)zb.style.display=state.voice=='zoacao'?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';syncVoiceUI();renderPhraseList();if(state.me?.role==='chave'&&!window._usersAutoLoaded){window._usersAutoLoaded=true;setTimeout(loadUsers,800);}let acts=state.acts.filter(a=>!state.me||a.user===(state.me.email||'visitante')||state.me.role==='chave');let totalDist=acts.reduce((a,b)=>a+b.dist,0);document.getElementById('wAct').textContent=acts.length;document.getElementById('wTime').textContent=(acts.reduce((a,b)=>a+b.time,0)/3600).toFixed(1)+'h';document.getElementById('wDist').textContent=totalDist.toFixed(1)+' km';document.getElementById('weekBar').style.width=Math.min(100,totalDist/15*100)+'%';document.getElementById('weekLeft').textContent=Math.max(0,15-totalDist).toFixed(1)+' km';let kb=document.getElementById('keyRegisterBox');if(kb)kb.style.display=state.keyCreated?'none':'block';let _banner=document.getElementById('planBanner');if(_banner){_banner.style.display='block';_banner.innerHTML=state.me?.role==='visitante'?'👀 <b>VISITANTE</b> — funcionalidades restritas: sem salvar, sem vídeo da rota, sem PNG, sem PRO. <button class="btn btn-o btn-sm" onclick="logout()" style="margin-top:8px">FAZER LOGIN →</button>':isPro()?'⭐ <b>PRO ATIVO</b> — todas as funcionalidades liberadas.':state.me?'✅ <b>USUÁRIO NORMAL</b> — funcionalidades normais ativas. PRO bloqueado até o usuário-chave liberar.':'';}
+document.getElementById('proBadge').innerHTML=(function(){try{if(isPro())return '<span class="badge">⭐ PRO</span>';}catch(e){} return state.me?'<span class="badge sr-pro-pill-pulse" style="cursor:pointer" onclick="show(\'pro\')">⭐ VIRAR PRO</span>':'';})();document.getElementById('authBox').innerHTML=state.me?`<b style="font-size:18px">Olá, ${state.me.name} 👋</b><br><span class="mut">${state.me.email} • ${state.me.role=='chave'?'Usuário-Chave 🔑':'Usuário'} • ${isPro()?'PRO ativo ⭐':'Plano Grátis'}</span>`:'<b>Modo visitante 👀</b><p class="mut">Explore sem cadastro. Para salvar na nuvem, crie conta.</p>';document.getElementById('keyPanel').style.display=state.me?.role=='chave'?'block':'none';let _sc=document.getElementById('supabaseCard');if(_sc)_sc.style.display=state.me?.role=='chave'?'block':'none';let _ha=document.getElementById('headerAvatar');if(_ha)_ha.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';let _pa=document.getElementById('profileAvatar');if(_pa)_pa.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';document.getElementById('loginForm').style.display=state.me?'none':'block';
 document.getElementById('feed').innerHTML=acts.slice(0,3).map(a=>`<div class="feed-item" onclick="openDetail(${a.id})" style="cursor:pointer"><div style="font-size:28px">${a.sport=='Corrida'?'🏃':a.sport=='Pedalada'?'🚴':'💪'}</div><div style="flex:1"><b>${a.title}</b><div class="mut">${a.dist} km • ${fmt(a.time)} • ${a.avg} km/h • ${a.cal} kcal</div></div><button class="btn btn-g btn-sm" onclick="event.stopPropagation();openDetail(${a.id})">✏️ Editar</button><button class="btn btn-g btn-sm" style="background:#3A1111;border-color:#661111" data-del="${a.id}">🗑️ Excluir</button></div>`).join('')||'<p class="mut">Sem atividades ainda. Aperte COMEÇAR AGORA!</p>';
 let histEmpty='<div class="card" style="text-align:center"><canvas id="histEmptyChart" width="520" height="200" style="width:100%;border-radius:12px;background:#0F0F16"></canvas><p style="font-size:18px;margin:14px 0 4px">Você ainda não realizou nenhuma atividade física.</p><p class="mut">Grave sua primeira corrida e ela vai aparecer aqui com vídeo, mapa e todos os dados.</p><button class="btn btn-o" onclick="openRecordTab(this)">▶ COMEÇAR AGORA</button></div>';
 document.getElementById('histList').innerHTML=acts.length?acts.map(a=>{let d=new Date(a.date);let st=a.startTime?new Date(a.startTime):null;let paceStr=Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0');return `<div class="card hist-card" onclick="openDetail(${a.id})" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><b style="font-size:18px">${a.title}</b><p class="mut" style="margin:2px 0">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})} • Início ${st?st.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'--:--'} • Término ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p></div><span class="chip">${a.sport}</span></div><canvas class="histThumb" data-id="${a.id}" width="520" height="520" style="width:100%;aspect-ratio:1/1;border-radius:12px;background:#000;margin:10px 0"></canvas><div class="grid3"><div class="kpi"><b>${a.dist} km</b><span>DISTÂNCIA</span></div><div class="kpi"><b>${a.avg} km/h</b><span>MÉDIA</span></div><div class="kpi"><b>${a.cal} kcal</b><span>CALORIAS</span></div></div><div class="grid3" style="margin-top:8px"><div class="kpi"><b>${fmt(a.time)}</b><span>TEMPO</span></div><div class="kpi"><b>${paceStr}</b><span>RITMO /KM</span></div><div class="kpi"><b>${(a.splits||[]).length} km</b><span>DIVIDIDOS</span></div></div><p class="mut" style="margin:10px 0 4px">Ritmo por km</p><canvas class="histChart" data-id="${a.id}" width="520" height="110" style="width:100%;border-radius:12px;background:#0F0F16"></canvas><div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="event.stopPropagation();openRouteVideo3D(${a.id})">🎬 Ver vídeo</button><button class="btn btn-g" onclick="event.stopPropagation();viewAct(${a.id})">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" data-del="${a.id}">🗑️ Excluir</button></div></div>`;}).join(''):histEmpty;setTimeout(drawHistThumbs,60);
@@ -856,7 +857,7 @@ applyLock();registerSW();initSB();render();
     var bf=document.getElementById('btnVoiceFem'), bm=document.getElementById('btnVoiceMasc');
     if(bf) bf.style.opacity=(g==='feminina')?'1':'0.5'; if(bm) bm.style.opacity=(g==='masculina')?'1':'0.5';
     try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceGender) window.SpeedRunNative.setVoiceGender(g); }catch(e){}
-    try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig) window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, everySec:60, everyKm:0})); }catch(e){}
+    try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig) window.SpeedRunNative.setVoiceConfig(JSON.stringify(srVoiceCfg(g))); }catch(e){}
     /* não fala sozinho ao abrir — só fala quando você apertar Testar */
   };
   try{ var _g=localStorage.getItem('sr_voice_gender')||'feminina'; var _bf=document.getElementById('btnVoiceFem'), _bm=document.getElementById('btnVoiceMasc'); if(_bf) _bf.style.opacity=(_g==='feminina')?'1':'0.5'; if(_bm) _bm.style.opacity=(_g==='masculina')?'1':'0.5'; var _gs=document.getElementById('voiceGenderStatus'); if(_gs) _gs.textContent='Voz atual: '+(_g==='masculina'?'👨 Masculina':'👩 Feminina')+' • Português (Brasil)'; try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceGender) window.SpeedRunNative.setVoiceGender(_g); }catch(e){} }catch(e){}
@@ -956,7 +957,7 @@ applyLock();registerSW();initSB();render();
     try{
       if(typeof running!=='undefined' && running && window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig){
         var g='feminina'; try{ g=localStorage.getItem('sr_voice_gender')||'feminina'; }catch(e){}
-        var _ev=(typeof state!=='undefined' && state.voiceEvery)?state.voiceEvery:'min1'; var _everySec=60, _everyKm=0; if(typeof _ev==='string' && _ev.indexOf('min')===0){ _everySec=(parseInt(_ev.slice(3))||1)*60; } else if(typeof _ev==='string' && _ev.indexOf('km')===0){ _everyKm=parseInt(_ev.slice(2))||1; _everySec=0; } window._voicePhraseSeq=(window._voicePhraseSeq||0)+1;var _ph='';try{_ph=(typeof pickPhrase==='function')?pickPhrase():'';}catch(e){}window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, everySec:_everySec, everyKm:_everyKm, mode: (typeof state!=='undefined' && state.voice)?state.voice:'motivacional', phrase:_ph, phraseSeq:window._voicePhraseSeq, running:true, paused: (typeof paused!=='undefined')?paused:false, elapsed: (typeof elapsed!=='undefined'?elapsed:0)}));
+        var _ev=(typeof state!=='undefined' && state.voiceEvery)?state.voiceEvery:'km1'; var _everySec=-1, _everyKm=0; if(typeof _ev==='string' && _ev.indexOf('min')===0){ _everySec=(parseInt(_ev.slice(3))||1)*60; } else if(typeof _ev==='string' && _ev.indexOf('km')===0){ _everyKm=parseInt(_ev.slice(2))||1; _everySec=-1; } else if(typeof _ev==='string' && _ev.indexOf('off')===0){ _everySec=-1; _everyKm=0; } window._voicePhraseSeq=(window._voicePhraseSeq||0)+1;var _ph='';try{_ph=(typeof pickPhrase==='function')?pickPhrase():'';}catch(e){}window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, voiceEvery:_ev, everySec:_everySec, everyKm:_everyKm, mode: (typeof state!=='undefined' && state.voice)?state.voice:'motivacional', phrase:_ph, phraseSeq:window._voicePhraseSeq, running:true, paused: (typeof paused!=='undefined')?paused:false, elapsed: (typeof elapsed!=='undefined'?elapsed:0)}));
       } else if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig){
         window.SpeedRunNative.setVoiceConfig(JSON.stringify({running:false}));
       }
@@ -1043,16 +1044,16 @@ setTimeout(function(){ try{ if(!localStorage.getItem('sr_perm_done')){ var o=doc
     var tt=document.getElementById('srSaveTime'); if(tt) tt.textContent = (typeof fmt==='function'?fmt(elapsed||0):'00:00');
     var dd=document.getElementById('srSaveDist'); if(dd) dd.textContent = (dist||0).toFixed(2)+' km';
     var pc=document.getElementById('srSavePace'); if(pc){ var p=(dist>0&&elapsed>0)?(elapsed/dist):0; pc.textContent = p?(Math.floor(p/60)+':'+String(Math.round(p%60)).padStart(2,'0')+' /km'):'--:--'; }
-    s.style.display='flex';
+    s.style.display='flex'; document.body.classList.add('sr-map-hidden'); document.body.style.overflow='hidden';
   };
-  window.srCloseSaveScreen = function(){ var s=document.getElementById('srSaveScreen'); if(s) s.style.display='none'; };
+  window.srCloseSaveScreen = function(){ var s=document.getElementById('srSaveScreen'); if(s) s.style.display='none'; document.body.classList.remove('sr-map-hidden'); document.body.style.overflow=''; };
   window.srConfirmSave = function(){
     var title=document.getElementById('srSaveTitle'); var tval=title?title.value.trim():'';
     if(tval){ try{ state.me = state.me||{}; }catch(e){} }
     srCloseSaveScreen();
     // Bom trabalho! igual ao Strava
     var b=document.getElementById('srGoodJob'); if(b){ b.style.display='flex'; }
-    setTimeout(function(){ var b2=document.getElementById('srGoodJob'); if(b2) b2.style.display='none'; if(typeof finishRun==='function') finishRun(); }, 1600);
+    setTimeout(function(){ var b2=document.getElementById('srGoodJob'); if(b2) b2.style.display='none'; document.body.classList.remove('sr-map-hidden'); document.body.style.overflow=''; if(typeof finishRun==='function') finishRun(); }, 1600);
   };
 })();
 </script>
@@ -1375,9 +1376,192 @@ async function forgotMyPassword(){
 }
 </script>
 <script>
-function srFixTopPad(){try{var p=document.getElementById('srSearchPill');if(!p)return;var r=p.getBoundingClientRect();document.documentElement.style.setProperty('--srTop',Math.ceil(r.bottom+18)+'px');}catch(e){}}
+function srFixTopPad(){try{var h=document.querySelector('header');var bar=document.getElementById('srSearchBar');if(h&&bar)bar.style.top=Math.ceil(h.getBoundingClientRect().height)+'px';var p=document.getElementById('srSearchPill');if(!p)return;var r=p.getBoundingClientRect();document.documentElement.style.setProperty('--srTop',Math.ceil(r.bottom+18)+'px');}catch(e){}}
 window.addEventListener('load',function(){srFixTopPad();setTimeout(srFixTopPad,600);setTimeout(srFixTopPad,1500);});
 window.addEventListener('resize',srFixTopPad);
 setTimeout(srFixTopPad,800);
+</script>
+<style>
+body.sr-map-hidden #map{visibility:hidden!important}
+.sr-pro-pulse{animation:srProPulse 1.5s ease-in-out infinite}
+@keyframes srProPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,.55)}50%{box-shadow:0 0 0 9px rgba(255,196,0,0)}}
+#heroInfo{margin-top:14px;background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:12px 14px;overflow:hidden}
+.hero-info-slide{min-width:100%;box-sizing:border-box}
+.hero-info-slide b{font-size:15px}
+.hero-info-slide p{margin:6px 0 0;font-size:13px;line-height:1.45;color:#FFE9C9}
+.hero-info-slide small{display:block;margin-top:6px;font-size:11px;color:#FFD9A0}
+.hero-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);border:0;padding:0;cursor:pointer}
+.hero-dot.on{background:#fff;width:18px;border-radius:99px}
+</style>
+<script>
+function srVoiceCfg(g){
+  var gg=g; try{ if(!gg) gg=localStorage.getItem('sr_voice_gender')||'feminina'; }catch(e){ gg='feminina'; }
+  var ev='km1'; try{ if(state && state.voiceEvery) ev=state.voiceEvery; }catch(e){}
+  var sec=-1, km=0;
+  if(typeof ev==='string' && ev.indexOf('min')===0){ sec=(parseInt(ev.slice(3))||1)*60; }
+  else if(typeof ev==='string' && ev.indexOf('km')===0){ km=parseInt(ev.slice(2))||1; sec=-1; }
+  else if(typeof ev==='string' && ev.indexOf('off')===0){ sec=-1; km=0; }
+  var out={gender:gg, voiceEvery:ev, everySec:sec, everyKm:km, mode:(state&&state.voice)?state.voice:'motivacional'};
+  try{ out.running=(typeof running!=='undefined')?running:false; out.paused=(typeof paused!=='undefined')?paused:false; out.elapsed=(typeof elapsed!=='undefined')?elapsed:0; }catch(e){}
+  return out;
+}
+function srPushVoiceConfig(){ try{ if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig) window.SpeedRunNative.setVoiceConfig(JSON.stringify(srVoiceCfg())); }catch(e){} }
+function centerMapOnMe(manual){
+  try{
+    if(typeof map==='undefined' || !map){ if(manual) alert('Mapa ainda não carregou.'); return; }
+    if(!('geolocation' in navigator)){ if(manual) alert('GPS não disponível neste aparelho.'); return; }
+    navigator.geolocation.getCurrentPosition(function(pos){
+      try{
+        var la=pos.coords.latitude, ln=pos.coords.longitude;
+        map.setView([la,ln], Math.max(map.getZoom()||16,16));
+        if(!window._meMarker){
+          window._meMarker=L.marker([la,ln],{icon:L.divIcon({className:'sr-me-pin',html:'<div style="font-size:30px;line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))">📍</div>',iconSize:[30,36],iconAnchor:[15,34]})}).addTo(map);
+        } else { window._meMarker.setLatLng([la,ln]); }
+      }catch(e){}
+    }, function(err){ if(manual) alert('Não consegui pegar sua localização. Verifique se o GPS está ligado e a permissão de localização.'); }, {enableHighAccuracy:true, timeout:10000, maximumAge:5000});
+  }catch(e){ if(manual) alert('Não consegui pegar sua localização.'); }
+}
+window.__srKeyTestFree=(function(){ try{ return localStorage.getItem('sr_key_test_free')==='1'; }catch(e){ return false; } })();
+function toggleKeyTestMode(){
+  window.__srKeyTestFree=!window.__srKeyTestFree;
+  try{ localStorage.setItem('sr_key_test_free', window.__srKeyTestFree?'1':'0'); }catch(e){}
+  try{ syncProUI(); render(); }catch(e){}
+  alert(window.__srKeyTestFree ? '🧪 Modo teste ligado: agora você vê o app como um usuário normal (sem PRO). Para voltar, aperte o botão de novo no seu perfil ou em "Sair do modo teste".' : '⭐ Visão PRO restaurada. Você voltou a ver tudo como usuário-chave.');
+}
+function syncProUI(){
+  var pro=false; try{ pro=isPro(); }catch(e){}
+  document.querySelectorAll('.sr-pro-cta-hide').forEach(function(el){ el.style.display=pro?'none':''; });
+  document.querySelectorAll('.sr-pro-cta-pulse').forEach(function(el){ el.classList.toggle('sr-pro-pulse', !pro); });
+  document.querySelectorAll('.sr-pro-upsell').forEach(function(el){ el.style.display=pro?'none':''; });
+  var w=document.getElementById('proWelcome'); if(w) w.style.display=pro?'block':'none';
+  var kb=document.getElementById('keyTestBanner'); if(kb) kb.style.display=window.__srKeyTestFree?'flex':'none';
+  var kt=document.getElementById('keyTestToggle'); if(kt) kt.textContent=window.__srKeyTestFree?'⭐ Voltar para visão PRO (chave)':'🧪 Testar como usuário normal';
+}
+var _heroInfoIdx=0, _heroInfoTimer=null;
+function heroInfoSlides(){
+  var last=null, tot=0, totKm=0;
+  try{ var acts=(typeof state!=='undefined' && state.acts)?state.acts:[]; tot=acts.length; totKm=acts.reduce(function(a,b){return a+(+b.dist||0);},0); last=acts[acts.length-1]||null; }catch(e){}
+  var s1;
+  if(last){ var pc=(last.pace!=null)?(Math.floor(last.pace/60)+':'+String(Math.round(last.pace%60)).padStart(2,'0')+' /km'):'--:--';
+    s1={t:'📊 Sua última corrida', b:'<b>'+(+last.dist||0).toFixed(2).replace('.',',')+' km</b> • ritmo '+pc+' • '+Math.round((last.time||0)/60)+' min. No total você já correu <b>'+totKm.toFixed(1).replace('.',',')+' km</b> em <b>'+tot+' atividades</b>.', f:'Seus números, atualizados a cada corrida.'};
+  } else {
+    s1={t:'📊 Seus números', b:'Você já correu <b>'+totKm.toFixed(1).replace('.',',')+' km</b> em <b>'+tot+' atividades</b>. Aperte COMEÇAR AGORA e faça a primeira de hoje!', f:'Seus números, atualizados a cada corrida.'};
+  }
+  var F=null; try{ F=_infoFacts||null; }catch(e){}
+  var upd=(F&&F.updatedAt)?new Date(F.updatedAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):null;
+  var marB='<b>2:00:35</b> — Kelvin Kiptum, Chicago 2023. E o sub-2h: Eliud Kipchoge correu <b>1:59:40</b> em desafio. Um dia, um passo de cada vez.';
+  var marF='Fonte: World Athletics.';
+  if(F&&F.marathon&&F.marathon.time){ marB='<b>'+F.marathon.time+'</b>'+(F.marathon.who?' — '+F.marathon.who:'')+'. E o sub-2h: Eliud Kipchoge correu <b>1:59:40</b> em desafio. Um dia, um passo de cada vez.'; marF='Fonte: Wikipédia'+(upd?' • Atualizado em '+upd:'')+'.'; }
+  var sprB='<b>9.58 segundos</b> — Usain Bolt, Berlim 2009. O homem mais rápido da história. Seu ritmo de hoje já é vitória.';
+  var sprF='Fonte: World Athletics.';
+  if(F&&F.sprint&&F.sprint.time){ sprB='<b>'+F.sprint.time+' segundos</b>'+(F.sprint.who?' — '+F.sprint.who:'')+'. O ser humano mais rápido da história. Seu ritmo de hoje já é vitória.'; sprF='Fonte: Wikipédia'+(upd?' • Atualizado em '+upd:'')+'.'; }
+  return [ s1,
+    {t:'🏆 Recorde mundial — Maratona', b:marB, f:marF},
+    {t:'⚡ 100 m rasos', b:sprB, f:sprF},
+    {t:'💧 Água: quanto beber?', b:'<b>35 ml por kg de peso por dia.</b> Quem pesa 70 kg precisa de cerca de <b>2,4 L</b>. Mínimo: 2 L por dia. Correu? Beba ainda mais.', f:'Fonte: Ministério da Saúde.'},
+    {t:'❤️ Cuide do coração', b:'Doenças cardiovasculares matam cerca de <b>300 mil brasileiros por ano</b> — 1 morte a cada 2 minutos. Correr fortalece o seu coração.', f:'Fonte: Ministério da Saúde.'},
+    {t:'⚖️ O Brasil precisa se mexer', b:'<b>62,6%</b> dos adultos estão acima do peso e <b>25,7%</b> com obesidade — 1 em cada 4. Cada corrida sua vira esse jogo.', f:'Fonte: Vigitel 2024, Ministério da Saúde.'},
+    {t:'💡 Curiosidade do dia', b:srCuriosityOfDay(), f:'Muda todo dia. Toque em 🔄 Pesquisar novidades para atualizar os recordes.'}
+  ];
+}
+function renderHeroInfo(){
+  var hero=document.querySelector('.hero'); if(!hero) return;
+  var box=document.getElementById('heroInfo');
+  if(!box){
+    hero.insertAdjacentHTML('beforeend','<div id="heroInfo"><div id="heroInfoTrack"></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px"><div id="heroInfoDots" style="display:flex;gap:6px"></div><button onclick="srRefreshInfoFacts(true)" style="background:none;border:0;color:#FFD9A0;font-size:11px;cursor:pointer">🔄 Pesquisar novidades</button></div></div>');
+    box=document.getElementById('heroInfo');
+    var sx=0;
+    box.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; heroInfoStop(); },{passive:true});
+    box.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>40){ heroInfoGo(_heroInfoIdx+(dx<0?1:-1)); } heroInfoStart(); },{passive:true});
+  }
+  heroInfoApply(); heroInfoStart();
+
+}
+function heroInfoApply(){
+  var track=document.getElementById('heroInfoTrack'); if(!track) return;
+  var slides=heroInfoSlides();
+  var n=slides.length; if(!n) return;
+  _heroInfoIdx=((_heroInfoIdx%n)+n)%n;
+  var s=slides[_heroInfoIdx];
+  track.innerHTML='<div class="hero-info-slide hero-info-in"><b>'+s.t+'</b><p>'+s.b+'</p><small>'+s.f+'</small></div>';
+  var dots=document.getElementById('heroInfoDots');
+  if(dots && dots.children.length!==n){ dots.innerHTML=slides.map(function(_,i){ return '<button class="hero-dot'+(i===_heroInfoIdx?' on':'')+'" onclick="heroInfoGo('+i+')"></button>'; }).join(''); }
+  if(dots){ Array.prototype.forEach.call(dots.children,function(d,i){ d.classList.toggle('on', i===_heroInfoIdx); }); }
+}
+function heroInfoGo(i){ _heroInfoIdx=i; heroInfoApply(); }
+function heroInfoStart(){ heroInfoStop(); _heroInfoTimer=setInterval(function(){ _heroInfoIdx++; heroInfoApply(); },5000); }
+function heroInfoStop(){ if(_heroInfoTimer){ clearInterval(_heroInfoTimer); _heroInfoTimer=null; } }
+(function(){
+  if(!document.getElementById('keyTestBanner')){
+    document.body.insertAdjacentHTML('beforeend','<div id="keyTestBanner" style="display:none;position:fixed;left:12px;right:12px;bottom:82px;z-index:9998;background:#FFC400;color:#111;font-weight:800;text-align:center;padding:9px 10px;border-radius:12px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.5)">🧪 MODO TESTE — vendo como usuário normal • <span style="text-decoration:underline;cursor:pointer" onclick="toggleKeyTestMode()">Sair do modo teste</span></div>');
+  }
+  try{ syncProUI(); renderHeroInfo(); }catch(e){}
+})();
+</script>
+<style>
+#proBadge{flex-shrink:0}
+#proBadge .badge{white-space:nowrap!important;font-size:11px!important;line-height:1.3;padding:5px 9px;display:inline-flex;align-items:center;gap:4px}
+.sr-pro-pill-pulse{animation:srPillPulse 1.6s ease-in-out infinite}
+@keyframes srPillPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.hero-info-in{animation:heroInfoIn .4s ease}
+@keyframes heroInfoIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+<script>
+/* ---- CARD LARANJA: pesquisa sozinha 1x por semana e troca a curiosidade todo dia ---- */
+var _infoFacts=null;
+var _curios=[
+'Correr 30 minutos, 3 vezes por semana, já reduz muito o risco de doenças do coração.',
+'Depois da corrida o corpo continua queimando calorias por um tempo — é o chamado efeito EPOC.',
+'Música com 140 a 150 batidas por minuto ajuda a manter o ritmo sem você perceber.',
+'Correr fortalece ossos e articulações — o impacto controlado deixa o corpo mais resistente.',
+'10 mil passos equivalem a cerca de 7 a 8 km. Cada passo conta.',
+'Alongar por 5 minutos depois da corrida reduz as dores do dia seguinte.',
+'Correr de manhã libera endorfina e melhora o humor o dia inteiro.',
+'Urina clara é sinal de boa hidratação. Escura demais: beba mais água.',
+'Um tênis de corrida dura em média 500 a 800 km. Depois disso, ele perde o amortecimento.',
+'Treino intervalado (tiros) melhora o seu ritmo mais rápido do que correr sempre no mesmo passo.',
+'Dormir 7 a 9 horas é quando o músculo realmente se recupera e cresce.',
+'Um café antes da corrida pode melhorar o desempenho — a cafeína é aliada do corredor.',
+'Correr em grupo aumenta a constância: é mais difícil desistir quando alguém te espera.',
+'O coração de quem corre regularmente bombeia mais sangue a cada batida — por isso o batimento em repouso cai.'
+];
+function srCuriosityOfDay(){ try{ var now=new Date(); var doy=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000); return _curios[doy%_curios.length]; }catch(e){ return _curios[0]; } }
+function srLoadInfoFacts(){ try{ var raw=localStorage.getItem('sr_info_facts'); if(raw) _infoFacts=JSON.parse(raw); }catch(e){ _infoFacts=null; } }
+function srPickRecord(ex, reTime, names){
+  try{
+    var sents=String(ex||'').split(/\.\s/);
+    for(var i=0;i<sents.length;i++){ var s=sents[i]; var tm=s.match(reTime); if(tm && /world record/i.test(s)){ var nm=null; for(var k=0;k<names.length;k++){ if(s.indexOf(names[k])>=0){ nm=names[k]; break; } } return {time:tm[0], who:nm}; } }
+    var tm2=String(ex||'').match(reTime); return tm2?{time:tm2[0], who:null}:null;
+  }catch(e){ return null; }
+}
+function srRefreshInfoFacts(force){
+  try{
+    if(typeof fetch!=='function') return;
+    var last=0; try{ last=+localStorage.getItem('sr_info_updated_at')||0; }catch(e){}
+    if(!force && (Date.now()-last) < 7*24*3600*1000) return; // pesquisa sozinha 1x por semana
+    var facts={}; try{ facts=JSON.parse(JSON.stringify(_infoFacts||{})); }catch(e){ facts={}; }
+    var done=0;
+    function finish(){
+      done++; if(done<2) return;
+      facts.updatedAt=Date.now(); _infoFacts=facts;
+      try{ localStorage.setItem('sr_info_facts', JSON.stringify(facts)); localStorage.setItem('sr_info_updated_at', String(Date.now())); }catch(e){}
+      try{ renderHeroInfo(); }catch(e){}
+      if(force) alert('✅ Informações atualizadas! Os recordes do card foram pesquisados agora.');
+    }
+    fetch('https://en.wikipedia.org/api/rest_v1/page/summary/Marathon_world_record_progression').then(function(r){ return r.json(); }).then(function(j){
+      var rec=srPickRecord(j.extract||'', /2:\d\d:\d\d/, ['Kelvin Kiptum','Eliud Kipchoge','Ruth Chepngetich','Tigst Assefa']);
+      if(rec) facts.marathon=rec;
+    }).catch(function(){}).then(finish);
+    fetch('https://en.wikipedia.org/api/rest_v1/page/summary/100_metres_world_record_progression').then(function(r){ return r.json(); }).then(function(j){
+      var rec=srPickRecord(j.extract||'', /9\.\d\d/, ['Usain Bolt','Florence Griffith-Joyner']);
+      if(rec) facts.sprint=rec;
+    }).catch(function(){}).then(finish);
+    if(force){ setTimeout(function(){ if(!facts.updatedAt || (Date.now()-facts.updatedAt)>30000){ /* sem internet: mantém o que já tinha */ } }, 12000); }
+  }catch(e){ if(force) alert('Sem internet agora — mantive as últimas informações salvas.'); }
+}
+(function(){
+  try{ srLoadInfoFacts(); srRefreshInfoFacts(false); }catch(e){}
+  try{ renderHeroInfo(); }catch(e){}
+})();
 </script>
 </body></html>
