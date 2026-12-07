@@ -143,7 +143,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 </div>
 
 <button class="btn btn-g btn-sm" id="btnOfflineMap" onclick="downloadOfflineMap()" style="margin-top:8px">🗺️ BAIXAR MAPA OFFLINE DA REGIÃO</button><p class="mut">Baixe com internet antes da trilha/área rural — o mapa fica salvo e o GPS grava por satélite mesmo sem internet.</p>
-<div id="musicMini" class="card" style="margin-top:8px"></div>
+<div id="musicMiniHome" class="card" style="margin-top:8px"></div>
 <div class="card" style="margin-top:12px"><div class="live"><div><b id="lTime">00:00</b><span>TEMPO</span></div><div><b id="lPace">--:--</b><span>RITMO /KM</span></div><div><b id="lDist">0.00</b><span>KM</span></div></div><div class="live" style="margin-top:10px"><div><b id="lSpeed">0.0</b><span>KM/H AGORA</span></div><div><b id="lCal">0</b><span>CALORIAS</span></div><div><b id="lAvg">0.0</b><span>MÉDIA KM/H</span></div></div>
 <div style="margin-top:16px"><button class="btn btn-o btn-lg" id="btnStart" onclick="startOrOpenRec()">▶ &nbsp; INICIAR CORRIDA</button></div>
 <div class="row" style="margin-top:10px"><button class="btn btn-g btn-lg" onclick="pauseRun()">⏸ Pausar</button><button class="btn btn-w btn-lg" onclick="finishRun()">■ Concluir</button></div>
@@ -228,7 +228,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
   </div>
 </div>
 <audio id="musicAudio" preload="none" style="display:none"></audio>
-<div id="s-music" class="screen"><button class="btn btn-g btn-sm" onclick="show('home')">← Voltar</button><h1 style="font-size:28px;margin:14px 0 0">🎵 Músicas</h1><p class="mut">Suba as músicas do seu aparelho e ouça durante o exercício, direto no app.</p><div class="card"><button class="btn btn-o btn-lg" onclick="musicPlayFirst()">▶ TOCAR DO INÍCIO</button><p class="mut" style="margin-top:8px;text-align:center">Começa do primeiro som da lista, do zero.</p><label class="btn btn-g btn-lg" style="display:block;text-align:center;margin-top:10px">📂 ADICIONAR ARQUIVOS DE SOM<input type="file" id="musicInput" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.wma,.mp4,.webm,.3gp" multiple style="display:none" onchange="musicAddFiles(this)"></label><label class="btn btn-g btn-lg" style="display:block;text-align:center;margin-top:10px">📁 ADICIONAR PASTA INTEIRA<input type="file" id="musicFolderInput" webkitdirectory multiple style="display:none" onchange="musicAddFiles(this)"></label><p class="mut" style="margin-top:8px">Puxa geral: músicas, áudios, gravações e sons do aparelho (mp3, wav, ogg, m4a, flac, opus, aac e até o áudio de vídeos). Ficam salvos no seu celular (dentro do app) e tocam mesmo durante a atividade.</p></div><div id="musicMini" class="card"></div><div id="musicList"></div></div>
+<div id="s-music" class="screen"><button class="btn btn-g btn-sm" onclick="show('home')">← Voltar</button><h1 style="font-size:28px;margin:14px 0 0">🎵 Músicas</h1><p class="mut">Suba as músicas do seu aparelho e ouça durante o exercício, direto no app.</p><div class="card"><button class="btn btn-o btn-lg" onclick="musicPlayFirst()">▶ TOCAR DO INÍCIO</button><p class="mut" style="margin-top:8px;text-align:center">Começa do primeiro som da lista, do zero.</p><label class="btn btn-g btn-lg" style="display:block;text-align:center;margin-top:10px">📂 ADICIONAR MP3<input type="file" id="musicInput" accept=".mp3,audio/mpeg" multiple style="display:none" onchange="musicAddFiles(this)"></label><label class="btn btn-g btn-lg" style="display:block;text-align:center;margin-top:10px">📁 ADICIONAR PASTA INTEIRA<input type="file" id="musicFolderInput" webkitdirectory accept=".mp3" multiple style="display:none" onchange="musicAddFiles(this)"></label><p class="mut" style="margin-top:8px">Só arquivos <b>.mp3</b> entram na lista — outros formatos (wav, m4a, vídeos) são ignorados. As músicas ficam salvas no seu celular (dentro do app) e tocam mesmo durante a atividade.</p></div><div id="musicMini" class="card"></div><div id="musicList"></div></div>
 <div id="s-rank" class="screen"><button class="btn btn-g btn-sm" onclick="show('home')">← Voltar</button><h1 style="font-size:28px;margin:14px 0 0">🏆 Ranking</h1><p class="mut">Todos os usuários do app, ordenados pelos melhores. Toque no card para ver os dados da pessoa.</p><div id="rankSyncInfo" class="card" style="margin-top:10px"></div><div class="row"><button class="btn btn-o btn-sm" id="rankBtnDist" onclick="setRankSort('dist')">📏 Maior distância</button><button class="btn btn-g btn-sm" id="rankBtnSpeed" style="display:none" onclick="setRankSort('speed')">⚡ Maior velocidade</button><button class="btn btn-g btn-sm" id="rankBtnPace" style="display:none" onclick="setRankSort('pace')">⏱️ Melhor pace</button></div><div id="rankDetail"></div><div id="rankList"></div></div>
 <nav class="tabs"><button class="on" onclick="show('home',this)"><i>🏠</i>Início</button><button onclick="show('treino',this)"><i>🏋️</i>Treino</button><button onclick="openRecordTab(this)"><i>⏺</i>Gravar</button><button onclick="show('hist',this)"><i>🗺️</i>Histórico</button><button onclick="show('pro',this)"><i>⭐</i>PRO</button><button onclick="show('perfil',this)"><i>👤</i>Você</button></nav>
 <script>
@@ -281,7 +281,7 @@ function catchUpVoice(){if(!running||paused)return;let ev=state.voiceEvery||'km1
 function voiceTimeCheck(){let ev=state.voiceEvery||'km1';if(!ev.startsWith('min'))return;let n=parseInt(ev.slice(3))||5;let m=Math.floor(elapsed/60);if(m>0&&m%n===0&&window._lastVoiceMin!==m){window._lastVoiceMin=m;announceVoice(0);}}
 function syncVoiceUI(){try{let on=state.voice=='zoacao';let m=document.getElementById('btnVoiceMot'),z=document.getElementById('btnVoiceZoacao');if(m){m.style.background=on?'':'#FF4D00';m.style.color=on?'':'#fff';}if(z){z.style.background=on?'#FF4D00':'';z.style.color=on?'#fff':'';}let b=document.getElementById('zoacaoBanner');if(b)b.style.display=on?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';let ev=state.voiceEvery||'km1';let evTxt=ev==='off'?'desligado':('a cada '+ev.replace('km','').replace('min','')+' '+(ev.startsWith('min')?'min':'km'));let st=document.getElementById('voiceStatus');if(st)st.textContent='Modo atual: '+(on?'😂 Zoação':'🔊 Motivacional')+' • Aviso '+evTxt;}catch(e){}}
 function voiceMode(m){initVoices();if(m=='zoacao'&&!state.zoacaoConsent){openZoacaoTerms(false);return;}state.voice=m;save();syncVoiceUI();speak(m=='zoacao'?pickPhrase():'Modo motivacional ligado, você consegue!');}
-function openZoacaoTerms(readOnly){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='flex';let cb=document.getElementById('zoacaoAgree');if(cb)cb.checked=!!state.zoacaoConsent;window._zoacaoReadOnly=!!readOnly;}
+function openZoacaoTerms(readOnly){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='flex'; _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); if(_rvel) _rvel.style.transform='';let cb=document.getElementById('zoacaoAgree');if(cb)cb.checked=!!state.zoacaoConsent;window._zoacaoReadOnly=!!readOnly;}
 function closeZoacaoTerms(){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='none';}
 function acceptZoacaoTerms(){let cb=document.getElementById('zoacaoAgree');if(!cb||!cb.checked){alert('Marque "Li e concordo" para ativar a Zoação.');return;}state.zoacaoConsent=true;state.zoacaoConsentDate=new Date().toISOString();state.voice='zoacao';save();syncVoiceUI();closeZoacaoTerms();let b=document.getElementById('zoacaoBanner');if(b)b.style.display='block';speak(pickPhrase());}
 function speakNow(){let pace=dist?elapsed/dist:0;speak(`Você já percorreu ${dist.toFixed(1).replace('.',',')} quilômetros em ${fmtSpeak(elapsed)}. Ritmo ${fmtPaceSpeak(pace)}. ${pickPhrase()}`);}
@@ -304,7 +304,17 @@ function openInGoogleMaps(){let a=window._current||state.acts[0];if(!a||!a.path?
 function loadGoogleMaps(){let k=document.getElementById('gmapsKey').value||localStorage.getItem('gmaps_key');if(!k)return alert('Cole sua chave do Google Maps (Google Cloud > Maps JavaScript API).');let s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+k+'&callback=initGoogleMap';s.async=true;document.head.appendChild(s);alert('Google Maps carregando... Se a chave for válida, o mapa vira Google Maps.');}
 function initGoogleMap(){if(!map||!window.google)return;try{let c=map.getCenter();let g=new google.maps.Map(document.getElementById('map'),{center:{lat:c.lat,lng:c.lng},zoom:16,mapTypeId:'hybrid'});window._gmap=g;window._gpoly=new google.maps.Polyline({path:path.map(p=>({lat:p.lat,lng:p.lng})),strokeColor:'#FF4D00',strokeWeight:6,map:g});}catch(e){alert('Erro Google Maps: '+e.message);}}
 function openDetail(id){let a=state.acts.find(x=>x.id==id);if(!a)return;window._current=a;let b=document.getElementById('detailBody');b.innerHTML=`<div class="card"><b style="font-size:22px">${a.title||a.sport}</b><p class="mut">${new Date(a.date).toLocaleString('pt-BR')} • ${state.me?state.me.name:''}</p><div class="grid3"><div class="kpi"><b>${a.dist} km</b><span>DISTÂNCIA</span></div><div class="kpi"><b>${fmt(a.time)}</b><span>TEMPO</span></div><div class="kpi"><b>${a.avg} km/h</b><span>MÉDIA</span></div></div><div class="grid3"><div class="kpi"><b>${Math.floor(a.pace/60)}:${String(Math.round(a.pace%60)).padStart(2,'0')}</b><span>RITMO /KM</span></div><div class="kpi"><b>${a.cal} kcal</b><span>CALORIAS</span></div><div class="kpi"><b>${a.effort||'—'}</b><span>ESFORÇO</span></div></div><div class="grid3"><div class="kpi"><b>${a.elevGain!=null?a.elevGain+' m':'—'}</b><span>GANHO DE ELEVAÇÃO</span></div><div class="kpi"><b>${a.path?a.path.length:0}</b><span>PONTOS GPS</span></div><div class="kpi"><b>${a.synced?'☁️ No banco':'📴 No celular'}</b><span>SINCRONIZAÇÃO</span></div></div><p class="mut" style="margin-top:10px">${a.desc||'Sem descrição.'}</p></div>`;document.getElementById('editTitle').value=a.title||'';b.innerHTML+=renderDetailMedia(a);ensureActVideo(a);document.getElementById('editDesc').value=a.desc||'';document.getElementById('editEffort').value=a.effort||'';show('detail');setTimeout(()=>{drawChart(a);drawDetailMap(a);},200);}
-function drawChart(a){let c=document.getElementById('chartCanvas');if(!c)return;let ctx=c.getContext('2d');ctx.clearRect(0,0,520,220);ctx.fillStyle='#0F0F16';ctx.fillRect(0,0,520,220);let sp=a.splits&&a.splits.length?a.splits:[{km:1,pace:a.pace}];let max=Math.max(...sp.map(s=>s.pace));ctx.strokeStyle='#FF4D00';ctx.lineWidth=4;ctx.beginPath();sp.forEach((s,i)=>{let x=30+i*(460/Math.max(1,sp.length-1)),y=190-(s.pace/max)*150;if(i==0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 13px Arial';sp.forEach((s,i)=>{let x=30+i*(460/Math.max(1,sp.length-1)),y=190-(s.pace/max)*150;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();ctx.fillText((Math.floor(s.pace/60)+':'+String(Math.round(s.pace%60)).padStart(2,'0')),x-14,y-12);ctx.fillText(s.km+'km',x-10,210);});document.getElementById('splitsList').innerHTML='<h3 style="margin-top:14px">⏱️ Parciais por km</h3>'+sp.map(s=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #333"><span><b>Km ${s.km}</b></span><span>${Math.floor(s.pace/60)}:${String(Math.round(s.pace%60)).padStart(2,'0')} /km • ${fmt(s.time||0)}</span></div>`).join('');}
+function drawChart(a){let c=document.getElementById('chartCanvas');if(!c)return;let ctx=c.getContext('2d');ctx.clearRect(0,0,520,220);ctx.fillStyle='#0F0F16';ctx.fillRect(0,0,520,220);
+let done=a.splits&&a.splits.length?a.splits:[{km:1,pace:a.pace,time:a.time||0}];
+let total=Math.max(5,done.length);
+let sp=[];for(let k=1;k<=total;k++){let s=done.find(x=>x.km===k);sp.push(s?{km:k,pace:s.pace||0,time:s.time||0}:{km:k,pace:0,time:0});}
+let max=Math.max(60,...sp.map(s=>s.pace));
+let X=i=>30+i*(460/Math.max(1,sp.length-1)),Y=p=>190-(p/max)*150;
+ctx.strokeStyle='#FF4D00';ctx.lineWidth=4;ctx.beginPath();let started=false;
+sp.forEach((s,i)=>{if(s.pace<=0)return;let x=X(i),y=Y(s.pace);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);});ctx.stroke();
+ctx.font='bold 12px Arial';
+sp.forEach((s,i)=>{let x=X(i),y=Y(s.pace);ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fillStyle=s.pace>0?'#FF4D00':'#444';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=s.pace>0?'#fff':'#888';ctx.fillText(s.pace>0?(Math.floor(s.pace/60)+':'+String(Math.round(s.pace%60)).padStart(2,'0')):'0:00',x-14,y-12);ctx.fillStyle='#aaa';ctx.fillText(s.km+'km',x-10,210);});
+document.getElementById('splitsList').innerHTML='<h3 style="margin-top:14px">⏱️ Parciais por km</h3>'+sp.map(s=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #333;${s.pace<=0?'opacity:.55':''}"><span><b>Km ${s.km}</b></span><span>${s.pace>0?(Math.floor(s.pace/60)+':'+String(Math.round(s.pace%60)).padStart(2,'0')):'0:00'} /km • ${fmt(s.time||0)}${s.pace<=0?' • aguardando':''}</span></div>`).join('');}
 let _detailMap=null,_detailMarker=null,_detailPoly=null,_detailReplayInt=null,_detailReplayFrac=0;
 function drawDetailMap(a){try{
   let el=document.getElementById('detailMap');el.innerHTML='';
@@ -404,18 +414,18 @@ async function enableBackground(){try{if('Notification' in window&&Notification.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&!paused){try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}}});
 async function downloadOfflineMap(){try{let c=map?map.getCenter():null;let lat=c?c.lat:(lastPos?lastPos.lat:-15.9),lng=c?c.lng:(lastPos?lastPos.lng:-44.1);let btn=document.getElementById('btnOfflineMap');if(btn)btn.textContent='⏳ Baixando mapa...';let cache=await caches.open('speedrun-tiles');let urls=[];for(let z=13;z<=16;z++){let n=Math.pow(2,z);let x0=Math.floor((lng-0.05+180)/360*n),x1=Math.floor((lng+0.05+180)/360*n);let y0=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);let y1=Math.floor((1-Math.log(Math.tan((lat+0.05)*Math.PI/180)+1/Math.cos((lat+0.05)*Math.PI/180))/Math.PI)/2*n);for(let x=Math.min(x0,x1);x<=Math.max(x0,x1);x++){for(let y=Math.min(y0,y1);y<=Math.max(y0,y1);y++){urls.push('https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png');}}}urls=urls.slice(0,300);let done=0;for(let u of urls){try{let r=await fetch(u);if(r.ok)await cache.put(u,r.clone());done++;}catch(e){}if(btn&&done%50===0)btn.textContent='⏳ Baixando mapa... '+done+'/'+urls.length;}if(btn)btn.textContent='✅ Mapa offline pronto ('+done+' blocos)';alert('Mapa offline pronto! Sem internet, o mapa da região continua aparecendo.');}catch(e){alert('Não deu para baixar o mapa: '+e.message);}}
 let musicAudio=null,musicCurrentId=null,musicListCache=[];
-function musicEl(){if(!musicAudio){musicAudio=document.getElementById('musicAudio');}return musicAudio;}
+function musicEl(){if(!musicAudio){musicAudio=document.getElementById('musicAudio');if(musicAudio&&!musicAudio.dataset.bound){musicAudio.dataset.bound='1';musicAudio.addEventListener('ended',musicOnEnded);musicAudio.addEventListener('timeupdate',function(){musicPlayerUpdate();});musicAudio.addEventListener('play',function(){musicMiniUpdate();});musicAudio.addEventListener('pause',function(){musicMiniUpdate();});}}return musicAudio;}
 function musicDB(){return new Promise((res,rej)=>{let r=indexedDB.open('speedrun-music',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('tracks',{keyPath:'id',autoIncrement:true});}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-async function musicAddFiles(input){let all=[...(input.files||[])];if(!all.length)return;let exts=['mp3','m4a','wav','ogg','opus','flac','aac','wma','mp4','webm','3gp','mid','midi','aif','aiff'];let files=all.filter(f=>{let ty=(f.type||'').toLowerCase();if(ty.startsWith('audio/')||ty.startsWith('video/'))return true;let ex=(f.name||'').split('.').pop().toLowerCase();return exts.includes(ex);});let skipped=all.length-files.length;if(!files.length){input.value='';alert('Nenhum arquivo de som nessa seleção. Escolha músicas/áudios (mp3, wav, ogg, m4a, flac...).');return;}let db=await musicDB();for(let f of files){await new Promise((res,rej)=>{let tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').add({name:f.name,blob:f,added:Date.now()});tx.oncomplete=res;tx.onerror=rej;});}input.value='';await musicRender();alert('🎵 '+files.length+' som(ns) adicionado(s)!'+(skipped?'\n'+skipped+' arquivo(s) sem som ignorado(s).':''));}
+async function musicAddFiles(input){let all=[...(input.files||[])];if(!all.length)return;let files=all.filter(f=>(f.name||'').toLowerCase().endsWith('.mp3'));let skipped=all.length-files.length;if(!files.length){input.value='';alert('Nenhum MP3 nessa seleção. Este player só aceita arquivos .mp3.');return;}let db=await musicDB();for(let f of files){await new Promise((res,rej)=>{let tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').add({name:f.name,blob:f,added:Date.now()});tx.oncomplete=res;tx.onerror=rej;});}input.value='';await musicRender();alert('🎵 '+files.length+' MP3 adicionado(s)!'+(skipped?'\n'+skipped+' arquivo(s) que não era(m) MP3 ignorado(s).':''));}
 async function musicGetAll(){let db=await musicDB();return new Promise((res,rej)=>{let tx=db.transaction('tracks','readonly');let req=tx.objectStore('tracks').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error);});}
-async function musicRender(){let list=await musicGetAll();musicListCache=list;let el=document.getElementById('musicList');if(el){el.innerHTML=list.length?list.map(t=>'<div class="card" style="display:flex;align-items:center;gap:10px;overflow:hidden"><span style="flex:1 1 auto;min-width:0;overflow:hidden"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎵 <b>'+t.name+'</b></span></span><button class="btn btn-o" style="flex:0 0 auto;width:54px;height:54px;min-width:54px;padding:0;border-radius:50%;font-size:22px;line-height:1" onclick="musicPlay('+t.id+')">▶</button><button class="btn btn-g btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="musicDelete('+t.id+')">🗑</button></div>').join(''):'<p class="mut">Nenhum som ainda. Aperte ADICIONAR ARQUIVOS DE SOM ou ADICIONAR PASTA INTEIRA e suba os sons do seu aparelho.</p>';}musicMiniUpdate();}
+async function musicRender(){let list=await musicGetAll();musicListCache=list;let el=document.getElementById('musicList');if(el){el.innerHTML=list.length?list.map(t=>'<div class="card" style="display:flex;align-items:center;gap:10px;overflow:hidden"><span style="flex:1 1 auto;min-width:0;overflow:hidden"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎵 <b>'+t.name+'</b></span></span><button class="btn btn-o" style="flex:0 0 auto;width:54px;height:54px;min-width:54px;padding:0;border-radius:50%;font-size:22px;line-height:1" onclick="musicPlay('+t.id+')">▶</button><button class="btn btn-g btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="musicDelete('+t.id+')">🗑</button></div>').join(''):'<p class="mut">Nenhum som ainda. Aperte ADICIONAR MP3 ou ADICIONAR PASTA INTEIRA e suba suas músicas em MP3.</p>';}musicMiniUpdate();}
 async function musicPlay(id){let t=musicListCache.find(x=>x.id==id)||(await musicGetAll()).find(x=>x.id==id);if(!t)return;let a=musicEl();a.src=URL.createObjectURL(t.blob);musicCurrentId=id;try{a.currentTime=0;}catch(e){}a.play().catch(()=>{});musicMiniUpdate();}
-async function musicPlayFirst(){let list=await musicGetAll();musicListCache=list;if(!list.length){alert('Nenhum som ainda. Aperte ADICIONAR ARQUIVOS DE SOM e suba os sons do seu aparelho.');return;}musicPlay(list[0].id);}
+async function musicPlayFirst(){let list=await musicGetAll();musicListCache=list;if(!list.length){alert('Nenhuma música ainda. Aperte ADICIONAR MP3 e suba suas músicas em MP3.');return;}musicPlay(musicShuffle&&list.length>1?list[Math.floor(Math.random()*list.length)].id:list[0].id);}
 function musicToggle(){let a=musicEl();if(!a.src){if(musicListCache.length)musicPlay(musicListCache[0].id);return;}if(a.paused)a.play().catch(()=>{});else a.pause();musicMiniUpdate();}
-function musicNext(dir){if(!musicListCache.length)return;let i=musicListCache.findIndex(x=>x.id==musicCurrentId);let n=musicListCache[(i+dir+musicListCache.length)%musicListCache.length];if(n)musicPlay(n.id);}
+function musicNext(dir){if(!musicListCache.length)return;if(dir>0&&musicShuffle&&musicListCache.length>1){let n;do{n=musicListCache[Math.floor(Math.random()*musicListCache.length)];}while(n.id===musicCurrentId);musicPlay(n.id);return;}let i=musicListCache.findIndex(x=>x.id==musicCurrentId);let n=musicListCache[(i+dir+musicListCache.length)%musicListCache.length];if(n)musicPlay(n.id);}
 function musicPrev(){musicNext(-1);}
 async function musicDelete(id){if(!confirm('Remover esta música?'))return;let db=await musicDB();await new Promise((res,rej)=>{let tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').delete(id);tx.oncomplete=res;tx.onerror=rej;});if(musicCurrentId==id){let a=musicEl();a.pause();a.src='';musicCurrentId=null;}await musicRender();}
-function musicMiniUpdate(){let t=musicListCache.find(x=>x.id==musicCurrentId);let name=t?t.name:'Nenhuma música';let a=musicEl();let playing=a&&!a.paused&&a.src;['musicMini','musicMiniRec'].forEach(id=>{let el=document.getElementById(id);if(el)el.innerHTML='<b>🎵 '+(playing?'Tocando: ':'⏸ ')+name+'</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-o btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="musicPlayFirst()">▶ DO INÍCIO</button><button class="btn btn-g btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="musicPrev()">⏮</button><button class="btn btn-o btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="musicToggle()">'+(playing?'⏸ Pausar':'▶ Tocar')+'</button><button class="btn btn-g btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="musicNext(1)">⏭</button><button class="btn btn-g btn-sm" style="flex:0 0 auto;white-space:nowrap" onclick="show(\'music\')">📂 Sons</button></div>';});}
+function musicMiniUpdate(){let t2=musicListCache.find(x=>x.id==musicCurrentId);let name=t2?t2.name:'Nenhuma música';let a=musicEl();let playing=a&&!a.paused&&a.src;let html='<div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="openMusicPlayer()"><span style="font-size:22px;flex:0 0 auto">🎵</span><span style="flex:1;min-width:0;overflow:hidden"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>'+(playing?'Tocando: ':'⏸ ')+name+'</b></span><small class="mut">Toque para abrir o player</small></span><button class="btn btn-o" style="flex:0 0 auto;width:48px;height:48px;min-width:48px;padding:0;border-radius:50%;font-size:20px;line-height:1" onclick="event.stopPropagation();musicToggle()">'+(playing?'⏸':'▶')+'</button></div>';['musicMiniHome','musicMini','musicMiniRec'].forEach(id=>{let el=document.getElementById(id);if(el)el.innerHTML=html;});musicPlayerUpdate();}
 let rankSort='dist',rankData=[];
 async function loadRanking(){let by={};function add(u,d,sp,pc,cal,dt,tm){let k=u||'visitante';if(!by[k])by[k]={email:k,name:'',photo:'',role:'',pro:false,dist:0,acts:0,cal:0,maxSpeed:0,bestPace:0,last:'',time:0};let b=by[k];b.dist+=d||0;b.time+=(tm||0);b.acts++;b.cal+=cal||0;if(sp>b.maxSpeed)b.maxSpeed=sp||0;if(pc>0&&(b.bestPace===0||pc<b.bestPace))b.bestPace=pc;if(dt&&(!b.last||dt>b.last))b.last=dt;}(state.acts||[]).forEach(a=>add(a.user||state.me?.email,a.dist,a.avg,a.pace,a.cal,a.date,a.time||0));try{if(sb&&navigator.onLine){let r=await sb.from('activities').select('user_email,distance_km,avg_speed,pace,calories,created_at,duration_sec').limit(500);if(!r.error&&(r.data||[]).forEach(x=>add(x.user_email,x.distance_km,x.avg_speed,x.pace,x.calories,x.created_at,x.duration_sec||0)));}}catch(e){console.log('rank SB',e);}(state.users||[]).forEach(u=>{if(by[u.email]){by[u.email].name=u.name||by[u.email].name;by[u.email].role=u.role;by[u.email].pro=u.pro;by[u.email].photo=u.photo||by[u.email].photo;}});if(state.me&&by[state.me.email]){by[state.me.email].name=state.me.name;by[state.me.email].photo=state.me.photo||by[state.me.email].photo;by[state.me.email].pro=state.me.pro;}rankData=Object.values(by).filter(b=>b.acts>0);if(navigator.onLine&&sb){state.rankLastUpdate=Date.now();saveQuiet();}renderRank();}
 function setRankSort(s){rankSort=s;['Dist','Speed','Pace'].forEach(k=>{let b=document.getElementById('rankBtn'+k);if(b)b.className='btn btn-'+(rankSort.toLowerCase()==k.toLowerCase()?'o':'g')+' btn-sm';});renderRank();}
@@ -1167,32 +1177,31 @@ function openRouteVideo3D(id){
     m.innerHTML='<div style="display:flex;gap:8px;padding:10px;align-items:center;flex-wrap:wrap;background:#111">'
       +'<b style="color:#fff;font-size:16px">🎬 Vídeo da rota — 3D</b>'
       +'<button class="btn btn-o btn-sm" onclick="rv3dPlay()">▶ REPLAY</button>'
-      +'<button class="btn btn-g btn-sm" onclick="rv3dRotate()">⟲ GIRAR</button>'
+      +''
       +'<button class="btn btn-g btn-sm" onclick="rv3dLayer()">🛰️ Satélite / Ruas</button>'
       +'<button class="btn btn-g btn-sm" onclick="makeRouteVideo()">⬇ Baixar .webm</button>'
       +'<button class="btn btn-g btn-sm" style="margin-left:auto" onclick="rv3dClose()">✖ Fechar</button></div>'
-      +'<div id="routeVideoMap" style="flex:1;width:100%"></div>'
-      +'<div style="padding:10px;background:#111;color:#fff;font-size:14px;text-align:center">Arraste para mover • <b>Pinça com 2 dedos</b> para zoom • Botão GIRAR roda o mapa • A câmera voa do Brasil até a sua rota, igual ao Strava.</div>';
-    document.body.appendChild(m);
+      +'<div style="position:relative;flex:1;overflow:hidden;background:#0A0A0A"><div id="routeVideoMap" style="position:absolute;inset:0;background:#0A0A0A"></div><div style="position:absolute;top:10px;left:10px;z-index:20;display:flex;flex-direction:column;gap:6px"><button class="btn btn-g btn-sm" onclick="rv3dZoom(1)">＋</button><button class="btn btn-g btn-sm" onclick="rv3dZoom(-1)">－</button><button class="btn btn-g btn-sm" onclick="rv3dResetNorth()">🧭 Norte</button></div><div style="position:absolute;bottom:6px;right:8px;z-index:20;font-size:10px;color:#999">© OpenStreetMap • © Esri</div></div>'
+      +'<div style="padding:10px;background:#111;color:#fff;font-size:14px;text-align:center">1 dedo: arrasta • Pinça com 2 dedos: zoom • 1 dedo parado + outro arrastando: gira o mapa • Zoom suave até a sua rota.</div>';
+    document.body.appendChild(m); rv3dAttachGestures();
   }
-  m.style.display='flex';
+  m.style.display='flex'; _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); if(_rvel) _rvel.style.transform='';
   setTimeout(function(){
     try{
       if(_rv3d.map){ _rv3d.map.remove(); _rv3d.map=null; }
       var pts=a.path.map(function(p){ return [p.lat,p.lng]; });
-      var map=L.map('routeVideoMap',{zoomControl:true, scrollWheelZoom:true, touchZoom:true, dragging:true, doubleClickZoom:true}).setView([-14.8,-52.9], 4);
+      var bounds=L.latLngBounds(pts);var _bc=bounds.getCenter();var map=L.map('routeVideoMap',{zoomControl:false, attributionControl:false, scrollWheelZoom:true, touchZoom:false, dragging:false, doubleClickZoom:true, minZoom:3, maxZoom:18}).setView([_bc.lat,_bc.lng], 13);
       _rv3d.map=map; _rv3d.layer='sat'; _rv3d.rot=0;
       _rv3d.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
       _rv3d.ruas=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19});
-      var bounds=L.latLngBounds(pts);
-      // Intro estilo Strava: câmera voa do Brasil até a rota
-      setTimeout(function(){ try{ map.flyToBounds(bounds, {padding:[40,40], duration:2.5}); }catch(e){} }, 600);
+      // Intro suave (sem flyToBounds, que afastava até o Brasil inteiro e estourava os blocos): zoom suave na região da rota
+      setTimeout(function(){ try{ map.flyTo([_bc.lat,_bc.lng], 16, {duration:1.8}); }catch(e){} }, 400);
       _rv3d.poly=L.polyline([], {color:'#FF0000', weight:6}).addTo(map);
       _rv3d.shadow=L.polyline([], {color:'#000', weight:10, opacity:0.5}).addTo(map);
       _rv3d.marker=L.circleMarker(pts[0], {radius:9, color:'#fff', weight:3, fillColor:'#FF4D00', fillOpacity:1}).addTo(map);
       L.marker(pts[0]).addTo(map); L.marker(pts[pts.length-1]).addTo(map);
       _rv3d.pts=pts;
-      setTimeout(function(){ rv3dPlay(); }, 3400);
+      setTimeout(function(){ rv3dPlay(); }, 2600);
     }catch(e){ alert('Não consegui abrir o vídeo: '+e.message); }
   }, 80);
 }
@@ -1208,10 +1217,22 @@ function rv3dPlay(){
     _rv3d.marker.setLatLng(_rv3d.pts[idx]);
   }, 60);
 }
-function rv3dRotate(){
-  var el=document.getElementById('routeVideoMap'); if(!el) return;
-  _rv3d.rot=(_rv3d.rot+45)%360;
-  el.style.transition='transform .5s'; el.style.transform='rotate('+_rv3d.rot+'deg)';
+function rv3dZoom(d){ if(!_rv3d.map) return; try{ _rv3d.map.setZoom(_rv3d.map.getZoom()+d); }catch(e){} }
+function rv3dResetNorth(){ _rv3d.rot=0; var el=document.getElementById('routeVideoMap'); if(el) el.style.transform=''; }
+// GESTO DO MAPA 3D: 1 dedo arrasta, 2 dedos = pinça (zoom) + girar (1 dedo parado + outro arrastando). Sem botão.
+function rv3dAttachGestures(){
+  var el=document.getElementById('routeVideoMap'); if(!el||el.dataset.gesto) return; el.dataset.gesto='1'; el.style.touchAction='none';
+  var pts={}, gStart=null;
+  el.addEventListener('pointerdown',function(e){ try{el.setPointerCapture(e.pointerId);}catch(err){} pts[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ks=Object.keys(pts); if(ks.length===2){ var a=pts[ks[0]],b=pts[ks[1]]; gStart={dist:Math.hypot(a.x-b.x,a.y-b.y)||1, ang:Math.atan2(b.y-a.y,b.x-a.x), rot:_rv3d.rot, zoom:_rv3d.map?_rv3d.map.getZoom():16}; } });
+  el.addEventListener('pointermove',function(e){ if(!pts[e.pointerId]||!_rv3d.map) return; var prev=pts[e.pointerId]; pts[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ks=Object.keys(pts);
+    if(ks.length===1){ var dx=e.clientX-prev.x, dy=e.clientY-prev.y; if(dx||dy){ try{ _rv3d.map.panBy([-dx,-dy],{animate:false}); }catch(err){} } }
+    else if(ks.length===2&&gStart){ var a=pts[ks[0]],b=pts[ks[1]]; var d=Math.hypot(a.x-b.x,a.y-b.y)||1; var ang=Math.atan2(b.y-a.y,b.x-a.x);
+      _rv3d.rot=gStart.rot+(ang-gStart.ang)*180/Math.PI; el.style.transform='rotate('+_rv3d.rot+'deg)';
+      var nz=Math.round(gStart.zoom+Math.log2(d/gStart.dist)); if(nz!==_rv3d.map.getZoom()){ try{ _rv3d.map.setZoom(nz); }catch(err){} } } });
+  function up(e){ delete pts[e.pointerId]; if(Object.keys(pts).length<2) gStart=null; }
+  el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
 }
 function rv3dLayer(){
   if(!_rv3d.map) return;
@@ -1224,6 +1245,50 @@ function rv3dClose(){
   if(_rv3d.timer) clearInterval(_rv3d.timer); _rv3d.timer=null;
   var m=document.getElementById('routeVideoModal'); if(m) m.style.display='none';
   if(_rv3d.map){ try{ _rv3d.map.remove(); }catch(e){} _rv3d.map=null; }
+}
+</script>
+
+<!-- PLAYER DE MÚSICA TELA CHEIA -->
+<div id="musicPlayerFull" style="display:none;position:fixed;inset:0;background:#0A0A0A;z-index:10000;flex-direction:column;padding:16px;overflow-y:auto">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🎵 Tocando agora</b><button class="btn btn-g" onclick="closeMusicPlayer()">✖ Fechar</button></div>
+  <div style="text-align:center;margin:28px 0 10px"><div style="font-size:90px">🎵</div><div id="mpfName" style="font-size:20px;font-weight:800;word-break:break-word">Nenhuma música</div><div id="mpfPos" class="mut" style="margin-top:6px">00:00 / 00:00</div></div>
+  <input id="mpfSeek" type="range" min="0" max="100" value="0" style="width:100%" oninput="musicSeek(this.value)">
+  <div style="display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap">
+    <button class="btn btn-g" id="mpfShuffleBtn" onclick="musicSetShuffle()">🔀 OFF</button>
+    <button class="btn btn-g" onclick="musicPrev()">⏮</button>
+    <button class="btn btn-o" id="mpfPlayBtn" style="width:76px;height:76px;min-width:76px;border-radius:50%;font-size:30px;padding:0" onclick="musicToggle()">▶</button>
+    <button class="btn btn-g" onclick="musicNext(1)">⏭</button>
+    <button class="btn btn-g" id="mpfRepeatBtn" onclick="musicSetRepeat()">🔁 Todas</button>
+  </div>
+  <h3 style="margin-top:10px">🎶 Fila / Playlist</h3>
+  <div id="mpfList"></div>
+</div>
+<script>
+var musicShuffle=false, musicRepeat='all';
+function openMusicPlayer(){var b=document.getElementById('musicPlayerFull');if(!b)return;b.style.display='flex';musicPlayerUpdate();}
+function closeMusicPlayer(){var b=document.getElementById('musicPlayerFull');if(b)b.style.display='none';}
+function musicSetShuffle(){musicShuffle=!musicShuffle;musicPlayerUpdate();}
+function musicSetRepeat(){musicRepeat=musicRepeat==='all'?'one':musicRepeat==='one'?'off':'all';musicPlayerUpdate();}
+function musicSeek(v){let a=musicEl();if(a&&a.duration)a.currentTime=a.duration*v/100;}
+function musicOnEnded(){
+  if(musicRepeat==='one'){let a=musicEl();try{a.currentTime=0;}catch(e){}a.play().catch(()=>{});musicMiniUpdate();return;}
+  if(musicShuffle&&musicListCache.length>1){let n;do{n=musicListCache[Math.floor(Math.random()*musicListCache.length)];}while(n.id===musicCurrentId);musicPlay(n.id);return;}
+  let i=musicListCache.findIndex(x=>x.id===musicCurrentId);
+  if(i>=0&&i<musicListCache.length-1){musicPlay(musicListCache[i+1].id);}
+  else if(musicRepeat==='all'&&musicListCache.length){musicPlay(musicListCache[0].id);}
+  else{musicMiniUpdate();}
+}
+function musicPlayerUpdate(){
+  let box=document.getElementById('musicPlayerFull');if(!box||box.style.display==='none')return;
+  let tt=musicListCache.find(x=>x.id===musicCurrentId);
+  let a=musicEl();let playing=a&&!a.paused&&a.src;
+  let nm=document.getElementById('mpfName');if(nm)nm.textContent=tt?tt.name:'Nenhuma música';
+  let pb=document.getElementById('mpfPlayBtn');if(pb)pb.textContent=playing?'⏸':'▶';
+  let sh=document.getElementById('mpfShuffleBtn');if(sh)sh.textContent='🔀 '+(musicShuffle?'ON':'OFF');
+  let rp=document.getElementById('mpfRepeatBtn');if(rp)rp.textContent=musicRepeat==='one'?'🔂 Uma':musicRepeat==='all'?'🔁 Todas':'➡ Sem repetir';
+  let pos=document.getElementById('mpfPos');if(pos&&a&&a.duration)pos.textContent=fmt(Math.floor(a.currentTime))+' / '+fmt(Math.floor(a.duration));
+  let sk=document.getElementById('mpfSeek');if(sk&&a&&a.duration&&document.activeElement!==sk)sk.value=Math.round(a.currentTime/a.duration*100);
+  let lst=document.getElementById('mpfList');if(lst)lst.innerHTML=musicListCache.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #333;cursor:pointer;'+(x.id===musicCurrentId?'color:#FF7A00':'')+'" onclick="musicPlay('+x.id+')"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+x.name+'</span><span>'+(x.id===musicCurrentId?'▶':'')+'</span></div>').join('');
 }
 </script>
 </body></html>
