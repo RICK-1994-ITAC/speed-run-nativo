@@ -205,6 +205,10 @@ public class GpsForegroundService extends Service {
         "Bora, que o sofá e a geladeira fizeram complô contra você!"
     };
     private LocationManager locationManager;
+    private android.hardware.SensorManager sensorManager;
+    private android.hardware.Sensor pressureSensor;
+    private android.hardware.SensorEventListener pressureListener;
+    private Double svcBaroAlt = null; /* altitude barometrica: mais estavel que a do GPS p/ ganho de elevacao */
     private LocationListener listener;
     private boolean running = false;
     private TextToSpeech tts;
@@ -243,7 +247,15 @@ public class GpsForegroundService extends Service {
             if(instance!=null){ instance.applyVoiceSettings(); try{ if(instance.voiceHandler==null) instance.startVoiceLoop(); }catch(Exception ignored){} }
         }catch(Exception ignored){}
     }
-    @Override public void onCreate() { super.onCreate(); locationManager = (LocationManager) getSystemService(LOCATION_SERVICE); initTts(); }
+    @Override public void onCreate() { super.onCreate(); locationManager = (LocationManager) getSystemService(LOCATION_SERVICE); initTts();
+        try{ sensorManager = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+            if(sensorManager!=null){ pressureSensor = sensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_PRESSURE);
+                if(pressureSensor!=null){ pressureListener = new android.hardware.SensorEventListener(){
+                    public void onSensorChanged(android.hardware.SensorEvent e){ try{ if(e.values!=null && e.values.length>0) svcBaroAlt = (double) android.hardware.SensorManager.getAltitude(android.hardware.SensorManager.PRESSURE_STANDARD_ATMOSPHERE, e.values[0]); }catch(Exception ignored){} }
+                    public void onAccuracyChanged(android.hardware.Sensor s, int acc){}
+                }; sensorManager.registerListener(pressureListener, pressureSensor, android.hardware.SensorManager.SENSOR_DELAY_NORMAL); }
+            }
+        }catch(Exception ignored){} }
     private void initTts(){
         try{ tts = new TextToSpeech(this, s -> { if(s==TextToSpeech.SUCCESS) applyVoiceSettings(); }); }catch(Exception ignored){}
     }
@@ -325,6 +337,7 @@ boolean byTime = false;
                         if(svcLastAnnouncedMin<0) svcLastAnnouncedMin = curMin;
                     }
                 }catch(Exception ignored){}
+                try{ if(running && !notifHidden) updateNotification("Speed Run", buildLiveText()); }catch(Exception ignored){} /* notificacao ticka a cada 1s pelo proprio servico: nao depende do JS (que congela) nem de fix de GPS (parado/sem sinal) */
                 if(voiceHandler!=null) voiceHandler.postDelayed(this, 1000);
             }
         };
@@ -365,7 +378,7 @@ boolean byTime = false;
         } catch (SecurityException e) {}
     }
     private void deliver(Location loc) {
-        try {
+        try { try{ if(svcBaroAlt!=null) loc.setAltitude(svcBaroAlt); }catch(Exception ignored){} /* barometro > GPS p/ altitude */
             // Distância própria do serviço (não depende do JS)
             if(svcLastLoc!=null && !svcPaused){
                 float[] res = new float[1];
@@ -394,7 +407,7 @@ boolean byTime = false;
         try { stopForeground(true); } catch (Exception ignored) {}
         try { if (tts!=null) { tts.stop(); } } catch (Exception ignored) {}
     }
-    @Override public void onDestroy() { stopGps(); super.onDestroy(); }
+    @Override public void onDestroy() { try{ if(sensorManager!=null && pressureListener!=null) sensorManager.unregisterListener(pressureListener); }catch(Exception ignored){} stopGps(); super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return null; }
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
