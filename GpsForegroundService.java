@@ -38,6 +38,7 @@ public class GpsForegroundService extends Service {
     private static double voiceDist = 0;
     private static int voiceElapsed = 0;
     private static String voiceMode = "motivacional";
+    private static String svcSport = "Corrida";
     private static String voicePhrase = "";
     private static int voicePhraseSeq = -1;
     private static boolean voicePhraseUsed = true;
@@ -228,6 +229,7 @@ public class GpsForegroundService extends Service {
             if(json==null) return;
             JSONObject o = new JSONObject(json);
             if(o.has("gender")) voiceGender = o.getString("gender");
+            if(o.has("sport")) svcSport = o.optString("sport", svcSport);
             if(o.has("everySec")) voiceEverySec = o.optInt("everySec", 60);
             if(o.has("everyKm")) voiceEveryKm = o.optInt("everyKm", 0);
             if(o.has("every")){ String ev=o.optString("every",""); if(ev.startsWith("min")){ try{ voiceEverySec=Integer.parseInt(ev.substring(3))*60; voiceEveryKm=0; }catch(Exception ignored){} } else if(ev.startsWith("km")){ try{ voiceEveryKm=Integer.parseInt(ev.substring(2)); voiceEverySec=0; }catch(Exception ignored){} } }
@@ -337,6 +339,7 @@ boolean byTime = false;
             if(ACTION_FINISH.equals(a)){ callJs("__onNotifAction('finish')"); return START_STICKY; }
             if(ACTION_OPEN.equals(a)){ try{ Intent open=new Intent(this, MainActivity.class); open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP); startActivity(open); }catch(Exception ignored){} return START_STICKY; }
         }
+        if(running) stopGps();
         startGps();
         return START_STICKY;
     }
@@ -348,7 +351,7 @@ boolean byTime = false;
         running = true; instance = this; notifHidden=false; lastAnnouncedElapsed=0; nextVoiceAtMs=0; lastSyncedElapsed=-1; svcStartMs = System.currentTimeMillis(); svcPaused=false; svcPausedMs=0; svcDistKm=0; svcLastLoc=null; svcLastAnnouncedKm=-1; svcLastAnnouncedMin=-1;
         lastAnnouncedElapsed = 0; lastAnnouncedKm = -1;
         createChannel();
-        startForeground(NOTIF_ID, buildNotification("Speed Run", lastNotif));
+        startForeground(NOTIF_ID, buildNotification("Speed Run", buildLiveText()));
         startVoiceLoop();
         listener = new LocationListener() {
             @Override public void onLocationChanged(Location loc) { deliver(loc); }
@@ -382,7 +385,7 @@ boolean byTime = false;
             p.put("t", System.currentTimeMillis());
             String js = "window.__nativeGps && window.__nativeGps(" + p.toString() + ")";
             callJs(js);
-            if(!notifHidden) updateNotification("Speed Run", lastNotif);
+            if(!notifHidden) updateNotification("Speed Run", buildLiveText());
         } catch (Exception ignored) {}
     }
     private void stopGps() {
@@ -418,6 +421,21 @@ boolean byTime = false;
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Fechar", svcIntent(ACTION_CLOSE))
             .addAction(android.R.drawable.ic_menu_view, "Abrir", openPi)
             .build();
+    }
+    private String buildLiveText(){
+        try{
+            String icon = "\uD83C\uDFC3";
+            if("Pedalada".equals(svcSport)||"Ciclismo".equals(svcSport)) icon = "\uD83D\uDEB4";
+            else if("Caminhada".equals(svcSport)) icon = "\uD83D\uDEB6";
+            long elMs = 0;
+            if(svcStartMs>0){
+                elMs = System.currentTimeMillis()-svcStartMs;
+                if(svcPaused && svcPausedMs>0) elMs -= (System.currentTimeMillis()-svcPausedMs);
+            }
+            long s = Math.max(0, elMs/1000);
+            String mm = String.format(Locale.ROOT, "%02d:%02d", s/60, s%60);
+            return icon+" "+svcSport+" \u2022 "+mm+" \u2022 "+String.format(Locale.ROOT, "%.2f", svcDistKm)+" km";
+        }catch(Exception e){ return lastNotif; }
     }
     private void updateNotification(String title, String text) {
         try {
