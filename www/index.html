@@ -257,7 +257,31 @@ function srUpdateLiveMarkers(){try{if(!map||!path.length)return;var s=path[0];if
 function changeMap(){if(!map)return;let v=document.getElementById('mapType').value;map.eachLayer(l=>{if(l instanceof L.TileLayer)map.removeLayer(l)});if(v=='google'){loadGoogleMaps();return;}if(v=='hybrid'){map.eachLayer(l=>{if(l instanceof L.TileLayer)map.removeLayer(l)});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);if(poly)poly.addTo(map);return;}let u=v=='sat'?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':v=='dark'?'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png':v=='terrain'?'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png':'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';L.tileLayer(u,{maxZoom:19}).addTo(map);if(poly)poly.addTo(map);}
 function fmt(s){let h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');}
 function hav(a,b){let R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
-function recalcDist(pth,sport){try{if(!pth||pth.length<2)return 0;let total=0,maxSpd=sport==='Pedalada'?90:45;for(let i=1;i<pth.length;i++){let d=hav(pth[i-1],pth[i]);let dt=Math.max(1,((pth[i].t||0)-(pth[i-1].t||0))/1000);let spd=d/(dt/3600);if(d>0.00001&&spd<=maxSpd)total+=d;}return total;}catch(e){return 0;}}
+function recalcDist(pth,sport){try{if(!pth||pth.length<2)return 0;let total=0,maxSpd=sport==='Pedalada'?90:45;
+  // Limpeza estilo Strava: pico isolado (sobe e volta) é descartado; salto real (túnel) é confirmado e contado.
+  // Usa a hora do FIX do satélite (p.t), não a hora em que o app recebeu o ponto.
+  let clean=[pth[0]];
+  let pend=null;
+  let spdOk=function(a,b){let d=hav(a,b);let dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000);return{d:d,ok:(d>0.00001&&(d/(dt/3600))<=maxSpd)};};
+  for(let i=1;i<pth.length;i++){
+    let cur=pth[i], anchor=clean[clean.length-1];
+    let A=spdOk(anchor,cur);
+    if(pend){
+      let P=spdOk(pend,cur);
+      if(A.ok){ pend=null; clean.push(cur); }
+      else if(P.ok){
+        if(clean.length===1&&anchor.acc!=null&&anchor.acc>100){ clean[0]=pend; }
+        else{ clean.push(pend); }
+        pend=null; clean.push(cur);
+      }
+      else{ pend=cur; }
+    }else{
+      if(A.ok){ clean.push(cur); }
+      else{ pend=cur; }
+    }
+  }
+  for(let i=1;i<clean.length;i++){ total+=hav(clean[i-1],clean[i]); }
+  return total;}catch(e){return 0;}}
 function calcElevGain(pth){try{let g=0;for(let i=1;i<pth.length;i++){let a=pth[i-1].alt,b=pth[i].alt;if(a!=null&&b!=null){let dd=b-a;if(dd>0.5&&dd<30)g+=dd;}}return Math.round(g);}catch(e){return 0;}}
 let _speakTimer=null;
 function initVoices(){try{if('speechSynthesis' in window)speechSynthesis.getVoices();}catch(e){}}
@@ -282,7 +306,7 @@ function deletePhrase(idx,btn){if(!state.me||state.me.role!=='chave'){alert('Só
 setTimeout(loadPhrases,1500);
 window.addEventListener('focus',()=>{if(Date.now()-(window._lastProSync||0)>30000){window._lastProSync=Date.now();syncMeFromSB();}if(running){updateLiveNotify();try{if('speechSynthesis' in window)speechSynthesis.resume();}catch(e){}catchUpVoice();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});if(!watchId)startWatch();syncRecScreen();}});
 window.addEventListener('pageshow',()=>{if(Date.now()-(window._lastProSync||0)>30000){window._lastProSync=Date.now();syncMeFromSB();}if(running){updateLiveNotify();try{if('speechSynthesis' in window)speechSynthesis.resume();}catch(e){}catchUpVoice();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});}});
-function announceVoice(kmMark){ if(window.SpeedRunNative && window.SpeedRunNative.speak) return; /* voz única: só o serviço fala, senão sai 2 frases (zoação+motivação) */ let ev=state.voiceEvery||'km1';if(ev==='off')return;if(ev[0]==='k'){if(!kmMark)return;let n=+ev.replace('km','');if(kmMark%n!==0)return;}let pace=dist?elapsed/dist:0;speak('Distância '+dist.toFixed(1).replace('.',',')+' quilômetros. Ritmo '+fmtPaceSpeak(pace)+'. Tempo '+fmtSpeak(elapsed)+'. '+pickPhrase());}
+function announceVoice(kmMark){ let ev=state.voiceEvery||'km1';if(ev==='off')return;if(ev[0]==='k'){if(!kmMark)return;let n=+ev.replace('km','');if(kmMark%n!==0)return;}let pace=dist?elapsed/dist:0;speak('Distância '+dist.toFixed(1).replace('.',',')+' quilômetros. Ritmo '+fmtPaceSpeak(pace)+'. Tempo '+fmtSpeak(elapsed)+'. '+pickPhrase());}
 function catchUpVoice(){if(!running||paused)return;let ev=state.voiceEvery||'km1';if(ev==='off')return;if(ev[0]==='k'){let n=+ev.replace('km','')||1;let mark=Math.floor(dist/n)*n;if(mark>0&&mark>(window._lastAnnouncedKm||0)){window._lastAnnouncedKm=mark;announceVoice(mark);}}else if(ev.startsWith('min')){let n=parseInt(ev.slice(3))||5;let m=Math.floor(elapsed/60);let lastM=window._lastVoiceMin||0;if(m>lastM&&Math.floor(m/n)>Math.floor(lastM/n)){window._lastVoiceMin=m;announceVoice(0);}}}
 function voiceTimeCheck(){let ev=state.voiceEvery||'km1';if(!ev.startsWith('min'))return;let n=parseInt(ev.slice(3))||5;let m=Math.floor(elapsed/60);if(m>0&&m%n===0&&window._lastVoiceMin!==m){window._lastVoiceMin=m;announceVoice(0);}}
 function syncVoiceUI(){try{let on=state.voice=='zoacao';let m=document.getElementById('btnVoiceMot'),z=document.getElementById('btnVoiceZoacao');if(m){m.style.background=on?'':'#FF4D00';m.style.color=on?'':'#fff';}if(z){z.style.background=on?'#FF4D00':'';z.style.color=on?'#fff':'';}let b=document.getElementById('zoacaoBanner');if(b)b.style.display=on?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';let ev=state.voiceEvery||'km1';let evTxt=ev==='off'?'desligado':('a cada '+ev.replace('km','').replace('min','')+' '+(ev.startsWith('min')?'min':'km'));let st=document.getElementById('voiceStatus');if(st)st.textContent='Modo atual: '+(on?'😂 Zoação':'🔊 Motivacional')+' • Aviso '+evTxt;}catch(e){}}
@@ -378,26 +402,45 @@ watchId=navigator.geolocation.watchPosition(p=>{
   if(acc>100){document.getElementById('gpsStatus').textContent='🛰️ GPS fraco (precisão '+Math.round(acc)+'m) — gravando mesmo assim.';}
   else{document.getElementById('gpsStatus').textContent='🛰️ GPS adquirido • Precisão '+Math.round(acc)+'m • '+path.length+' pontos';}
   window._lastGpsOk=nowG;
-  let pos={lat:p.coords.latitude,lng:p.coords.longitude,alt:(p.coords.altitude!=null?Math.round(p.coords.altitude):null),t:Date.now(),acc:Math.round(acc)};
+  let pos={lat:p.coords.latitude,lng:p.coords.longitude,alt:(p.coords.altitude!=null?Math.round(p.coords.altitude):null),t:(p.timestamp||Date.now()),acc:Math.round(acc)};
   document.getElementById('gpsStatus2').textContent='GPS ON';
   if(!map)initMap();
   if(!window._lastMapInteract||Date.now()-window._lastMapInteract>15000)map.setView([pos.lat,pos.lng],16);
-  if(lastPos){
-    let d=hav(lastPos,pos);
-    let dt=Math.max(1,(pos.t-lastPos.t)/1000);
-    let spd=d/(dt/3600);
-    let maxSpd=currentSport==='Pedalada'?90:45;
-    if(d>0.00001&&spd<=maxSpd){
-      dist+=d;
-      if(Date.now()-(window._lastSwPost||0)>3000){window._lastSwPost=Date.now();swPost({type:'update-live',dist:dist});}
-      if(Date.now()-(window._lastPrefetch||0)>15000){window._lastPrefetch=Date.now();prefetchRouteTiles(path);}
-      let kmMark=Math.floor(dist);
-      if(kmMark>(window._lastKm||0)){window._lastKm=kmMark;window._lastAnnouncedKm=kmMark;splits.push({km:kmMark,pace:elapsed>0?(elapsed-lastSplitTime):0,time:elapsed});lastSplitTime=elapsed;let pace2=dist?elapsed/dist:0;let pm=Math.floor(pace2/60),ps=Math.round(pace2%60);announceVoice(kmMark);}
-    }else if(spd>maxSpd){
-      window._gpsJumps=(window._gpsJumps||0)+1;
+  if(!lastPos){ lastPos=pos; path.push(pos); }
+else{
+  // FILTRO GPS estilo Strava: usa a hora do FIX do satélite (p.timestamp), não a hora em que o app recebeu o ponto.
+  // Pico isolado (sobe e volta) é descartado; salto real (túnel) é confirmado pelo próximo ponto e contado.
+  var _maxSpd=currentSport==='Pedalada'?90:45;
+  var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); return {d:_d,ok:(_d>0.00001&&(_d/(_dt/3600))<=_maxSpd)}; };
+  var _added=0;
+  var _A=_spdOk(lastPos,pos);
+  var _pend=window._gpsPending||null;
+  if(_pend){
+    var _P=_spdOk(_pend,pos);
+    if(_A.ok){
+      window._gpsPending=null; _added=_A.d; lastPos=pos; path.push(pos);
+    }else if(_P.ok){
+      if(path.length===1&&lastPos.acc!=null&&lastPos.acc>100){
+        path[0]=_pend; _added=_P.d; lastPos=pos; path.push(pos);
+      }else{
+        var _d1=hav(lastPos,_pend); _added=_d1+_P.d; path.push(_pend); lastPos=pos; path.push(pos);
+      }
+    }else{
+      window._gpsJumps=(window._gpsJumps||0)+1; window._gpsPending=pos;
     }
+  }else{
+    if(_A.ok){ _added=_A.d; lastPos=pos; path.push(pos); }
+    else{ window._gpsJumps=(window._gpsJumps||0)+1; window._gpsPending=pos; }
   }
-  lastPos=pos;path.push(pos);poly.setLatLngs(path.map(pp=>[pp.lat,pp.lng]));
+  if(_added>0){
+    dist+=_added;
+    if(Date.now()-(window._lastSwPost||0)>3000){window._lastSwPost=Date.now();swPost({type:'update-live',dist:dist});}
+    if(Date.now()-(window._lastPrefetch||0)>15000){window._lastPrefetch=Date.now();prefetchRouteTiles(path);}
+    let kmMark=Math.floor(dist);
+    if(kmMark>(window._lastKm||0)){window._lastKm=kmMark;window._lastAnnouncedKm=kmMark;splits.push({km:kmMark,pace:elapsed>0?(elapsed-lastSplitTime):0,time:elapsed});lastSplitTime=elapsed;let pace2=dist?elapsed/dist:0;let pm=Math.floor(pace2/60),ps=Math.round(pace2%60);announceVoice(kmMark);}
+  }
+}
+poly.setLatLngs(path.map(pp=>[pp.lat,pp.lng]));
   document.getElementById('lDist').textContent=dist.toFixed(2);
   let pace=dist?elapsed/dist:0;document.getElementById('lPace').textContent=pace?Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0'):'--:--';
   let sp=p.coords.speed?p.coords.speed*3.6:0;document.getElementById('lSpeed').textContent=sp.toFixed(1);
@@ -460,7 +503,7 @@ function srFmtTime(sec){ try{ sec=Math.floor(sec||0); var h=Math.floor(sec/3600)
 function renderRank(){let info=document.getElementById('rankSyncInfo');if(info){let pend=(state.acts||[]).filter(a=>!a.synced).length;let lu=state.rankLastUpdate?new Date(state.rankLastUpdate).toLocaleString('pt-BR'):'ainda não sincronizado';if(!navigator.onLine){info.innerHTML='📴 <b>Offline</b> — mostrando o ranking salvo no celular.<br>🕒 <b>Última atualização:</b> '+lu+(pend?'<br>⏳ Você tem '+pend+' atividade(s) offline. Se subir de posição, o ranking atualiza sozinho ao sincronizar.':'');}else{info.innerHTML='✅ <b>Online</b> — ranking atualizado.<br>🕒 <b>Última atualização:</b> '+lu+(pend?'<br>⏳ Sincronizando '+pend+' atividade(s) offline...':'');}}
 let el=document.getElementById('rankList');if(!el)return;let list=[...rankData];list.sort((a,b)=>b.dist-a.dist);if(!list.length){el.innerHTML='<p class="mut">Nenhuma atividade ainda. Seja o primeiro do ranking!</p>';return;}let medals=['🥇','🥈','🥉'];el.innerHTML=list.map((u,i)=>'<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="showRankUser(\''+u.email.replace(/'/g,'')+'\')">'+rankAvatar(u)+'<div style="flex:1;min-width:0"><b style="display:block;white-space:normal;overflow:visible">'+medals[i]+' '+srFirstName(u)+'</b><br><span class="mut">⏱ '+srFmtTime(u.time||0)+'</span></div><div style="text-align:right;flex-shrink:0"><b style="font-size:18px">'+u.dist.toFixed(1)+' km</b><br><span class="mut">distância total</span></div></div>').join('');}
 function showRankUser(email){let u=rankData.find(x=>x.email==email);let d=document.getElementById('rankDetail');if(!u||!d)return;let acts=(state.acts||[]).filter(a=>(a.user||'')==email).slice(0,3);d.innerHTML='<div class="card" style="border-color:#FFC400"><div style="display:flex;gap:12px;align-items:center">'+rankAvatar(u)+'<div><b style="font-size:20px">'+srFirstName(u)+'</b></div></div><div class="grid3" style="margin-top:12px"><div class="kpi"><b>'+srFmtTime(u.time||0)+'</b><span>TEMPO TOTAL</span></div><div class="kpi"><b>'+u.dist.toFixed(1)+' km</b><span>DISTÂNCIA</span></div></div><p class="mut" style="margin-top:10px">'+u.acts+' atividades</p>'+'<button class="btn btn-g btn-sm" onclick="document.getElementById(\'rankDetail\').innerHTML=\'\'">Fechar</button></div>';d.scrollIntoView({behavior:'smooth'});}
-function toggleRun(){if(running){finishRun();return;}window.srNotifClosed=false;running=true;paused=false;elapsed=0;startTs=Date.now();window._lastVoiceMin=0;window._lastAnnouncedKm=0;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';startTimerLoop();document.getElementById('liveNotify').style.display='block';autoLiveNotify();showLiveNotif(currentSport,'00:00 • 0.00 km');swPost({type:'start-live',startTs:startTs,name:currentSport,dist:0,voiceEvery:state.voiceEvery});openRecScreen();try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}startKeepAlive();startWatch();saveLive(true);}
+function toggleRun(){if(running){finishRun();return;}window.srNotifClosed=false;running=true;paused=false;elapsed=0;startTs=Date.now();window._lastVoiceMin=0;window._lastAnnouncedKm=0;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';startTimerLoop();document.getElementById('liveNotify').style.display='block';autoLiveNotify();showLiveNotif(currentSport,'00:00 • 0.00 km');swPost({type:'start-live',startTs:startTs,name:currentSport,dist:0,voiceEvery:state.voiceEvery});try{if(state.voiceEvery!=='off')speak('Corrida iniciada! Boa sorte, você consegue!');}catch(e){}openRecScreen();try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}startKeepAlive();startWatch();saveLive(true);}
 function restoreLive(){if(window._liveRestored)return;window._liveRestored=true;let raw=null;try{raw=localStorage.getItem('speedrun_live');}catch(e){}if(!raw)return;let L=null;try{L=JSON.parse(raw);}catch(e){return;}if(!L||!L.running)return;running=true;paused=!!L.paused;startTs=L.startTs||Date.now();elapsed=L.elapsed||0;dist=L.dist||0;path=L.path||[];splits=L.splits||[];currentSport=L.sport||'Corrida';cal=L.cal||0;document.getElementById('recordTitle').textContent=currentSport;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';document.getElementById('liveNotify').style.display='block';document.getElementById('lTime').textContent=fmt(elapsed);startTimerLoop();startWatch();autoLiveNotify();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});showLiveNotif(currentSport,fmt(elapsed)+' • '+dist.toFixed(2)+' km');if(poly)poly.setLatLngs(path.map(pp=>[pp.lat,pp.lng]));if(state.me)show('record');}
 window.addEventListener('pagehide',()=>saveLive(true));window.addEventListener('beforeunload',()=>saveLive(true));
 document.addEventListener('DOMContentLoaded',()=>setTimeout(restoreLive,400));setTimeout(restoreLive,1500);
@@ -698,20 +741,33 @@ applyLock();registerSW();initSB();render();
       if(!running){ try{ if(typeof map!=='undefined' && map){ if(!window._previewMarker){ window._previewMarker=L.circleMarker([np.lat,np.lng],{radius:10,color:'#fff',weight:3,fillColor:'#2563EB',fillOpacity:1}).addTo(map); } else window._previewMarker.setLatLng([np.lat,np.lng]); if(window._follow) map.setView([np.lat,np.lng], Math.max(map.getZoom(),16)); } var _gs=document.getElementById('gpsStatus'); if(_gs) _gs.textContent='🛰️ GPS ativo • Precisão '+Math.round(np.acc||0)+'m — aperte INICIAR para gravar'; }catch(e){} return; }
       var acc = np.acc!=null?np.acc:999;
       if(acc>500) return;
-      var pos={lat:np.lat,lng:np.lng,alt:np.alt!=null?np.alt:null,t:Date.now(),acc:Math.round(acc)};
+      var pos={lat:np.lat,lng:np.lng,alt:np.alt!=null?np.alt:null,t:(np.t||np.timestamp||np.time||Date.now()),acc:Math.round(acc)};
       var el=document.getElementById('gpsStatus'); if(el) el.textContent='🛰️ GPS nativo • Precisão '+Math.round(acc)+'m • '+path.length+' pontos';
-      if(typeof lastPos!=='undefined' && lastPos){
-        var d=hav(lastPos,pos);
-        var dt=Math.max(1,(pos.t-lastPos.t)/1000);
-        var spd=d/(dt/3600);
-        var maxSpd=(typeof currentSport!=='undefined'&&currentSport==='Pedalada')?90:45;
-        if(d>0.00001 && spd<=maxSpd){
-          dist+=d;
+      if(typeof lastPos==='undefined'||!lastPos){ lastPos=pos; if(typeof path!=='undefined') path.push(pos); }
+      else{
+        // Mesmo filtro do GPS web: pico isolado descartado, salto real confirmado e contado.
+        var _maxSpd=(typeof currentSport!=='undefined'&&currentSport==='Pedalada')?90:45;
+        var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); return {d:_d,ok:(_d>0.00001&&(_d/(_dt/3600))<=_maxSpd)}; };
+        var _added=0;
+        var _A=_spdOk(lastPos,pos);
+        var _pend=window._gpsPending||null;
+        if(_pend){
+          var _P=_spdOk(_pend,pos);
+          if(_A.ok){ window._gpsPending=null; _added=_A.d; lastPos=pos; if(typeof path!=='undefined') path.push(pos); }
+          else if(_P.ok){
+            if(typeof path!=='undefined'&&path.length===1&&lastPos.acc!=null&&lastPos.acc>100){ path[0]=_pend; _added=_P.d; lastPos=pos; path.push(pos); }
+            else{ var _d1=hav(lastPos,_pend); _added=_d1+_P.d; if(typeof path!=='undefined'){ path.push(_pend); path.push(pos); } lastPos=pos; }
+          }else{ window._gpsJumps=(window._gpsJumps||0)+1; window._gpsPending=pos; }
+        }else{
+          if(_A.ok){ _added=_A.d; lastPos=pos; if(typeof path!=='undefined') path.push(pos); }
+          else{ window._gpsJumps=(window._gpsJumps||0)+1; window._gpsPending=pos; }
+        }
+        if(_added>0){
+          dist+=_added;
           var kmMark=Math.floor(dist);
           if(kmMark>(window._lastKm||0)){ window._lastKm=kmMark; window._lastAnnouncedKm=kmMark; if(typeof announceVoice==='function') announceVoice(kmMark); }
         }
       }
-      lastPos=pos; if(typeof path!=='undefined') path.push(pos);
       try{ if(typeof poly!=='undefined'&&poly) poly.setLatLngs(path.map(function(pp){return [pp.lat,pp.lng];})); }catch(e){}
       var ld=document.getElementById('lDist'); if(ld) ld.textContent=dist.toFixed(2);
       if(typeof updateLiveNotify==='function') updateLiveNotify();
@@ -957,7 +1013,7 @@ applyLock();registerSW();initSB();render();
     try{
       if(typeof running!=='undefined' && running && window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig){
         var g='feminina'; try{ g=localStorage.getItem('sr_voice_gender')||'feminina'; }catch(e){}
-        var _ev=(typeof state!=='undefined' && state.voiceEvery)?state.voiceEvery:'km1'; var _everySec=-1, _everyKm=0; if(typeof _ev==='string' && _ev.indexOf('min')===0){ _everySec=(parseInt(_ev.slice(3))||1)*60; } else if(typeof _ev==='string' && _ev.indexOf('km')===0){ _everyKm=parseInt(_ev.slice(2))||1; _everySec=-1; } else if(typeof _ev==='string' && _ev.indexOf('off')===0){ _everySec=-1; _everyKm=0; } window._voicePhraseSeq=(window._voicePhraseSeq||0)+1;var _ph='';try{_ph=(typeof pickPhrase==='function')?pickPhrase():'';}catch(e){}window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, voiceEvery:_ev, everySec:_everySec, everyKm:_everyKm, mode: (typeof state!=='undefined' && state.voice)?state.voice:'motivacional', phrase:_ph, phraseSeq:window._voicePhraseSeq, running:true, paused: (typeof paused!=='undefined')?paused:false, elapsed: (typeof elapsed!=='undefined'?elapsed:0)}));
+        var _ev=(typeof state!=='undefined' && state.voiceEvery)?state.voiceEvery:'km1'; var _everySec=-1, _everyKm=0; if(typeof _ev==='string' && _ev.indexOf('min')===0){ _everySec=(parseInt(_ev.slice(3))||1)*60; } else if(typeof _ev==='string' && _ev.indexOf('km')===0){ _everyKm=parseInt(_ev.slice(2))||1; _everySec=-1; } else if(typeof _ev==='string' && _ev.indexOf('off')===0){ _everySec=-1; _everyKm=0; } window.SpeedRunNative.setVoiceConfig(JSON.stringify({gender:g, voiceEvery:_ev, everySec:_everySec, everyKm:_everyKm, mode: (typeof state!=='undefined' && state.voice)?state.voice:'motivacional', running:true, paused: (typeof paused!=='undefined')?paused:false, elapsed: (typeof elapsed!=='undefined'?elapsed:0)}));
       } else if(window.SpeedRunNative && window.SpeedRunNative.setVoiceConfig){
         window.SpeedRunNative.setVoiceConfig(JSON.stringify({running:false}));
       }
@@ -1202,13 +1258,18 @@ function openRouteVideo3D(id){
     m.style.cssText='position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column';
     m.innerHTML='<div style="display:flex;gap:8px;padding:10px;align-items:center;flex-wrap:wrap;background:#111">'
       +'<b style="color:#fff;font-size:16px">🎬 Vídeo da rota — 3D</b>'
-      +'<button class="btn btn-o btn-sm" onclick="rv3dPlay()">▶ REPLAY</button>'
-      +''
       +'<button class="btn btn-g btn-sm" onclick="rv3dLayer()">🛰️ Satélite / Ruas</button>'
       +'<button class="btn btn-g btn-sm" onclick="makeRouteVideo()">⬇ Baixar .webm</button>'
       +'<button class="btn btn-g btn-sm" style="margin-left:auto" onclick="rv3dClose()">✖ Fechar</button></div>'
-      +'<div style="position:relative;flex:1;overflow:hidden;background:#0A0A0A"><div id="routeVideoMap" style="position:absolute;left:50%;top:50%;width:170%;height:170%;transform:translate(-50%,-50%) rotate(0deg);background:#0A0A0A"></div><div style="position:absolute;top:10px;left:10px;z-index:20;display:flex;flex-direction:column;gap:6px"><button class="btn btn-g btn-sm" onclick="rv3dZoom(1)">＋</button><button class="btn btn-g btn-sm" onclick="rv3dZoom(-1)">－</button><button class="btn btn-g btn-sm" onclick="rv3dResetNorth()">🧭 Norte</button></div><div style="position:absolute;bottom:6px;right:8px;z-index:20;font-size:10px;color:#999">© OpenStreetMap • © Esri</div></div>'
-      +'<div style="padding:10px;background:#111;color:#fff;font-size:14px;text-align:center">1 dedo: arrasta • Pinça com 2 dedos: zoom • 1 dedo parado + outro arrastando: gira SÓ o mapa, a tela fica parada • Zoom suave até a sua rota.</div>';
+      +'<div style="position:relative;flex:1;overflow:hidden;background:#0A0A0A"><div id="routeVideoMap" style="position:absolute;left:50%;top:50%;width:170%;height:170%;transform:translate(-50%,-50%) rotate(0deg);background:#0A0A0A"></div>'
+      +'<div style="position:absolute;top:10px;left:0;right:0;z-index:30;display:flex;justify-content:center;gap:10px;pointer-events:none">'
+      +'<div style="background:rgba(0,0,0,.65);border-radius:12px;padding:6px 12px;text-align:center"><div id="rv3dPace" style="font-size:18px;font-weight:800;color:#fff">--:--</div><div style="font-size:10px;color:#aaa">RITMO /KM</div></div>'
+      +'<div style="background:rgba(0,0,0,.65);border-radius:12px;padding:6px 12px;text-align:center"><div id="rv3dDist" style="font-size:18px;font-weight:800;color:#fff">0,00 km</div><div style="font-size:10px;color:#aaa">DISTÂNCIA</div></div>'
+      +'<div style="background:rgba(0,0,0,.65);border-radius:12px;padding:6px 12px;text-align:center"><div id="rv3dElev" style="font-size:18px;font-weight:800;color:#fff">0 m</div><div style="font-size:10px;color:#aaa">ELEVAÇÃO</div></div></div>'
+      +'<div style="position:absolute;top:66px;left:10px;z-index:20;display:flex;flex-direction:column;gap:6px"><button class="btn btn-g btn-sm" onclick="rv3dZoom(1)">＋</button><button class="btn btn-g btn-sm" onclick="rv3dZoom(-1)">－</button><button class="btn btn-g btn-sm" onclick="rv3dResetNorth()">🧭 Norte</button></div>'
+      +'<div style="position:absolute;bottom:6px;right:8px;z-index:20;font-size:10px;color:#999">© OpenStreetMap • © Esri</div></div>'
+      +'<div style="padding:10px;background:#111;color:#fff"><div style="display:flex;gap:8px;align-items:center"><button id="rv3dPlayBtn" class="btn btn-o btn-sm" onclick="rv3dPlay()">▶ Continuar</button><input id="rv3dSeek" type="range" min="0" max="1000" value="0" style="flex:1" oninput="rv3dSeek(this.value)"><button id="rv3dSpeedBtn" class="btn btn-g btn-sm" onclick="rv3dSpeed()">1x</button><button class="btn btn-g btn-sm" onclick="rv3dRecenter()">🎯 Recentralizar</button></div>'
+      +'<div style="margin-top:8px;font-size:13px;text-align:center">1 dedo: arrasta • Pinça com 2 dedos: zoom • 1 dedo parado + outro arrastando: gira SÓ o mapa • A câmera segue sua rota.</div></div>';
     document.body.appendChild(m); rv3dAttachGestures();
   }
   m.style.display='flex'; _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); if(_rvel) _rvel.style.transform='translate(-50%,-50%) rotate(0deg)';
@@ -1227,30 +1288,78 @@ function openRouteVideo3D(id){
       _rv3d.marker=L.circleMarker(pts[0], {radius:9, color:'#fff', weight:3, fillColor:'#FF4D00', fillOpacity:1}).addTo(map);
       L.marker(pts[0]).addTo(map); L.marker(pts[pts.length-1]).addTo(map);
       _rv3d.pts=pts;
+      _rv3d.cumDist=[0]; _rv3d.cumElev=[0]; _rv3d.times=a.path.map(function(p){return p.t||0;});
+      for(var _i=1;_i<a.path.length;_i++){ _rv3d.cumDist.push(_rv3d.cumDist[_i-1]+hav(a.path[_i-1],a.path[_i])); var _a1=a.path[_i-1].alt,_a2=a.path[_i].alt,_dd=(_a1!=null&&_a2!=null)?(_a2-_a1):0; _rv3d.cumElev.push(_rv3d.cumElev[_i-1]+((_dd>0.5&&_dd<30)?_dd:0)); }
+      _rv3d.frac=0; _rv3d.speed=1; _rv3d.follow=true; _rv3d.tilt=true; rv3dSetRot(0);
       setTimeout(function(){ rv3dPlay(); }, 2600);
     }catch(e){ alert('Não consegui abrir o vídeo: '+e.message); }
   }, 80);
 }
 function rv3dPlay(){
-  var a=window._current; if(!a || !_rv3d.map) return;
-  if(_rv3d.timer){ clearInterval(_rv3d.timer); _rv3d.timer=null; return; }
-  if(_rv3d.frac>=1) _rv3d.frac=0;
+  var a=window._current; if(!a||!_rv3d.map) return;
+  if(_rv3d.timer){ clearInterval(_rv3d.timer); _rv3d.timer=null; rv3dSyncPlayBtn(); return; }
+  if((_rv3d.frac||0)>=1) _rv3d.frac=0;
+  _rv3d.follow=true; _rv3d.tilt=true; rv3dSetRot(_rv3d.rot||0);
   _rv3d.timer=setInterval(function(){
-    _rv3d.frac+=0.004; if(_rv3d.frac>=1){ _rv3d.frac=1; clearInterval(_rv3d.timer); _rv3d.timer=null; }
-    var idx=Math.min(_rv3d.pts.length-1, Math.floor(_rv3d.frac*_rv3d.pts.length));
-    var shown=_rv3d.pts.slice(0, idx+1);
-    _rv3d.shadow.setLatLngs(shown); _rv3d.poly.setLatLngs(shown);
-    _rv3d.marker.setLatLng(_rv3d.pts[idx]);
-  }, 60);
+    rv3dSetFrac((_rv3d.frac||0)+0.004*(_rv3d.speed||1));
+    if((_rv3d.frac||0)>=1){ clearInterval(_rv3d.timer); _rv3d.timer=null; rv3dSyncPlayBtn(); }
+  },60);
+}
+function rv3dSetFrac(f){
+  var a=window._current; if(!a||!_rv3d.map||!_rv3d.pts) return;
+  _rv3d.frac=Math.max(0,Math.min(1,f));
+  var n=_rv3d.pts.length;
+  var idx=Math.min(n-1,Math.floor(_rv3d.frac*n));
+  var shown=_rv3d.pts.slice(0,idx+1);
+  try{ _rv3d.shadow.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng(_rv3d.pts[idx]); }catch(e){}
+  if(_rv3d.follow){
+    try{ _rv3d.map.panTo(_rv3d.pts[idx],{animate:false}); }catch(e){}
+    if(idx<n-1){
+      var p1=_rv3d.pts[idx], p2=_rv3d.pts[idx+1];
+      var brg=Math.atan2((p2[1]-p1[1])*Math.cos(p1[0]*Math.PI/180),(p2[0]-p1[0]))*180/Math.PI;
+      _rv3d.rot=-brg; rv3dSetRot(_rv3d.rot);
+    }
+  }
+  try{
+    var dKm=(_rv3d.cumDist&&_rv3d.cumDist[idx]!=null)?_rv3d.cumDist[idx]:0;
+    var t0=(_rv3d.times&&_rv3d.times[0])||0, t1=(_rv3d.times&&_rv3d.times[idx])||0;
+    var elS=Math.max(0,(t1-t0)/1000);
+    var pace=dKm>0.001?(elS/dKm):0;
+    var e1=document.getElementById('rv3dDist'); if(e1) e1.textContent=dKm.toFixed(2).replace('.',',')+' km';
+    var e2=document.getElementById('rv3dPace'); if(e2) e2.textContent=pace>0?(Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0')):'--:--';
+    var e3=document.getElementById('rv3dElev'); if(e3) e3.textContent=Math.round((_rv3d.cumElev&&_rv3d.cumElev[idx])||0)+' m';
+  }catch(e){}
+  var sk=document.getElementById('rv3dSeek'); if(sk&&document.activeElement!==sk) sk.value=Math.round(_rv3d.frac*1000);
+  rv3dSyncPlayBtn();
+}
+function rv3dSeek(v){
+  if(_rv3d.timer){ clearInterval(_rv3d.timer); _rv3d.timer=null; }
+  rv3dSetFrac((+v||0)/1000);
+}
+function rv3dSpeed(){
+  _rv3d.speed=(_rv3d.speed||1)===1?2:((_rv3d.speed===2)?4:1);
+  var b=document.getElementById('rv3dSpeedBtn'); if(b) b.textContent=_rv3d.speed+'x';
+}
+function rv3dRecenter(){
+  _rv3d.follow=true; _rv3d.tilt=true;
+  try{ var idx=Math.min(_rv3d.pts.length-1,Math.floor((_rv3d.frac||0)*_rv3d.pts.length)); _rv3d.map.panTo(_rv3d.pts[idx],{animate:true}); }catch(e){}
+  rv3dSetRot(_rv3d.rot||0);
+}
+function rv3dSyncPlayBtn(){
+  var b=document.getElementById('rv3dPlayBtn'); if(!b) return;
+  b.textContent=_rv3d.timer?'⏸ Pausar':(((_rv3d.frac||0)>=1)?'▶ Replay':'▶ Continuar');
 }
 function rv3dZoom(d){ if(!_rv3d.map) return; try{ _rv3d.map.setZoom(_rv3d.map.getZoom()+d); }catch(e){} }
-function rv3dResetNorth(){ _rv3d.rot=0;rv3dSetRot(0); var el=document.getElementById('routeVideoMap'); if(el) el.style.transform='translate(-50%,-50%) rotate(0deg)'; }
-// GESTO DO MAPA 3D: 1 dedo arrasta, 2 dedos = pinça (zoom) + girar (1 dedo parado + outro arrastando). Sem botão.
-function rv3dSetRot(deg){var el=document.getElementById('routeVideoMap');if(el)el.style.transform='translate(-50%,-50%) rotate('+deg+'deg)';}
+function rv3dResetNorth(){ _rv3d.rot=0; _rv3d.tilt=false; _rv3d.follow=false; rv3dSetRot(0); }
+function rv3dSetRot(deg){
+  var el=document.getElementById('routeVideoMap'); if(!el) return;
+  var tilt=(_rv3d.tilt)?' perspective(1000px) rotateX(46deg)':'';
+  el.style.transform='translate(-50%,-50%)'+tilt+' rotate('+deg+'deg)';
+}
 function rv3dAttachGestures(){
   var el=document.getElementById('routeVideoMap'); if(!el||el.dataset.gesto) return; el.dataset.gesto='1'; el.style.touchAction='none';
   var pts={}, gStart=null;
-  el.addEventListener('pointerdown',function(e){ try{el.setPointerCapture(e.pointerId);}catch(err){} pts[e.pointerId]={x:e.clientX,y:e.clientY};
+  el.addEventListener('pointerdown',function(e){ try{el.setPointerCapture(e.pointerId);}catch(err){} pts[e.pointerId]={x:e.clientX,y:e.clientY}; _rv3d.follow=false; _rv3d.tilt=false; rv3dSetRot(_rv3d.rot||0);
     var ks=Object.keys(pts); if(ks.length===2){ var a=pts[ks[0]],b=pts[ks[1]]; gStart={dist:Math.hypot(a.x-b.x,a.y-b.y)||1, ang:Math.atan2(b.y-a.y,b.x-a.x), rot:_rv3d.rot, zoom:_rv3d.map?_rv3d.map.getZoom():16}; } });
   el.addEventListener('pointermove',function(e){ if(!pts[e.pointerId]||!_rv3d.map) return; var prev=pts[e.pointerId]; pts[e.pointerId]={x:e.clientX,y:e.clientY};
     var ks=Object.keys(pts);
