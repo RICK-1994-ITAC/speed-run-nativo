@@ -22,6 +22,23 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface public void setVoiceGender(String g) { setVoiceGenderStatic(g); }
         @JavascriptInterface public void closeNotif() { GpsForegroundService.closeNotifStatic(); }
         @JavascriptInterface public void setVoiceConfig(String json) { GpsForegroundService.setVoiceConfigStatic(json); setVoiceGenderFromJson(json); }
+        @JavascriptInterface public void saveToGallery(String base64, String filename, String mime) {
+            try {
+                byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime != null ? mime : "image/png");
+                boolean isVideo = mime != null && mime.startsWith("video");
+                android.net.Uri coll = isVideo ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                if (android.os.Build.VERSION.SDK_INT >= 29) v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, isVideo ? "Movies/Speed Run" : "Pictures/Speed Run");
+                android.net.Uri uri = act.getContentResolver().insert(coll, v);
+                if (uri != null) { java.io.OutputStream os = act.getContentResolver().openOutputStream(uri); os.write(data); os.close();
+                    act.runOnUiThread(new Runnable(){ public void run(){ android.widget.Toast.makeText(act, "Salvo na galeria!", android.widget.Toast.LENGTH_LONG).show(); } });
+                }
+            } catch (Exception e) {
+                try { act.runOnUiThread(new Runnable(){ public void run(){ android.widget.Toast.makeText(act, "Não consegui salvar na galeria", android.widget.Toast.LENGTH_LONG).show(); } }); } catch (Exception ignored) {}
+            }
+        }
         @JavascriptInterface public void requestPermissions() { act.requestStep1(); }
         @JavascriptInterface public void requestStep1() { act.requestStep1(); }
         @JavascriptInterface public void requestBackground() { act.requestBackground(); }

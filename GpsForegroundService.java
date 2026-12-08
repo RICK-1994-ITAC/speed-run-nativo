@@ -35,6 +35,7 @@ public class GpsForegroundService extends Service {
     private static int voiceEverySec = 60;
     private static int voiceEveryKm = 0;
     private static boolean voiceRunning = false;
+    private static boolean voiceOff = false;
     private static double voiceDist = 0;
     private static int voiceElapsed = 0;
     private static String voiceMode = "motivacional";
@@ -238,7 +239,8 @@ public class GpsForegroundService extends Service {
             if(o.has("everyKm")) voiceEveryKm = o.optInt("everyKm", 0);
             if(o.has("every")){ String ev=o.optString("every",""); if(ev.startsWith("min")){ try{ voiceEverySec=Integer.parseInt(ev.substring(3))*60; voiceEveryKm=0; }catch(Exception ignored){} } else if(ev.startsWith("km")){ try{ voiceEveryKm=Integer.parseInt(ev.substring(2)); voiceEverySec=0; }catch(Exception ignored){} } }
             if(o.has("paused") && instance!=null){ boolean p=o.optBoolean("paused", false); if(p && !instance.svcPaused){ instance.svcPaused=true; instance.svcPausedMs=System.currentTimeMillis(); } else if(!p && instance.svcPaused){ instance.svcPaused=false; if(instance.svcPausedMs>0){ instance.svcStartMs += (System.currentTimeMillis()-instance.svcPausedMs); instance.svcPausedMs=0; } } }
-            if(voiceEverySec<30) voiceEverySec=30;
+            voiceOff = o.optBoolean("voiceOff", "off".equals(o.optString("voiceEvery",""))); if(voiceOff){ voiceEverySec=0; voiceEveryKm=0; } else if(voiceEverySec<30) voiceEverySec=30;
+            if(voiceOff && instance!=null && instance.tts!=null){ try{ instance.tts.stop(); }catch(Exception ignored){} }
             if(o.has("mode")) voiceMode = o.getString("mode");
             if(o.has("phrase")){ String ph=o.optString("phrase",""); int sq=o.optInt("phraseSeq",-1); if(ph!=null && !ph.isEmpty() && sq!=voicePhraseSeq){ voicePhrase=ph; voicePhraseSeq=sq; voicePhraseUsed=false; } }
             voiceRunning = o.optBoolean("running", false);
@@ -304,13 +306,13 @@ public class GpsForegroundService extends Service {
             @Override public void run(){
                 try{
                     // Relógio próprio: não depende do JS (que pausa quando bloqueia)
-                    if(running && !svcPaused && voiceRunning){
+                    if(running && !svcPaused && voiceRunning && !voiceOff){
                         long now = System.currentTimeMillis();
                         int elapsedSec = (int)((now - svcStartMs)/1000);
                         // Converte voiceEvery: JS manda "every" em segundos ou "km1/min1" via setVoiceConfig? Usa everySec
                         int everySec = voiceEverySec;
                         // Se o JS mandou string tipo "min1" ou "km1", setVoiceConfig já converteu? Garante mínimo
-                        if(everySec<30) everySec=30;
+                        if(!voiceOff && everySec<30) everySec=30;
                         int curMin = elapsedSec/60;
                         int curKm = (int)Math.floor(svcDistKm);
 boolean byTime = false;
