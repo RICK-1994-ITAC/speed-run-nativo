@@ -185,7 +185,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
     <p class="mut" style="margin-top:18px">Pode minimizar e usar o app — a gravação continua.</p>
 <div id="musicMiniRec" class="card" style="width:100%;margin-top:12px;text-align:left"></div>
   </div>
-  <div class="row"><button class="btn btn-g btn-lg" id="recPauseBtn" onclick="pauseRun();syncRecScreen();">⏸ Pausar</button><button class="btn btn-o btn-lg" onclick="finishRun()">■ Finalizar</button></div>
+  <div class="row"><button class="btn btn-g btn-lg" id="recPauseBtn" onclick="pauseRun();syncRecScreen();">⏸ Pausar</button><button class="btn btn-o btn-lg" onclick="finishRun()">■ Finalizar</button><button class="btn btn-g btn-lg" onclick="document.getElementById('runPhotoInput').click()">📸 Foto</button></div><input type="file" id="runPhotoInput" accept="image/*" capture="environment" onchange="onRunPhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><div style="text-align:center"><span id="runPhotoCount" class="mut" style="font-size:12px"></span></div>
   <div class="row" style="margin-top:10px"><button class="btn btn-g" id="recCancelBtn" onclick="askCancelRec(this)">✖ Cancelar atividade</button></div>
 </div>
 <div id="cropOverlay" style="display:none;position:fixed;inset:0;background:#000;z-index:400;flex-direction:column;padding:16px;box-sizing:border-box;width:100vw;max-width:100vw;height:100dvh;overflow:hidden">
@@ -290,13 +290,14 @@ setTimeout(loadPhrases,1500);
 window.addEventListener('focus',()=>{if(Date.now()-(window._lastProSync||0)>30000){window._lastProSync=Date.now();syncMeFromSB();}if(running){updateLiveNotify();try{if('speechSynthesis' in window)speechSynthesis.resume();}catch(e){}catchUpVoice();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});if(!watchId)startWatch();syncRecScreen();}});
 window.addEventListener('pageshow',()=>{if(Date.now()-(window._lastProSync||0)>30000){window._lastProSync=Date.now();syncMeFromSB();}if(running){updateLiveNotify();try{if('speechSynthesis' in window)speechSynthesis.resume();}catch(e){}catchUpVoice();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});}});
 function liveElapsed(){ try{ if(running&&!paused&&startTs) return Math.floor((Date.now()-startTs)/1000); }catch(e){} return elapsed; }
-function announceVoice(kmMark){if(document.hidden) return;
+function announceVoice(kmMark){if(window.SpeedRunNative) return; /* UMA VOZ SÓ: com o app nativo, quem fala é o serviço (funciona até com a tela bloqueada). Se a web falasse também, seriam 2 vozes por minuto. */
+if(document.hidden) return;
  let ev=state.voiceEvery||'km1';if(ev==='off')return;if(ev[0]==='k'){if(!kmMark)return;let n=+ev.replace('km','');if(kmMark%n!==0)return;}let _el=liveElapsed();let pace=dist?_el/dist:0;speak('Distância '+dist.toFixed(1).replace('.',',')+' quilômetros. Ritmo '+fmtPaceSpeak(pace)+'. Tempo '+fmtSpeak(_el)+'. '+pickPhrase());} function catchUpVoice(){ /* RESSINCRONIZAR SEM FALAR: o nativo ja falou o que ficou pra tras com a tela bloqueada. Falar agora seria fora do tempo/km. */ try{ window._lastVoiceMin=Math.floor(liveElapsed()/60); }catch(e){} try{ window._lastAnnouncedKm=Math.floor(dist||0); }catch(e){} }
 function voiceTimeCheck(){let ev=state.voiceEvery||'km1';if(!ev.startsWith('min'))return;let n=parseInt(ev.slice(3))||5;let m=Math.floor(liveElapsed()/60);if(m>0&&m%n===0&&window._lastVoiceMin!==m){window._lastVoiceMin=m;announceVoice(0);}}
 function syncVoiceUI(){try{let on=state.voice=='zoacao';let m=document.getElementById('btnVoiceMot'),z=document.getElementById('btnVoiceZoacao');if(m){m.style.background=on?'':'#FF4D00';m.style.color=on?'':'#fff';}if(z){z.style.background=on?'#FF4D00':'';z.style.color=on?'#fff':'';}let b=document.getElementById('zoacaoBanner');if(b)b.style.display=on?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';let ev=state.voiceEvery||'km1';let evTxt=ev==='off'?'desligado':('a cada '+ev.replace('km','').replace('min','')+' '+(ev.startsWith('min')?'min':'km'));let st=document.getElementById('voiceStatus');if(st)st.textContent='Modo atual: '+(on?'😂 Zoação':'🔊 Motivacional')+' • Aviso '+evTxt;}catch(e){}}
 function voiceMode(m){initVoices();if(m=='zoacao'&&!state.zoacaoConsent){openZoacaoTerms(false);return;}state.voice=m;save();syncVoiceUI();speak(m=='zoacao'?pickPhrase():'Modo motivacional ligado, você consegue!');}
 function voiceOff(){state.voiceEvery='off';save();syncVoiceUI();if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();}
-function openZoacaoTerms(readOnly){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='flex'; _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); if(_rvel) _rvel.style.transform='translate(-50%,-50%) rotate(0deg)';let cb=document.getElementById('zoacaoAgree');if(cb)cb.checked=!!state.zoacaoConsent;window._zoacaoReadOnly=!!readOnly;}
+function openZoacaoTerms(readOnly){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='flex'; _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); rv3dSetRot(0);let cb=document.getElementById('zoacaoAgree');if(cb)cb.checked=!!state.zoacaoConsent;window._zoacaoReadOnly=!!readOnly;}
 function closeZoacaoTerms(){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='none';}
 function acceptZoacaoTerms(){let cb=document.getElementById('zoacaoAgree');if(!cb||!cb.checked){alert('Marque "Li e concordo" para ativar a Zoação.');return;}state.zoacaoConsent=true;state.zoacaoConsentDate=new Date().toISOString();state.voice='zoacao';save();syncVoiceUI();closeZoacaoTerms();let b=document.getElementById('zoacaoBanner');if(b)b.style.display='block';speak(pickPhrase());}
 function speakNow(){let pace=dist?elapsed/dist:0;speak(`Você já percorreu ${dist.toFixed(1).replace('.',',')} quilômetros em ${fmtSpeak(elapsed)}. Ritmo ${fmtPaceSpeak(pace)}. ${pickPhrase()}`);}
@@ -324,8 +325,8 @@ async function showLiveNotif(title,body){try{if(!('serviceWorker' in navigator))
 async function closeLiveNotif(){try{if(!('serviceWorker' in navigator))return;let reg=await navigator.serviceWorker.ready;let ns=await reg.getNotifications({tag:'speedrun-live'});ns.forEach(n=>n.close());}catch(e){}}
 async function autoLiveNotify(){try{if(!('Notification' in window))return;if(Notification.permission==='default'){await Notification.requestPermission();}if(Notification.permission==='granted'){liveNotifyOn=true;await registerSW();}}catch(e){}}
 async function enableLiveNotify(){try{let perm=await Notification.requestPermission();if(perm!=='granted'){/* sem alerta */return;}liveNotifyOn=true;await registerSW();await showLiveNotif('Speed Run','Notificação ligada');/* sem alerta */}catch(e){/* sem alerta */}try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
-function updateLiveNotify(){if(!running)return;if(!paused)elapsed=Math.floor((Date.now()-startTs)/1000);let paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0;let pm=Math.floor(paceSec/60),ps=Math.round(paceSec%60);if(ps===60){pm++;ps=0;}let paceTxt=(dist>0)?(String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0')+' /km'):'--:-- /km';let icon=currentSport==='Corrida'?'🏃':currentSport==='Ciclismo'?'🚴':currentSport==='Caminhada'?'🚶':'🏃';let txt=icon+' '+currentSport+' • '+fmt(elapsed)+' • '+dist.toFixed(2)+' km';try{if(window.SpeedRunNative&&window.SpeedRunNative.updateNotif && !window.srNotifClosed)window.SpeedRunNative.updateNotif(txt);}catch(e){}document.title='🔴 '+txt+' — Speed Run';let el=document.getElementById('liveNotifyText');if(el)el.textContent=txt;if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Speed Run — '+currentSport,artist:txt,album:'Atividade ao vivo'});}catch(e){}}if(liveNotifyOn && Notification.permission==='granted'){swPost({type:'update-live',dist:dist,voiceEvery:state.voiceEvery});}}
-function resetCounters(){dist=0;elapsed=0;cal=0;path=[];splits=[];lastPos=null;lastSplitDist=0;lastSplitTime=0;paused=false;startTs=0;window._lastKm=0;window._lastAnnouncedKm=0;window._lastVoiceMin=0;window._lastSwPost=0;window._lastPrefetch=0;try{if(poly)poly.setLatLngs([]);document.title='Speed Run — Corra Mais Rápido';var b=document.getElementById('btnStart');if(b)b.innerHTML='▶ &nbsp; INICIAR CORRIDA';var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};set('lTime','00:00');set('lPace','--:--');set('lDist','0.00');set('lSpeed','0.0');set('lCal','0');set('lAvg','0.0');set('recBigTime','00:00');set('recBigPace','--:--');set('recBigDist','0.00 km');set('recBigSpeed','0.0 km/h');set('recBigCal','0 kcal');set('gpsStatus2','GPS');var ln=document.getElementById('liveNotify');if(ln)ln.style.display='none';}catch(e){}}
+function updateLiveNotify(){if(!running)return;if(!paused)elapsed=Math.floor((Date.now()-startTs)/1000);let paceSec=(dist>0&&elapsed>0)?(elapsed/dist):0;let pm=Math.floor(paceSec/60),ps=Math.round(paceSec%60);if(ps===60){pm++;ps=0;}let paceTxt=(dist>0)?(String(pm).padStart(2,'0')+':'+String(ps).padStart(2,'0')+' /km'):'--:-- /km';let icon=currentSport==='Corrida'?'🏃':currentSport==='Ciclismo'?'🚴':currentSport==='Caminhada'?'🚶':'🏃';let txt=icon+' '+currentSport+' • '+fmt(elapsed)+' • '+dist.toFixed(2)+' km';/* UM ESCRITOR SÓ: a notificação é tickada pelo serviço a cada 1s (relógio próprio). A web empurrava o tempo dela aqui e, com a tela bloqueada, o WebView congelava e o tempo voltava/travava. */document.title='🔴 '+txt+' — Speed Run';let el=document.getElementById('liveNotifyText');if(el)el.textContent=txt;if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Speed Run — '+currentSport,artist:txt,album:'Atividade ao vivo'});}catch(e){}}if(liveNotifyOn && Notification.permission==='granted'){swPost({type:'update-live',dist:dist,voiceEvery:state.voiceEvery});}}
+function resetCounters(){dist=0;elapsed=0;cal=0;path=[];runPhotos=[];splits=[];lastPos=null;lastSplitDist=0;lastSplitTime=0;paused=false;startTs=0;window._lastKm=0;window._lastAnnouncedKm=0;window._lastVoiceMin=0;window._lastSwPost=0;window._lastPrefetch=0;try{if(poly)poly.setLatLngs([]);document.title='Speed Run — Corra Mais Rápido';var b=document.getElementById('btnStart');if(b)b.innerHTML='▶ &nbsp; INICIAR CORRIDA';var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};set('lTime','00:00');set('lPace','--:--');set('lDist','0.00');set('lSpeed','0.0');set('lCal','0');set('lAvg','0.0');set('recBigTime','00:00');set('recBigPace','--:--');set('recBigDist','0.00 km');set('recBigSpeed','0.0 km/h');set('recBigCal','0 kcal');set('gpsStatus2','GPS');var ln=document.getElementById('liveNotify');if(ln)ln.style.display='none';}catch(e){}}
 function cancelRun(skipConfirm){if(!running&&!path.length){alert('Nenhuma atividade em andamento.');return;}if(!skipConfirm&&!confirm('Cancelar esta atividade SEM SALVAR? Ela será descartada.'))return;running=false;clearInterval(timerInt);clearLive();try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;stopKeepAlive();}}catch(e){}stopKeepAlive();swPost({type:'stop-live'});closeRecScreen();if(watchId)navigator.geolocation.clearWatch(watchId);resetCounters();closeLiveNotif();var _vc2=document.getElementById('srVoiceCard'); if(_vc2) _vc2.style.display='none';alert('Atividade cancelada e descartada.');show('home');}
 function openInGoogleMaps(){let a=window._current||state.acts[0];if(!a||!a.path?.length){alert('Sem rota para abrir.');return;}let p=a.path[Math.floor(a.path.length/2)];window.open('https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng,'_blank');}
 function loadGoogleMaps(){let k=document.getElementById('gmapsKey').value||localStorage.getItem('gmaps_key');if(!k)return alert('Cole sua chave do Google Maps (Google Cloud > Maps JavaScript API).');let s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+k+'&callback=initGoogleMap';s.async=true;document.head.appendChild(s);alert('Google Maps carregando... Se a chave for válida, o mapa vira Google Maps.');}
@@ -512,13 +513,16 @@ function srFmtTime(sec){ try{ sec=Math.floor(sec||0); var h=Math.floor(sec/3600)
 function renderRank(){let info=document.getElementById('rankSyncInfo');if(info){let pend=(state.acts||[]).filter(a=>!a.synced).length;let lu=state.rankLastUpdate?new Date(state.rankLastUpdate).toLocaleString('pt-BR'):'ainda não sincronizado';if(!navigator.onLine){info.innerHTML='📴 <b>Offline</b> — mostrando o ranking salvo no celular.<br>🕒 <b>Última atualização:</b> '+lu+(pend?'<br>⏳ Você tem '+pend+' atividade(s) offline. Se subir de posição, o ranking atualiza sozinho ao sincronizar.':'');}else{info.innerHTML='✅ <b>Online</b> — ranking atualizado.<br>🕒 <b>Última atualização:</b> '+lu+(pend?'<br>⏳ Sincronizando '+pend+' atividade(s) offline...':'');}}
 let el=document.getElementById('rankList');if(!el)return;let list=[...rankData];list.sort((a,b)=>b.dist-a.dist);if(!list.length){el.innerHTML='<p class="mut">Nenhuma atividade ainda. Seja o primeiro do ranking!</p>';return;}let medals=['🥇','🥈','🥉'];el.innerHTML=list.map((u,i)=>'<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="showRankUser(\''+u.email.replace(/'/g,'')+'\')">'+rankAvatar(u)+'<div style="flex:1;min-width:0"><b style="display:block;white-space:normal;overflow:visible">'+medals[i]+' '+srFirstName(u)+'</b><br><span class="mut">⏱ '+srFmtTime(u.time||0)+'</span></div><div style="text-align:right;flex-shrink:0"><b style="font-size:18px">'+u.dist.toFixed(1)+' km</b><br><span class="mut">distância total</span></div></div>').join('');}
 function showRankUser(email){let u=rankData.find(x=>x.email==email);let d=document.getElementById('rankDetail');if(!u||!d)return;let acts=(state.acts||[]).filter(a=>(a.user||'')==email).slice(0,3);d.innerHTML='<div class="card" style="border-color:#FFC400"><div style="display:flex;gap:12px;align-items:center">'+rankAvatar(u)+'<div><b style="font-size:20px">'+srFirstName(u)+'</b></div></div><div class="grid3" style="margin-top:12px"><div class="kpi"><b>'+srFmtTime(u.time||0)+'</b><span>TEMPO TOTAL</span></div><div class="kpi"><b>'+u.dist.toFixed(1)+' km</b><span>DISTÂNCIA</span></div></div><p class="mut" style="margin-top:10px">'+u.acts+' atividades</p>'+'<button class="btn btn-g btn-sm" onclick="document.getElementById(\'rankDetail\').innerHTML=\'\'">Fechar</button></div>';d.scrollIntoView({behavior:'smooth'});}
-function toggleRun(){if(running){finishRun();return;}window.srNotifClosed=false;running=true;paused=false;elapsed=0;startTs=Date.now();window._lastVoiceMin=0;window._lastAnnouncedKm=0;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';startTimerLoop();try{if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();}catch(e){}document.getElementById('liveNotify').style.display='block';autoLiveNotify();showLiveNotif(currentSport,'00:00 • 0.00 km');swPost({type:'start-live',startTs:startTs,name:currentSport,dist:0,voiceEvery:state.voiceEvery});try{if(state.voiceEvery!=='off')speak('Corrida iniciada! Boa sorte, você consegue!');}catch(e){}openRecScreen();try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}startKeepAlive();startWatch();saveLive(true);}
+var runPhotos=[];
+function syncRunPhotoBtn(){try{var el=document.getElementById('runPhotoCount');if(el)el.textContent=runPhotos.length?('📸 '+runPhotos.length+' foto(s) nesta corrida — vão aparecer no vídeo no ponto exato'):('📸 Tire fotos durante a corrida: elas aparecem no vídeo no ponto exato');}catch(e){}}
+async function onRunPhoto(ev){try{var f=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(ev&&ev.target)ev.target.value='';if(!f)return;var url=URL.createObjectURL(f);var img=await loadImg(url);URL.revokeObjectURL(url);if(!img)return;var c=document.createElement('canvas');var sc=Math.min(1,480/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);var lp=(typeof lastPos!=='undefined'&&lastPos)?lastPos:(path&&path.length?path[path.length-1]:null);runPhotos.push({lat:lp?lp.lat:null,lng:lp?lp.lng:null,t:elapsed||0,dist:dist||0,img:c.toDataURL('image/jpeg',0.72)});syncRunPhotoBtn();}catch(e){}}
+function toggleRun(){if(running){finishRun();return;}window.srNotifClosed=false;running=true;paused=false;elapsed=0;startTs=Date.now();window._lastVoiceMin=0;window._lastAnnouncedKm=0;runPhotos=[];syncRunPhotoBtn();document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';startTimerLoop();try{if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();}catch(e){}document.getElementById('liveNotify').style.display='block';autoLiveNotify();showLiveNotif(currentSport,'00:00 • 0.00 km');swPost({type:'start-live',startTs:startTs,name:currentSport,dist:0,voiceEvery:state.voiceEvery});try{if(state.voiceEvery!=='off')speak('Corrida iniciada! Boa sorte, você consegue!');}catch(e){}openRecScreen();try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}startKeepAlive();startWatch();saveLive(true);}
 function restoreLive(){if(window._liveRestored)return;window._liveRestored=true;let raw=null;try{raw=localStorage.getItem('speedrun_live');}catch(e){}if(!raw)return;let L=null;try{L=JSON.parse(raw);}catch(e){return;}if(!L||!L.running)return;running=true;paused=!!L.paused;startTs=L.startTs||Date.now();elapsed=L.elapsed||0;dist=L.dist||0;path=L.path||[];splits=L.splits||[];currentSport=L.sport||'Corrida';cal=L.cal||0;document.getElementById('recordTitle').textContent=currentSport;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';document.getElementById('liveNotify').style.display='block';document.getElementById('lTime').textContent=fmt(elapsed);startTimerLoop();startWatch();autoLiveNotify();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});showLiveNotif(currentSport,fmt(elapsed)+' • '+dist.toFixed(2)+' km');if(poly)poly.setLatLngs(path.map(pp=>[pp.lat,pp.lng]));if(state.me)show('record');}
 window.addEventListener('pagehide',()=>saveLive(true));window.addEventListener('beforeunload',()=>saveLive(true));
 document.addEventListener('DOMContentLoaded',()=>setTimeout(restoreLive,400));setTimeout(restoreLive,1500);
 function finishRun(){if(state.me&&state.me.role==='visitante'){alert('👀 Modo visitante: você pode testar, mas para SALVAR a atividade faça login ou cadastre-se.');running=false;clearInterval(timerInt);clearLive();try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}}catch(e){}stopKeepAlive();swPost({type:'stop-live'});closeRecScreen();if(watchId)navigator.geolocation.clearWatch(watchId);resetCounters();show('login');return;}if(!running&&!path.length){alert('Inicie uma atividade primeiro.');return;}running=false;clearInterval(timerInt);clearLive();try{if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}}catch(e){}stopKeepAlive();swPost({type:'stop-live'});closeRecScreen();if(watchId)navigator.geolocation.clearWatch(watchId);let fixed=recalcDist(path,currentSport);if(fixed>0.05&&Math.abs(fixed-dist)>0.02){dist=fixed;}
 let elevGain=calcElevGain(path);path=srSimplifyPath(path,0.00004); /* Douglas-Peucker: tira pontos em linha reta, mantem as curvas, deixa o arquivo leve */
-let avg=elapsed?dist/(elapsed/3600):0;let act={id:Date.now(),sport:currentSport,dist:+dist.toFixed(2),time:elapsed,cal,avg:+avg.toFixed(1),pace:dist?elapsed/dist:0,elevGain:elevGain,date:new Date().toISOString(),startTime:new Date(startTs).toISOString(),path,splits:[...splits],user:state.me?.email||'visitante',title:currentSport+' • '+new Date().toLocaleDateString('pt-BR'),desc:'',effort:''};document.getElementById('liveNotify').style.display='none';closeLiveNotif();document.title='Speed Run — Corra Mais Rápido';splits=[];lastSplitTime=0;state.acts.unshift(act);save();setTimeout(()=>generateActMedia(act),500);try{if(sb&&state.me){sb.from('activities').insert([{user_email:state.me.email,sport:act.sport,distance_km:act.dist,duration_sec:act.time,avg_speed:act.avg,calories:act.cal,path:act.path,title:act.title,description:act.desc||'',effort:act.effort||'',pace:act.pace,splits:act.splits}]).then(r=>{if(r.error)console.log('saveAct SB',r.error.message);else{act.synced=true;saveQuiet();}});}}catch(e){console.log('saveAct',e);}resetCounters();var _vc=document.getElementById('srVoiceCard'); if(_vc) _vc.style.display='none';if(state.voiceEvery!=='off')speak('Atividade concluída, parabéns!');openDetail(act.id);setTimeout(function(){openRouteVideo3D(act.id);},700);}
+let avg=elapsed?dist/(elapsed/3600):0;let act={id:Date.now(),sport:currentSport,dist:+dist.toFixed(2),time:elapsed,cal,avg:+avg.toFixed(1),pace:dist?elapsed/dist:0,elevGain:elevGain,date:new Date().toISOString(),startTime:new Date(startTs).toISOString(),path,photos:[...runPhotos],splits:[...splits],user:state.me?.email||'visitante',title:currentSport+' • '+new Date().toLocaleDateString('pt-BR'),desc:'',effort:''};document.getElementById('liveNotify').style.display='none';closeLiveNotif();document.title='Speed Run — Corra Mais Rápido';splits=[];lastSplitTime=0;state.acts.unshift(act);save();setTimeout(()=>generateActMedia(act),500);try{if(sb&&state.me){sb.from('activities').insert([{user_email:state.me.email,sport:act.sport,distance_km:act.dist,duration_sec:act.time,avg_speed:act.avg,calories:act.cal,path:act.path,title:act.title,description:act.desc||'',effort:act.effort||'',pace:act.pace,splits:act.splits}]).then(r=>{if(r.error)console.log('saveAct SB',r.error.message);else{act.synced=true;saveQuiet();}});}}catch(e){console.log('saveAct',e);}resetCounters();var _vc=document.getElementById('srVoiceCard'); if(_vc) _vc.style.display='none';if(state.voiceEvery!=='off')speak('Atividade concluída, parabéns!');openDetail(act.id);setTimeout(function(){openRouteVideo3D(act.id);},700);}
 function render(){try{syncProUI();renderHeroInfo();}catch(e){}applyLock();let ob=document.getElementById('offlineBanner');if(ob){if(!navigator.onLine){ob.style.display='block';ob.innerHTML='📴 <b>Você está sem internet</b> — o GPS funciona por satélite e a atividade fica salva no celular. Quando a internet voltar, o app sincroniza sozinho e lança os dados no banco.';}else if(state._syncMsg&&Date.now()-(state._syncAt||0)<60000){ob.style.display='block';ob.innerHTML=state._syncMsg;}else ob.style.display='none';}let zb=document.getElementById('zoacaoBanner');if(zb)zb.style.display=state.voice=='zoacao'?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';syncVoiceUI();renderPhraseList();if(state.me?.role==='chave'&&!window._usersAutoLoaded){window._usersAutoLoaded=true;setTimeout(loadUsers,800);}let acts=state.acts.filter(a=>!state.me||a.user===(state.me.email||'visitante')||state.me.role==='chave');let totalDist=acts.reduce((a,b)=>a+b.dist,0);document.getElementById('wAct').textContent=acts.length;document.getElementById('wTime').textContent=(acts.reduce((a,b)=>a+b.time,0)/3600).toFixed(1)+'h';document.getElementById('wDist').textContent=totalDist.toFixed(1)+' km';document.getElementById('weekBar').style.width=Math.min(100,totalDist/15*100)+'%';document.getElementById('weekLeft').textContent=Math.max(0,15-totalDist).toFixed(1)+' km';let kb=document.getElementById('keyRegisterBox');if(kb)kb.style.display=state.keyCreated?'none':'block';let _banner=document.getElementById('planBanner');if(_banner){_banner.style.display='block';_banner.innerHTML=state.me?.role==='visitante'?'👀 <b>VISITANTE</b> — funcionalidades restritas: sem salvar, sem vídeo da rota, sem PNG, sem PRO. <button class="btn btn-o btn-sm" onclick="logout()" style="margin-top:8px">FAZER LOGIN →</button>':isPro()?'⭐ <b>PRO ATIVO</b> — todas as funcionalidades liberadas.':state.me?'✅ <b>USUÁRIO NORMAL</b> — funcionalidades normais ativas. PRO bloqueado até o usuário-chave liberar.':'';}
 document.getElementById('proBadge').innerHTML=(function(){try{if(isPro())return '<span class="badge">⭐ PRO</span>';}catch(e){} return state.me?'<span class="badge sr-pro-pill-pulse" style="cursor:pointer" onclick="show(\'pro\')">⭐ VIRAR PRO</span>':'';})();document.getElementById('authBox').innerHTML=state.me?`<b style="font-size:18px">Olá, ${state.me.name} 👋</b><br><span class="mut">${state.me.email} • ${state.me.role=='chave'?'Usuário-Chave 🔑':'Usuário'} • ${isPro()?'PRO ativo ⭐':'Plano Grátis'}</span>`:'<b>Modo visitante 👀</b><p class="mut">Explore sem cadastro. Para salvar na nuvem, crie conta.</p>';document.getElementById('keyPanel').style.display=state.me?.role=='chave'?'block':'none';let _sc=document.getElementById('supabaseCard');if(_sc)_sc.style.display=state.me?.role=='chave'?'block':'none';let _ha=document.getElementById('headerAvatar');if(_ha)_ha.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';let _pa=document.getElementById('profileAvatar');if(_pa)_pa.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';document.getElementById('loginForm').style.display=state.me?'none':'block';
 document.getElementById('feed').innerHTML=acts.slice(0,3).map(a=>`<div class="feed-item" onclick="openDetail(${a.id})" style="cursor:pointer"><div style="font-size:28px">${a.sport=='Corrida'?'🏃':a.sport=='Pedalada'?'🚴':'💪'}</div><div style="flex:1"><b>${a.title}</b><div class="mut">${a.dist} km • ${fmt(a.time)} • ${a.avg} km/h • ${a.cal} kcal</div></div><button class="btn btn-g btn-sm" onclick="event.stopPropagation();openDetail(${a.id})">✏️ Editar</button><button class="btn btn-g btn-sm" style="background:#3A1111;border-color:#661111" data-del="${a.id}">🗑️ Excluir</button></div>`).join('')||'<p class="mut">Sem atividades ainda. Aperte COMEÇAR AGORA!</p>';
@@ -764,10 +768,7 @@ applyLock();registerSW();initSB();render();
       var gravando = !!(running || document.getElementById('liveNotify'));
       var el = document.getElementById('liveNotifyText');
       var txt = el ? el.textContent : '';
-      // Atualiza a notificação NATIVA com os dados ao vivo + ícone do app
-      if(window.SpeedRunNative && window.SpeedRunNative.updateNotif && txt && txt!=='—'){
-        try{ window.SpeedRunNative.updateNotif(txt); }catch(e){}
-      }
+      /* UM ESCRITOR SÓ: a notificação é tickada pelo serviço a cada 1s. */
       if(running && !_autoTried){
         _autoTried=true;
         try{ if(typeof enableLiveNotify==='function') enableLiveNotify(); }catch(e){}
@@ -1211,62 +1212,109 @@ async function drawRouteVideoFrame(canvas, act, prog){
   var path=act.path||[], W=1080, H=1920; canvas.width=W; canvas.height=H;
   var ctx=canvas.getContext('2d'); ctx.fillStyle='#111'; ctx.fillRect(0,0,W,H);
   if(path.length<2){ await drawRealFrame(canvas, act, 1); return; }
-  var lats=path.map(function(p){return p.lat;}), lngs=path.map(function(p){return p.lng;});
-  var full={mnLa:Math.min.apply(null,lats), mxLa:Math.max.apply(null,lats), mnLn:Math.min.apply(null,lngs), mxLn:Math.max.apply(null,lngs)};
-  var brasil={mnLa:-33.7, mxLa:5.3, mnLn:-73.9, mxLn:-34.8}; // Brasil inteiro
   function lerp(a,b,f){ return a+(b-a)*f; }
   function ease(f){ return f<0.5 ? 2*f*f : 1-Math.pow(-2*f+2,2)/2; }
-  var win, routeFrac;
-  if(prog<0.25){ // FASE 1 (0-3s): câmera voa do Brasil até a sua cidade
-    var f=ease(prog/0.25);
-    win={mnLa:lerp(brasil.mnLa,full.mnLa,f), mxLa:lerp(brasil.mxLa,full.mxLa,f), mnLn:lerp(brasil.mnLn,full.mnLn,f), mxLn:lerp(brasil.mxLn,full.mxLn,f)};
-    routeFrac=0;
-  } else if(prog<0.85){ // FASE 2 (3-10s): rota desenhando com a câmera seguindo o ponto
-    var f2=(prog-0.25)/0.60; routeFrac=f2;
-    var cur=path[Math.min(path.length-1, Math.floor(f2*path.length))];
-    var span=Math.max(0.012,(full.mxLa-full.mnLa)*0.35,(full.mxLn-full.mnLn)*0.35);
-    win={mnLa:cur.lat-span/2, mxLa:cur.lat+span/2, mnLn:cur.lng-span/2, mxLn:cur.lng+span/2};
-  } else { // FASE 3 (10-12s): rota completa parada + dados
-    win=full; routeFrac=1;
-  }
+  var n=path.length;
+  var cumD=[0], cumE=[0], times=path.map(function(p){return p.t||0;});
+  for(var i=1;i<n;i++){ cumD.push(cumD[i-1]+hav(path[i-1],path[i])); var dAlt=(path[i-1].alt!=null&&path[i].alt!=null)?(path[i].alt-path[i-1].alt):0; cumE.push(cumE[i-1]+((dAlt>0.5&&dAlt<30)?dAlt:0)); }
+  var totalD=cumD[n-1], totalE=cumE[n-1];
+  var camProg = prog<0.20 ? 0 : (prog<0.85 ? (prog-0.20)/0.65 : 1);
+  var routeFrac = camProg;
+  var pos=camProg*(n-1), idx=Math.min(n-2,Math.floor(pos)), fr=pos-idx;
+  function interp(a,b){ return a+(b-a)*fr; }
+  var cur={lat:interp(path[idx].lat,path[idx+1].lat), lng:interp(path[idx].lng,path[idx+1].lng)};
+  var distNow=interp(cumD[idx],cumD[idx+1]), elevNow=interp(cumE[idx],cumE[idx+1]);
+  var elS=Math.max(0,(interp(times[idx],times[idx+1])-times[0])/1000);
+  var j=idx; while(j>0 && (times[idx]-times[j])<30000) j--;
+  var wD=cumD[idx]-cumD[j], wT=(times[idx]-times[j])/1000;
+  var pace=(wD>0.02&&wT>0)?(wT/wD):(act.pace||0);
+  var lats=path.map(function(p){return p.lat;}), lngs=path.map(function(p){return p.lng;});
+  var full={mnLa:Math.min.apply(null,lats), mxLa:Math.max.apply(null,lats), mnLn:Math.min.apply(null,lngs), mxLn:Math.max.apply(null,lngs)};
+  var brasil={mnLa:-33.7, mxLa:5.3, mnLn:-73.9, mxLn:-34.8};
+  var win;
+  if(prog<0.20){ var f2=ease(prog/0.20); win={mnLa:lerp(brasil.mnLa,full.mnLa,f2), mxLa:lerp(brasil.mxLa,full.mxLa,f2), mnLn:lerp(brasil.mnLn,full.mnLn,f2), mxLn:lerp(brasil.mxLn,full.mxLn,f2)}; }
+  else if(prog<0.85){ var span=Math.max(0.012,(full.mxLa-full.mnLa)*0.35,(full.mxLn-full.mnLn)*0.35); win={mnLa:cur.lat-span/2, mxLa:cur.lat+span/2, mnLn:cur.lng-span/2, mxLn:cur.lng+span/2}; }
+  else { win=full; }
   var mLa=(win.mxLa-win.mnLa)*0.08, mLn=(win.mxLn-win.mnLn)*0.08;
   win={mnLa:win.mnLa-mLa, mxLa:win.mxLa+mLa, mnLn:win.mnLn-mLn, mxLn:win.mxLn+mLn};
   function proj(p){ return {x:(p.lng-win.mnLn)/(win.mxLn-win.mnLn)*W, y:(win.mxLa-p.lat)/(win.mxLa-win.mnLa)*H}; }
-  // Satélite Esri (grátis, sem chave) cobrindo a janela
+  function txy(lat,lng,z){ var nn=Math.pow(2,z); return {x:Math.floor((lng+180)/360*nn), y:Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*nn)}; }
+  function tileToLatLng(tx,ty,z){ var nn=Math.pow(2,z); return {lat:(Math.atan(Math.sinh(Math.PI*(1-2*ty/nn)))*180/Math.PI), lng:tx/nn*360-180}; }
+  var off=document.createElement('canvas'); off.width=W; off.height=H; var o=off.getContext('2d');
+  o.fillStyle='#111'; o.fillRect(0,0,W,H);
   try{
-    var z=15; for(var zz=18; zz>=6; zz--){ var a0=tileXY(win.mnLa,win.mnLn,zz), b0=tileXY(win.mxLa,win.mxLn,zz); if(Math.abs(b0.x-a0.x)<=6 && Math.abs(b0.y-a0.y)<=10){ z=zz; break; } }
-    var t0=tileXY(win.mnLa,win.mnLn,z), t1=tileXY(win.mxLa,win.mxLn,z);
-    function tileToLatLng(tx,ty){ var n=Math.pow(2,z); return {lat:(Math.atan(Math.sinh(Math.PI*(1-2*ty/n)))*180/Math.PI), lng:tx/n*360-180}; }
+    var z=15; for(var zz=18; zz>=6; zz--){ var a0=txy(win.mnLa,win.mnLn,zz), b0=txy(win.mxLa,win.mxLn,zz); if(Math.abs(b0.x-a0.x)<=6 && Math.abs(b0.y-a0.y)<=10){ z=zz; break; } }
+    var t0=txy(win.mnLa,win.mnLn,z), t1=txy(win.mxLa,win.mxLn,z);
     for(var tx=Math.min(t0.x,t1.x); tx<=Math.max(t0.x,t1.x); tx++){
       for(var ty=Math.min(t0.y,t1.y); ty<=Math.max(t0.y,t1.y); ty++){
-        var img=await loadImg('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+ty+'/'+tx);
+        var img=await loadTileCached('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+ty+'/'+tx);
         if(!img) continue;
-        var tl=tileToLatLng(tx,ty), br=tileToLatLng(tx+1,ty+1); var p1=proj(tl), p2=proj(br);
-        ctx.drawImage(img, p1.x, p1.y, p2.x-p1.x, p2.y-p1.y);
+        var tl=tileToLatLng(tx,ty,z), br=tileToLatLng(tx+1,ty+1,z); var p1=proj(tl), p2=proj(br);
+        o.drawImage(img, p1.x, p1.y, p2.x-p1.x, p2.y-p1.y);
+        var hs=await loadTileCached('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/'+z+'/'+ty+'/'+tx);
+        if(hs){ o.globalAlpha=0.35; o.drawImage(hs, p1.x, p1.y, p2.x-p1.x, p2.y-p1.y); o.globalAlpha=1; }
       }
     }
   }catch(e){}
-  // Linha vermelha da rota (progressiva)
-  var n=Math.max(2, Math.floor(path.length*routeFrac));
-  if(n>1){
-    var pts=path.slice(0,n).map(proj);
-    ctx.lineJoin='round'; ctx.lineCap='round'; ctx.strokeStyle='#000'; ctx.lineWidth=11; ctx.globalAlpha=0.7;
-    ctx.beginPath(); pts.forEach(function(p,i){ i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); }); ctx.stroke(); ctx.globalAlpha=1;
-    ctx.strokeStyle='#FF0000'; ctx.lineWidth=7;
-    ctx.beginPath(); pts.forEach(function(p,i){ i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); }); ctx.stroke();
-    var last=pts[pts.length-1];
-    ctx.fillStyle='#FF4D00'; ctx.beginPath(); ctx.arc(last.x,last.y,16,0,7); ctx.fill();
-    ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.stroke();
+  var m2=Math.max(2, Math.floor(n*routeFrac));
+  if(m2>1){
+    var pts=path.slice(0,m2).map(proj); pts.push(proj(cur));
+    o.lineJoin='round'; o.lineCap='round';
+    o.strokeStyle='#000'; o.lineWidth=12; o.globalAlpha=0.7; o.beginPath(); pts.forEach(function(p,i){ i?o.lineTo(p.x,p.y):o.moveTo(p.x,p.y); }); o.stroke(); o.globalAlpha=1;
+    o.strokeStyle='#FF4D00'; o.lineWidth=7; o.beginPath(); pts.forEach(function(p,i){ i?o.lineTo(p.x,p.y):o.moveTo(p.x,p.y); }); o.stroke();
+    (act.photos||[]).forEach(function(ph){ if(ph.lat==null||ph.lng==null) return; var pp=proj(ph); o.fillStyle='#fff'; o.beginPath(); o.arc(pp.x,pp.y,21,0,7); o.fill(); o.strokeStyle='#111'; o.lineWidth=3; o.stroke(); o.fillStyle='#111'; o.font='22px Arial'; o.textAlign='center'; o.textBaseline='middle'; o.fillText('📸', pp.x, pp.y+1); });
+    var cp=proj(cur);
+    o.fillStyle='rgba(255,77,0,0.35)'; o.beginPath(); o.arc(cp.x,cp.y,28,0,7); o.fill();
+    o.fillStyle='#FF4D00'; o.beginPath(); o.arc(cp.x,cp.y,16,0,7); o.fill();
+    o.strokeStyle='#fff'; o.lineWidth=4; o.stroke();
   }
-  // Faixa de dados no rodapé (igual ao Strava)
-  ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,H-230,W,230);
-  ctx.textAlign='center'; ctx.fillStyle='#fff';
-  var distNow=(act.dist||0)*routeFrac, timeNow=Math.round((act.time||0)*routeFrac);
-  ctx.font='italic 800 34px Arial'; ctx.fillText('DISTÂNCIA', W*0.25, H-170);
-  ctx.font='italic 1000 64px Arial'; ctx.fillText(distNow.toFixed(2).replace('.',',')+' km', W*0.25, H-95);
-  ctx.font='italic 800 34px Arial'; ctx.fillText('TEMPO', W*0.75, H-170);
-  ctx.font='italic 1000 64px Arial'; ctx.fillText(Math.floor(timeNow/60)+':'+String(timeNow%60).padStart(2,'0'), W*0.75, H-95);
-  ctx.font='italic 1000 44px Arial'; ctx.fillText('SPEED RUN', W/2, 80);
+  var SKY=300, SQ=0.68;
+  var grad=ctx.createLinearGradient(0,0,0,SKY); grad.addColorStop(0,'#0B1226'); grad.addColorStop(1,'rgba(11,18,38,0)'); ctx.fillStyle=grad; ctx.fillRect(0,0,W,SKY);
+  ctx.save(); ctx.translate(0,SKY); ctx.transform(1,0,0,SQ,0,0); ctx.drawImage(off,0,0); ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fillRect(0,SKY,W,2);
+  ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.font='italic 1000 44px Arial'; ctx.fillText('SPEED RUN', W/2, 80);
+  var photos=act.photos||[];
+  for(var pi=0; pi<photos.length; pi++){
+    var ph=photos[pi]; var phProg=(act.time>0)?((ph.t||0)/act.time):0;
+    if(Math.abs(prog-phProg)<0.035){
+      var pimg=await loadTileCached(ph.img);
+      if(pimg){
+        var pw=340, phh=pimg.height*pw/pimg.width; var px=W-pw-40, py=SKY+40;
+        ctx.save(); ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=18;
+        ctx.fillStyle='#fff'; ctx.fillRect(px-8,py-8,pw+16,phh+16); ctx.drawImage(pimg,px,py,pw,phh); ctx.restore();
+        ctx.fillStyle='#fff'; ctx.font='800 26px Arial'; ctx.textAlign='left';
+        ctx.fillText('📸 '+Math.floor((ph.t||0)/60)+':'+String(Math.floor((ph.t||0)%60)).padStart(2,'0'), px, py+phh+34);
+      }
+      break;
+    }
+  }
+  ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fillRect(0,H-340,W,340);
+  var hasAlt=path.filter(function(p){return p.alt!=null;}).length>n*0.5;
+  var profTop=H-330, profBot=H-265, profL=60, profR=W-60;
+  var profMin=Infinity, profMax=-Infinity;
+  for(var k=0;k<n;k++){ var pv=hasAlt?(path[k].alt||0):cumE[k]; if(pv<profMin)profMin=pv; if(pv>profMax)profMax=pv; }
+  if(profMax<=profMin) profMax=profMin+1;
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(profL,profBot); ctx.lineTo(profR,profBot); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(profL,profBot);
+  for(var k2=0;k2<m2;k2++){ var xv=profL+(cumD[k2]/Math.max(totalD,0.01))*(profR-profL); var yv=profBot-(((hasAlt?(path[k2].alt||0):cumE[k2])-profMin)/(profMax-profMin))*(profBot-profTop); ctx.lineTo(xv,yv); }
+  ctx.lineTo(profL+(distNow/Math.max(totalD,0.01))*(profR-profL), profBot); ctx.closePath();
+  ctx.fillStyle='rgba(255,77,0,0.35)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(profL,profBot);
+  for(var k3=0;k3<m2;k3++){ var xv2=profL+(cumD[k3]/Math.max(totalD,0.01))*(profR-profL); var yv2=profBot-(((hasAlt?(path[k3].alt||0):cumE[k3])-profMin)/(profMax-profMin))*(profBot-profTop); ctx.lineTo(xv2,yv2); }
+  ctx.strokeStyle='#FF6A00'; ctx.lineWidth=3; ctx.stroke();
+  var curAltNow=hasAlt?interp(path[idx].alt||0,path[idx+1].alt||0):elevNow;
+  var dotX=profL+(distNow/Math.max(totalD,0.01))*(profR-profL), dotY=profBot-((curAltNow-profMin)/(profMax-profMin))*(profBot-profTop);
+  ctx.fillStyle='#FF6A00'; ctx.beginPath(); ctx.arc(dotX,dotY,7,0,7); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#aaa'; ctx.font='600 22px Arial'; ctx.textAlign='left'; ctx.fillText('ELEVAÇÃO', profL, H-338);
+  ctx.fillStyle='#fff'; ctx.textAlign='right'; ctx.fillText(Math.round(elevNow)+' m', profR, H-338);
+  var paceStr=pace>0?(Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0')):'--:--';
+  var cols=[
+    {lab:'DISTÂNCIA', val:distNow.toFixed(2).replace('.',',')+' km', x:W*0.125},
+    {lab:'RITMO', val:paceStr+' /km', x:W*0.375},
+    {lab:'TEMPO', val:Math.floor(elS/60)+':'+String(Math.floor(elS%60)).padStart(2,'0'), x:W*0.625},
+    {lab:'ELEVAÇÃO', val:Math.round(elevNow)+' m', x:W*0.875}
+  ];
+  cols.forEach(function(c){ ctx.textAlign='center'; ctx.fillStyle='#aaa'; ctx.font='italic 800 28px Arial'; ctx.fillText(c.lab, c.x, H-215); ctx.fillStyle='#fff'; ctx.font='italic 1000 54px Arial'; ctx.fillText(c.val, c.x, H-145); });
 }
 // ===== NOVO: player 3D interativo — abre o vídeo da atividade =====
 var _rv3d={map:null, timer:null, frac:0, marker:null, poly:null, rot:0};
@@ -1284,7 +1332,7 @@ function openRouteVideo3D(id){
  +'<button class="btn btn-g btn-sm" onclick="rv3dShare()">↗</button>'
  +'<button class="btn btn-g btn-sm" onclick="rv3dMore()">⋯</button></div>'
  +'<div style="position:relative;flex:1;overflow:hidden;background:#0A0A0A">'
- +'<div id="routeVideoMap" style="position:absolute;left:50%;top:50%;width:170%;height:170%;transform:translate(-50%,-50%);background:#0A0A0A"></div>'
+ +'<div id="routeVideoMap" style="position:absolute;left:50%;top:50%;width:240%;height:280%;transform:translate(-50%,-50%);background:#0A0A0A"></div><div style="position:absolute;top:0;left:0;right:0;height:38%;z-index:15;pointer-events:none;background:linear-gradient(to bottom,#0B1226 0%,#16233F 55%,rgba(10,10,10,0) 100%)"></div><div id="rv3dPhotoBox" style="display:none;position:absolute;top:120px;right:12px;z-index:35;width:150px;background:#fff;padding:5px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.6)"><img id="rv3dPhotoImg" style="width:100%;border-radius:6px;display:block"><div id="rv3dPhotoCap" style="font-size:11px;color:#111;font-weight:800;text-align:center;padding:4px 0 2px"></div></div>'
  +'<div style="position:absolute;top:10px;left:0;right:0;z-index:30;text-align:center;pointer-events:none"><div id="rv3dTitle" style="font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 8px #000"></div><div id="rv3dDate" style="font-size:12px;color:#ccc;text-shadow:0 1px 6px #000"></div></div>'
  +'<div style="position:absolute;top:56px;left:0;right:0;z-index:30;display:flex;gap:8px;justify-content:center;padding:0 10px;pointer-events:none">'
  +'<div style="flex:1;max-width:180px;background:transparent;padding:2px 4px;text-align:center;text-shadow:0 2px 10px #000,0 0 4px #000"><div id="rv3dPace" style="font-size:30px;font-weight:800;color:#fff">--:--</div><div style="font-size:10px;color:#aaa">RITMO /KM</div></div>'
@@ -1310,8 +1358,8 @@ document.body.appendChild(m); rv3dAttachGestures();
       setTimeout(function(){ try{ map.flyTo([pts[0][0],pts[0][1]], 17, {duration:2.4}); }catch(e){} }, 400);
       _rv3d.poly=L.polyline([], {color:'#FF6A00', weight:9}).addTo(map);
       _rv3d.shadow=L.polyline([], {color:'#000', weight:14, opacity:0.75}).addTo(map);
-      _rv3d.marker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div style="width:26px;height:26px;border-radius:50%;background:#FF6A00;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
-      L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]})}).addTo(map); L.marker(pts[pts.length-1],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:11px">🏁</div>',iconSize:[18,18]})}).addTo(map);
+      _rv3d.marker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:26px;height:26px;border-radius:50%;background:#FF6A00;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
+      L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]})}).addTo(map); L.marker(pts[pts.length-1],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:11px">🏁</div>',iconSize:[18,18]})}).addTo(map); (a.photos||[]).forEach(function(ph){ if(ph.lat==null||ph.lng==null) return; L.marker([ph.lat,ph.lng],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:13px">📸</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map); });
       _rv3d.pts=pts;
       _rv3d.cumDist=[0]; _rv3d.cumElev=[0]; _rv3d.times=a.path.map(function(p){return p.t||0;});
       for(var _i=1;_i<a.path.length;_i++){ _rv3d.cumDist.push(_rv3d.cumDist[_i-1]+hav(a.path[_i-1],a.path[_i])); var _a1=a.path[_i-1].alt,_a2=a.path[_i].alt,_dd=(_a1!=null&&_a2!=null)?(_a2-_a1):0; _rv3d.cumElev.push(_rv3d.cumElev[_i-1]+((_dd>0.5&&_dd<30)?_dd:0)); }
@@ -1333,12 +1381,15 @@ function rv3dPlay(){
 function rv3dSetFrac(f){
   var a=window._current; if(!a||!_rv3d.map||!_rv3d.pts) return;
   _rv3d.frac=Math.max(0,Math.min(1,f));
+  if(_rv3d.frac<0.01) _rv3d._lastPhoto=-1;
   var n=_rv3d.pts.length;
-  var idx=Math.min(n-1,Math.floor(_rv3d.frac*n));
-  var shown=_rv3d.pts.slice(0,idx+1);
-  try{ _rv3d.shadow.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng(_rv3d.pts[idx]); }catch(e){}
+  var pos=_rv3d.frac*(n-1), idx=Math.min(n-2,Math.floor(pos)), fr=pos-idx;
+  var lat=_rv3d.pts[idx][0]+(_rv3d.pts[idx+1][0]-_rv3d.pts[idx][0])*fr;
+  var lng=_rv3d.pts[idx][1]+(_rv3d.pts[idx+1][1]-_rv3d.pts[idx][1])*fr;
+  var shown=_rv3d.pts.slice(0,idx+1); shown.push([lat,lng]);
+  try{ _rv3d.shadow.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng([lat,lng]); }catch(e){}
   if(_rv3d.follow){
-    try{ _rv3d.map.panTo(_rv3d.pts[idx],{animate:false}); }catch(e){}
+    try{ _rv3d.map.panTo([lat,lng],{animate:false}); }catch(e){}
     if(idx<n-1){
       var p1=_rv3d.pts[idx], p2=_rv3d.pts[idx+1];
       var brg=Math.atan2((p2[1]-p1[1])*Math.cos(p1[0]*Math.PI/180),(p2[0]-p1[0]))*180/Math.PI;
@@ -1346,14 +1397,29 @@ function rv3dSetFrac(f){
     }
   }
   try{
-    var dKm=(_rv3d.cumDist&&_rv3d.cumDist[idx]!=null)?_rv3d.cumDist[idx]:0;
-    var t0=(_rv3d.times&&_rv3d.times[0])||0, t1=(_rv3d.times&&_rv3d.times[idx])||0;
+    var dKm=(_rv3d.cumDist&&_rv3d.cumDist[idx]!=null)?(_rv3d.cumDist[idx]+((_rv3d.cumDist[idx+1]-_rv3d.cumDist[idx])||0)*fr):0;
+    var t0=(_rv3d.times&&_rv3d.times[0])||0, t1=((_rv3d.times&&_rv3d.times[idx])||0)+(((_rv3d.times&&_rv3d.times[idx+1])||0)-((_rv3d.times&&_rv3d.times[idx])||0))*fr;
     var elS=Math.max(0,(t1-t0)/1000);
-    var pace=dKm>0.001?(elS/dKm):0;
+    var j=idx; while(j>0 && (((_rv3d.times&&_rv3d.times[idx])||0)-((_rv3d.times&&_rv3d.times[j])||0))<30000) j--;
+    var wD=(_rv3d.cumDist[idx]||0)-(_rv3d.cumDist[j]||0), wT=(((_rv3d.times&&_rv3d.times[idx])||0)-((_rv3d.times&&_rv3d.times[j])||0))/1000;
+    var pace=(wD>0.02&&wT>0)?(wT/wD):(a.pace||0);
+    var elev=(_rv3d.cumElev&&_rv3d.cumElev[idx]!=null)?(_rv3d.cumElev[idx]+((_rv3d.cumElev[idx+1]-_rv3d.cumElev[idx])||0)*fr):0;
     var e1=document.getElementById('rv3dDist'); if(e1) e1.textContent=dKm.toFixed(2).replace('.',',')+' km';
     var e2=document.getElementById('rv3dPace'); if(e2) e2.textContent=pace>0?(Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0')):'--:--';
-    var e3=document.getElementById('rv3dElev'); if(e3) e3.textContent=Math.round((_rv3d.cumElev&&_rv3d.cumElev[idx])||0)+' m';
-     if(_rv3d.frac>=0.999){ if(e2) e2.textContent=(a.pace?Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0'):'--:--'); if(e1) e1.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; if(e3) e3.textContent=Math.round(a.elevGain||0)+' m'; }
+    var e3=document.getElementById('rv3dElev'); if(e3) e3.textContent=Math.round(elev)+' m';
+    if(_rv3d.frac>=0.999){ if(e2) e2.textContent=a.pace?(Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0')):'--:--'; if(e1) e1.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; if(e3) e3.textContent=Math.round(a.elevGain||0)+' m'; }
+  }catch(e){}
+  try{
+    var phs=a.photos||[];
+    for(var pi=0;pi<phs.length;pi++){
+      var phFrac=(a.time>0)?((phs[pi].t||0)/a.time):0;
+      if(Math.abs(_rv3d.frac-phFrac)<0.012 && _rv3d._lastPhoto!==pi){
+        _rv3d._lastPhoto=pi;
+        var box=document.getElementById('rv3dPhotoBox');
+        if(box){ document.getElementById('rv3dPhotoImg').src=phs[pi].img; document.getElementById('rv3dPhotoCap').textContent='📸 '+Math.floor((phs[pi].t||0)/60)+':'+String(Math.floor((phs[pi].t||0)%60)).padStart(2,'0'); box.style.display='block'; clearTimeout(_rv3d._photoTimer); _rv3d._photoTimer=setTimeout(function(){ var b2=document.getElementById('rv3dPhotoBox'); if(b2)b2.style.display='none'; },2800); }
+        break;
+      }
+    }
   }catch(e){}
   var sk=document.getElementById('rv3dSeek'); if(sk&&document.activeElement!==sk) sk.value=Math.round(_rv3d.frac*1000);
   rv3dSyncPlayBtn();
@@ -1377,7 +1443,7 @@ function rv3dSyncPlayBtn(){
 }
 function rv3dZoom(d){ if(!_rv3d.map) return; try{ _rv3d.map.setZoom(_rv3d.map.getZoom()+d); }catch(e){} }
 function rv3dResetNorth(){ _rv3d.rot=0; _rv3d.tilt=false; _rv3d.follow=false; rv3dSetRot(0); }
-function rv3dSetRot(deg){   var el=document.getElementById('routeVideoMap'); if(!el) return;   /* SEM perspective/rotateX: o tilt 3D distorcia o marcador (elipse gigante) e deixava cantos pretos. So rotacao 2D p/ rumo; o mapa tem 170% e cobre qualquer angulo. */   el.style.transform='translate(-50%,-50%) rotate('+deg+'deg)'; }
+function rv3dSetRot(deg){   var el=document.getElementById('routeVideoMap'); if(!el) return;   /* CÂMERA DE LADO (estilo Strava/Relive): inclina o mapa 55° — o corredor fica embaixo e a rota sobe até o horizonte. O marcador usa rotateX(-55deg) no HTML para continuar redondo. Mapa 240%x280% cobre qualquer ângulo sem cantos pretos. */   el.style.transformOrigin='50% 100%';   el.style.transform='translate(-50%,-50%) perspective(1000px) rotateX(55deg) rotate('+deg+'deg)'; }
 function rv3dAttachGestures(){
   var el=document.getElementById('routeVideoMap'); if(!el||el.dataset.gesto) return; el.dataset.gesto='1'; el.style.touchAction='none';
   var pts={}, gStart=null;
