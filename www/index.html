@@ -361,13 +361,13 @@ function drawDetailMap(a){try{
    _detailMap=L.map(el,{scrollWheelZoom:true,zoomControl:true}).fitBounds(pts,{padding:[20,20]});
    window._detailBase=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(_detailMap);
   L.polyline(pts,{color:'#000',weight:13,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(_detailMap);
-  _detailPoly=L.polyline(pts,{color:'#FF4D00',weight:9,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap); /* rota grossa laranja/vermelha estilo Strava, sobre as ruas */
+  L.polyline(pts,{color:'#FFFFFF',weight:12,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap);_detailPoly=L.polyline(pts,{color:'#FF4D00',weight:9,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap); /* rota desenho: branco + laranja, bem contrastada */
   let startIcon=L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]});
   let endIcon=L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:11px">🏁</div>',iconSize:[18,18]});
   L.marker(pts[0],{icon:startIcon}).addTo(_detailMap);
   L.marker(pts[pts.length-1],{icon:endIcon}).addTo(_detailMap);
   _detailMap.fitBounds(_detailPoly.getBounds(),{padding:[30,30]});
-  _detailMarker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="sr-animal-3d" style="font-size:44px;line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));animation:srAnimalRun .55s ease-in-out infinite alternate">🐆</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(_detailMap);
+  _detailMarker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="sr-runner-cursor" style="font-size:44px;line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));animation:srAnimalRun .55s ease-in-out infinite alternate"></div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(_detailMap);
   _detailReplayFrac=0;updateDetailReplay(a,0);
   setTimeout(()=>{try{_detailMap.invalidateSize();}catch(err){}},300);
 }catch(err){}}
@@ -1348,21 +1348,21 @@ document.body.appendChild(m); rv3dAttachGestures();
   }
   m.style.display='flex';
      var _tt=document.getElementById('rv3dTitle'); if(_tt)_tt.textContent=a.title||a.sport;
-     var _dd=document.getElementById('rv3dDate'); if(_dd)_dd.textContent=new Date(a.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}); _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); if(_rvel) _rvel.style.transform='perspective(1100px) rotateX(32deg) scale(1.12)';
+     var _dd=document.getElementById('rv3dDate'); if(_dd)_dd.textContent=new Date(a.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}); _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); if(_rvel) _rvel.style.transform='none';
   setTimeout(function(){
     try{
       if(_rv3d.map){ _rv3d.map.remove(); _rv3d.map=null; }
       var pts=a.path.map(function(p){ return [p.lat,p.lng]; });
       var bounds=L.latLngBounds(pts);var _bc=bounds.getCenter();var map=L.map('routeVideoMap',{zoomControl:true, attributionControl:false, scrollWheelZoom:true, touchZoom:true, dragging:true, doubleClickZoom:true, minZoom:3, maxZoom:19, zoomSnap:0.25}).setView([_bc.lat,_bc.lng], 16);
       _rv3d.map=map; _rv3d.layer='sat'; _rv3d.rot=0;
-      _rv3d.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);_rv3d.hill=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:0.35}).addTo(map);_rv3d.labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
+      _rv3d.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,className:'sr-sat-vivo'}).addTo(map);_rv3d.hill=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:0.35}).addTo(map);_rv3d.labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
       _rv3d.ruas=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19});
       // Intro suave (sem flyToBounds, que afastava até o Brasil inteiro e estourava os blocos): zoom suave na região da rota
-      setTimeout(function(){ try{ map.flyTo([pts[0][0],pts[0][1]], 16, {duration:1.8}); }catch(e){} }, 400);
-      _rv3d.poly=L.polyline([], {color:'#FF6A00', weight:12, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);
-      _rv3d.shadow=L.polyline([], {color:'#000', weight:17, opacity:0.9, lineCap:'round', lineJoin:'round'}).addTo(map);
-      _rv3d.marker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="sr-animal-3d" style="font-size:44px;line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));animation:srAnimalRun .55s ease-in-out infinite alternate">🐆</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
-      L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]})}).addTo(map); L.marker(pts[pts.length-1],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:11px">🏁</div>',iconSize:[18,18]})}).addTo(map); (a.photos||[]).forEach(function(ph){ if(ph.lat==null||ph.lng==null) return; L.marker([ph.lat,ph.lng],{icon:L.divIcon({className:'',html:'<div style="transform:rotateX(-55deg);width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:13px">📸</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map); });
+      setTimeout(function(){ try{ map.fitBounds(L.latLngBounds(pts),{padding:[60,60],maxZoom:18}); }catch(e){ map.setView([pts[0][0],pts[0][1]], 17); } }, 400);
+      _rv3d.poly=L.polyline([], {color:'#FF6A00', weight:11, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);_rv3d.polyWhite=L.polyline([], {color:'#FFFFFF', weight:14, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);
+      _rv3d.shadow=L.polyline([], {color:'#000000', weight:18, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);
+      _rv3d.marker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="sr-runner-cursor" style="font-size:44px;line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));animation:srAnimalRun .55s ease-in-out infinite alternate"></div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
+      L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]})}).addTo(map); L.marker(pts[pts.length-1],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:11px">🏁</div>',iconSize:[18,18]})}).addTo(map); (a.photos||[]).forEach(function(ph){ if(ph.lat==null||ph.lng==null) return; L.marker([ph.lat,ph.lng],{icon:L.divIcon({className:'',html:'<div style="width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:13px">📸</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map); });
       _rv3d.pts=pts;
       _rv3d.cumDist=[0]; _rv3d.cumElev=[0]; _rv3d.times=a.path.map(function(p){return p.t||0;});
       for(var _i=1;_i<a.path.length;_i++){ _rv3d.cumDist.push(_rv3d.cumDist[_i-1]+hav(a.path[_i-1],a.path[_i])); var _a1=a.path[_i-1].alt,_a2=a.path[_i].alt,_dd=(_a1!=null&&_a2!=null)?(_a2-_a1):0; _rv3d.cumElev.push(_rv3d.cumElev[_i-1]+((_dd>0.5&&_dd<30)?_dd:0)); }
@@ -1390,7 +1390,7 @@ function rv3dSetFrac(f){
   var lat=_rv3d.pts[idx][0]+(_rv3d.pts[idx+1][0]-_rv3d.pts[idx][0])*fr;
   var lng=_rv3d.pts[idx][1]+(_rv3d.pts[idx+1][1]-_rv3d.pts[idx][1])*fr;
   var shown=_rv3d.pts.slice(0,idx+1); shown.push([lat,lng]);
-  try{ _rv3d.shadow.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng([lat,lng]); }catch(e){}
+  try{ _rv3d.shadow.setLatLngs(shown); if(_rv3d.polyWhite) _rv3d.polyWhite.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng([lat,lng]); }catch(e){}
   if(_rv3d.follow){
     try{ _rv3d.map.panTo([lat,lng],{animate:false}); }catch(e){}
     if(idx<n-1){
@@ -1446,14 +1446,14 @@ function rv3dSyncPlayBtn(){
 }
 function rv3dZoom(d){ if(!_rv3d.map) return; try{ _rv3d.map.setZoom(_rv3d.map.getZoom()+d); }catch(e){} }
 function rv3dResetNorth(){ _rv3d.rot=0; _rv3d.tilt=false; _rv3d.follow=false; rv3dSetRot(0); }
-function rv3dSetRot(deg){ _rv3d.rot=deg||0; var el=document.getElementById('routeVideoMap'); if(el){ el.style.transform='perspective(1100px) rotateX(32deg) scale(1.12) rotate('+(_rv3d.userRot||0)+'deg)'; el.style.transformOrigin='50% 50%'; el.style.width='100%'; el.style.height='100%'; el.style.left='0'; el.style.top='0'; } }
+function rv3dSetRot(deg){ _rv3d.rot=0; var el=document.getElementById('routeVideoMap'); if(el){ el.style.transform='none'; el.style.width='100%'; el.style.height='100%'; el.style.left='0'; el.style.top='0'; } }
 function rv3dAttachGestures(){
   // 2 dedos giram o mapa no vídeo (Leaflet não gira sozinho)
   try{
     var el=document.getElementById('routeVideoMap'); if(el && !el.dataset.rot2){
       el.dataset.rot2='1'; var _pts={}, _lastAng=null;
       el.addEventListener('pointerdown',function(e){ _pts[e.pointerId]={x:e.clientX,y:e.clientY}; if(Object.keys(_pts).length===2){ var ks=Object.values(_pts); _lastAng=Math.atan2(ks[1].y-ks[0].y, ks[1].x-ks[0].x)*180/Math.PI; _rv3d.follow=false; var rb=document.getElementById('rv3dRecenterBtn'); if(rb) rb.style.display='block'; } });
-      el.addEventListener('pointermove',function(e){ if(!_pts[e.pointerId])return; _pts[e.pointerId]={x:e.clientX,y:e.clientY}; if(Object.keys(_pts).length===2){ var ks=Object.values(_pts); var ang=Math.atan2(ks[1].y-ks[0].y, ks[1].x-ks[0].x)*180/Math.PI; if(_lastAng!=null){ _rv3d.userRot=(_rv3d.userRot||0)+(ang-_lastAng); rv3dSetRot(_rv3d.rot||0); } _lastAng=ang; } });
+      el.addEventListener('pointermove',function(e){ if(!_pts[e.pointerId])return; _pts[e.pointerId]={x:e.clientX,y:e.clientY}; if(Object.keys(_pts).length===2){ var ks=Object.values(_pts); var ang=Math.atan2(ks[1].y-ks[0].y, ks[1].x-ks[0].x)*180/Math.PI; if(_lastAng!=null){ _rv3d.userRot=0; /* giro desativado: mapa fica reto */ } _lastAng=ang; } });
       var _up=function(e){ delete _pts[e.pointerId]; if(Object.keys(_pts).length<2) _lastAng=null; };
       el.addEventListener('pointerup',_up); el.addEventListener('pointercancel',_up);
       // arrastar com 1 dedo desliga o seguir
@@ -1803,4 +1803,4 @@ function srToggleLiveCompass(){window._liveCompassOn=!window._liveCompassOn;let 
 setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return;let d=document.createElement('div');d.className='row';d.style.marginTop='8px';d.innerHTML='<button class="btn btn-g btn-sm" onclick="srToggleLiveCompass()">🧭 Bússola — girar mapa</button><span class="mut" id="liveCompassInfo">🧭 Bússola desligada</span>';let mp=document.getElementById('map');if(mp&&mp.parentNode)mp.parentNode.insertBefore(d,mp.nextSibling);},800);
 // Clicar no mapa da atividade abre o vídeo animado 3D (sem atrapalhar arrastar/zoom: só abre com clique longo? usa duplo clique)
 setTimeout(function(){let el=document.getElementById('detailMap');if(el)el.addEventListener('dblclick',function(){if(window._current)openRouteVideo3D(window._current.id);});},1000);
-</script><style>@keyframes srAnimalRun{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.04)}} #routeVideoMap .leaflet-pane{will-change:transform}</style></body></html>
+</script><style> #routeVideoMap .leaflet-pane{will-change:transform}</style><style>.sr-sat-vivo{filter:saturate(1.35) contrast(1.25) brightness(1.06)} #routeVideoMap{transform:none!important}</style></body></html>
