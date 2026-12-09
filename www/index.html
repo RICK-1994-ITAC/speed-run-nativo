@@ -234,7 +234,7 @@ function show(id,el){if(id!=='login' && !state.me){id='login';}applyLock();docum
 window.addEventListener('resize',function(){try{if(map)map.invalidateSize();}catch(e){}});
 window.addEventListener('orientationchange',function(){setTimeout(function(){try{if(map)map.invalidateSize();}catch(e){}},300);});
 let map,poly,watchId,running=false,paused=false,elapsed=0,startTs=0,timerInt=null,path=[],lastPos=null,dist=0,currentSport='Corrida',cal=0;
-function initMap(){if(map)return;map=L.map('map',{zoomControl:false}).setView([-15.9,-44.1],16);window._satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);window._labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'}).addTo(map); /* Hibrido: satelite Esri + rotulos Esri (overlay transparente), sem OSM, sem chave */ window._roadLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});window._topoLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'});window._hillLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,opacity:0.55,attribution:'Esri'});window._polyShadow=L.polyline([],{color:'#000',weight:11,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);window._startMarker=null;window._liveMarker=null;window._follow=true;window._bearing=0;map.on('movestart',function(){if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });try{var _ml=localStorage.getItem('sr_map_layer');if(_ml)srSetMapLayer(_ml);}catch(e){}}
+function initMap(){if(map)return;map=L.map('map',{zoomControl:false}).setView([-15.9,-44.1],16);window._satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);window._labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'}).addTo(map); /* Hibrido: satelite Esri + rotulos Esri (overlay transparente), sem OSM, sem chave */ window._roadLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18,attribution:'© OpenStreetMap contributors'});window._topoLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'});window._hillLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,opacity:0.55,attribution:'Esri'});window._polyShadow=L.polyline([],{color:'#000',weight:11,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);window._startMarker=null;window._liveMarker=null;window._follow=true;window._bearing=0;map.on('movestart',function(){if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });try{var _ml=localStorage.getItem('sr_map_layer');if(_ml)srSetMapLayer(_ml);}catch(e){}}
 function srSetMapLayer(mode){if(!map)return;try{map.removeLayer(window._satLayer);map.removeLayer(window._labelLayer);map.removeLayer(window._roadLayer);map.removeLayer(window._topoLayer);map.removeLayer(window._hillLayer);}catch(e){} if(mode==='ruas'){window._roadLayer.addTo(map);} else if(mode==='sat'){window._satLayer.addTo(map);} else if(mode==='relevo'){window._topoLayer.addTo(map);window._hillLayer.addTo(map);window._labelLayer.addTo(map);} else {window._satLayer.addTo(map);window._labelLayer.addTo(map);} try{if(window._polyShadow)window._polyShadow.bringToFront();if(poly)poly.bringToFront();}catch(e){} try{localStorage.setItem('sr_map_layer',mode);}catch(e){} var b=document.querySelectorAll('.sr-mapbtn');b.forEach(function(x){x.style.opacity=(x.dataset.layer===mode)?'1':'0.6';});}
 function srRecenter(){window._follow=true;if(map&&lastPos)map.setView([lastPos.lat,lastPos.lng],Math.max(map.getZoom(),16));if(map&&map.setBearing)map.setBearing(0);window._bearing=0;}
 function srCompass(){if(!map)return;window._bearing=(window._bearing+45)%360;/* mapa sempre norte p/ cima (sem plugin de rotacao) */ var el=document.getElementById('srCompassNeedle');if(el)el.style.transform='rotate('+window._bearing+'deg)';}
@@ -358,8 +358,8 @@ function drawDetailMap(a){try{
   if(!a.path||!a.path.length){el.innerHTML='<p class="mut" style="padding:16px">Sem rota GPS.</p>';return;}
   if(_detailMap){try{_detailMap.remove();}catch(err){}}
   let pts=a.path.map(p=>[p.lat,p.lng]);
-   _detailMap=L.map(el,{scrollWheelZoom:true,zoomControl:true}).fitBounds(pts,{padding:[20,20]});
-   window._detailBase=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(_detailMap);
+   _detailMap=L.map(el,{scrollWheelZoom:true,zoomControl:true,minZoom:10,maxZoom:18}).fitBounds(pts,{padding:[20,20]});
+   window._detailBase=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(_detailMap);
   L.polyline(pts,{color:'#000',weight:13,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(_detailMap);
   L.polyline(pts,{color:'#FFFFFF',weight:12,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap);_detailPoly=L.polyline(pts,{color:'#FF4D00',weight:9,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap); /* rota desenho: branco + laranja, bem contrastada */
   let startIcon=L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]});
@@ -1341,7 +1341,7 @@ function openRouteVideo3D(id){
  +'<div style="flex:1;max-width:180px;background:transparent;padding:2px 4px;text-align:center;text-shadow:0 2px 10px #000,0 0 4px #000"><div id="rv3dPace" style="font-size:30px;font-weight:800;color:#fff">--:--</div><div style="font-size:10px;color:#aaa">RITMO /KM</div></div>'
  +'<div style="flex:1;max-width:180px;background:transparent;padding:2px 4px;text-align:center;text-shadow:0 2px 10px #000,0 0 4px #000"><div id="rv3dDist" style="font-size:30px;font-weight:800;color:#fff">0,00 km</div><div style="font-size:10px;color:#aaa">DISTÂNCIA</div></div>'
  +'<div style="flex:1;max-width:180px;background:transparent;padding:2px 4px;text-align:center;text-shadow:0 2px 10px #000,0 0 4px #000"><div id="rv3dElev" style="font-size:30px;font-weight:800;color:#fff">0 m</div><div style="font-size:10px;color:#aaa">ELEVAÇÃO</div></div></div>'
- +'<button id="rv3dRecenterBtn" onclick="rv3dRecenter()" style="display:none;position:absolute;bottom:12px;right:10px;z-index:40;background:#111;color:#fff;border:1px solid #444;border-radius:999px;padding:10px 16px;font-weight:800">🎯 Recentralizar</button>'
+ +'<button id="rv3dPanoBtn" onclick="rv3dPanoramic()" style="position:absolute;bottom:52px;right:10px;z-index:40;background:#FF6A00;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800">🌄 Vídeo 3D Panorâmico HD</button><button id="rv3dRecenterBtn" onclick="rv3dRecenter()" style="display:none;position:absolute;bottom:12px;right:10px;z-index:40;background:#111;color:#fff;border:1px solid #444;border-radius:999px;padding:10px 16px;font-weight:800">🎯 Recentralizar</button>'
  +'<div style="position:absolute;bottom:6px;left:8px;z-index:20;font-size:10px;color:#999">© OpenStreetMap • © Esri</div></div>'
  +'<div style="padding:10px;background:#111;color:#fff"><div style="display:flex;gap:8px;align-items:center"><button id="rv3dPlayBtn" class="btn btn-o btn-sm" onclick="rv3dPlay()">▶ Continuar</button><input id="rv3dSeek" type="range" min="0" max="1000" value="0" style="flex:1" oninput="rv3dSeek(this.value)"><button id="rv3dSpeedBtn" class="btn btn-g btn-sm" onclick="rv3dSpeed()">1x</button></div></div>';
 document.body.appendChild(m); rv3dAttachGestures();
@@ -1353,9 +1353,9 @@ document.body.appendChild(m); rv3dAttachGestures();
     try{
       if(_rv3d.map){ _rv3d.map.remove(); _rv3d.map=null; }
       var pts=a.path.map(function(p){ return [p.lat,p.lng]; });
-      var bounds=L.latLngBounds(pts);var _bc=bounds.getCenter();var map=L.map('routeVideoMap',{zoomControl:true, attributionControl:false, scrollWheelZoom:true, touchZoom:true, dragging:true, doubleClickZoom:true, minZoom:3, maxZoom:19, zoomSnap:0.25}).setView([_bc.lat,_bc.lng], 16);
+      var bounds=L.latLngBounds(pts);var _bc=bounds.getCenter();var map=L.map('routeVideoMap',{zoomControl:true, attributionControl:false, scrollWheelZoom:true, touchZoom:true, dragging:true, doubleClickZoom:true, minZoom:10, maxZoom:18, zoomSnap:0.25, maxBounds:L.latLngBounds(pts).pad(0.6)}).setView([_bc.lat,_bc.lng], 16); map.on('zoomend',function(){ if(map.getZoom()>18) map.setZoom(18); if(map.getZoom()<10) map.setZoom(10); });
       _rv3d.map=map; _rv3d.layer='sat'; _rv3d.rot=0;
-      _rv3d.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,className:'sr-sat-vivo'}).addTo(map);_rv3d.hill=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:0.35}).addTo(map);_rv3d.labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
+      _rv3d.baseOSM=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18}).addTo(map); _rv3d.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:18,className:'sr-sat-vivo'}).addTo(map);_rv3d.hill=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:18,opacity:0.35}).addTo(map);_rv3d.labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);
       _rv3d.ruas=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19});
       // Intro suave (sem flyToBounds, que afastava até o Brasil inteiro e estourava os blocos): zoom suave na região da rota
       setTimeout(function(){ try{ map.fitBounds(L.latLngBounds(pts),{padding:[60,60],maxZoom:18}); }catch(e){ map.setView([pts[0][0],pts[0][1]], 17); } }, 400);
@@ -1371,6 +1371,22 @@ document.body.appendChild(m); rv3dAttachGestures();
     }catch(e){ alert('Não consegui abrir o vídeo: '+e.message); }
   }, 80);
 }
+
+function rv3dPanoramic(){
+  var a=window._current; if(!a||!_rv3d.map||!_rv3d.pts) return;
+  _rv3d.panoramic=true; _rv3d.follow=false;
+  var el=document.getElementById('routeVideoMap');
+  if(el){ el.style.transform='perspective(1000px) rotateX(58deg) scale(1.55)'; el.style.transformOrigin='50% 100%'; el.style.width='100%'; el.style.height='130%'; el.style.top='-15%'; }
+  // Passo 1 - panorâmica: mostra a rota inteira de longe, de cima, em HD
+  try{ _rv3d.map.fitBounds(L.latLngBounds(_rv3d.pts),{padding:[40,40],maxZoom:14}); }catch(e){}
+  try{ if(_rv3d.timer){clearInterval(_rv3d.timer);_rv3d.timer=null;} }catch(e){}
+  _rv3d.frac=0; rv3dSetFrac(0);
+  // Passo 2 - câmera vem aproximando da rota
+  setTimeout(function(){ try{ _rv3d.map.flyTo([_rv3d.pts[0][0],_rv3d.pts[0][1]], 17, {duration:2.5}); }catch(e){} }, 2200);
+  // Passo 3 - segue o cursor de lado, câmera panorâmica acompanhando toda a rota
+  setTimeout(function(){ _rv3d.follow=true; _rv3d.panoramic=true; rv3dPlay(); }, 4800);
+}
+// No modo panorâmico, a câmera gira de lado conforme a direção da rota (visão panorâmica de lado)
 function rv3dPlay(){
   var a=window._current; if(!a||!_rv3d.map) return;
   if(_rv3d.timer){ clearInterval(_rv3d.timer); _rv3d.timer=null; rv3dSyncPlayBtn(); return; }
@@ -1393,7 +1409,7 @@ function rv3dSetFrac(f){
   try{ _rv3d.shadow.setLatLngs(shown); if(_rv3d.polyWhite) _rv3d.polyWhite.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng([lat,lng]); }catch(e){}
   if(_rv3d.follow){
     try{ _rv3d.map.panTo([lat,lng],{animate:false}); }catch(e){}
-    if(idx<n-1){
+    if(_rv3d.panoramic && idx<n-1){ var _p1=_rv3d.pts[idx], _p2=_rv3d.pts[idx+1]; var _brg=Math.atan2((_p2[1]-_p1[1])*Math.cos(_p1[0]*Math.PI/180),(_p2[0]-_p1[0]))*180/Math.PI; var _el2=document.getElementById('routeVideoMap'); if(_el2){ _el2.style.transform='perspective(1000px) rotateX(58deg) scale(1.55) rotate('+(-_brg)+'deg)'; } } if(idx<n-1){
       var p1=_rv3d.pts[idx], p2=_rv3d.pts[idx+1];
       var brg=Math.atan2((p2[1]-p1[1])*Math.cos(p1[0]*Math.PI/180),(p2[0]-p1[0]))*180/Math.PI;
       _rv3d.rot=-brg; rv3dSetRot(_rv3d.rot);
