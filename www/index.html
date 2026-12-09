@@ -166,8 +166,8 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div id="s-detail" class="screen"><button class="btn btn-g btn-sm" onclick="show('home')">← Voltar</button><div id="detailBody" style="margin-top:12px"></div>
 <div class="card"><h3>📈 Gráfico — Ritmo por km</h3><canvas id="chartCanvas" width="520" height="220" style="background:#0F0F16"></canvas><div id="splitsList"></div></div>
 <div class="card"><h3>🗺️ Mapa da atividade</h3><div id="detailMap" style="height:280px;border-radius:18px;overflow:hidden"></div>
-<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('ruas')">🗺️ Ruas</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('sat')">🛰️ Satélite</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('hibrido')">🌍 Híbrido</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('relevo')">⛰️ Relevo</button><button class="btn btn-g btn-sm" onclick="srToggleDetailCompass()">🧭 Bússola</button><button class="btn btn-o btn-sm" onclick="openRouteVideo3D(window._current&&window._current.id)">🎬 Vídeo animado 3D</button></div>
-<p class="mut" id="detailCompassInfo" style="margin-top:6px">🧭 Bússola desligada — aperte Bússola e gire o celular, o mapa gira junto.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="openRouteVideo3D(window._current&&window._current.id)">🎬 Ver vídeo</button><button class="btn btn-o" onclick="openMLVideo(window._current&&window._current.id)" style="background:#FF6A00">🌄 Gerar Vídeo 3D MapLibre (MP4)</button><button class="btn btn-g" onclick="viewAct(window._current&&window._current.id)">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ Excluir</button></div><div class="row" style="margin-top:8px"><button class="btn btn-o" onclick="openMontagem()">🎨 Montagem PRO</button></div><div class="card" style="margin-top:10px"><h3>▶ Replay da rota — igual ao Strava</h3><p class="mut">Aperte o play e veja o ponto percorrer a rota. Arraste o mapa para mover, use dois dedos ou o botão + para dar zoom.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" id="replayBtn" onclick="toggleDetailReplay()">▶ REPLAY</button><button class="btn btn-g" onclick="detailReplayGo(0)">⏮ Início</button></div><input type="range" id="replaySlider" min="0" max="1000" value="0" style="width:100%;margin-top:12px" oninput="detailReplayGo(this.value/1000)"><p class="mut" id="replayStats" style="margin-top:8px">—</p></div><div id="videoOut2" style="margin-top:10px"></div><button class="btn btn-g" style="margin-top:10px" onclick="openInGoogleMaps()">📍 Abrir no Google Maps</button></div>
+<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('ruas')">🗺️ Ruas</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('sat')">🛰️ Satélite</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('hibrido')">🌍 Híbrido</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('relevo')">⛰️ Relevo</button><button class="btn btn-g btn-sm" onclick="srToggleDetailCompass()">🧭 Bússola</button><button class="btn btn-o btn-sm" onclick="mlOpenVideo(window._current&&window._current.id)">🌄 Vídeo 3D • MapLibre</button></div>
+<p class="mut" id="detailCompassInfo" style="margin-top:6px">🧭 Bússola desligada — aperte Bússola e gire o celular, o mapa gira junto.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="mlOpenVideo(window._current&&window._current.id)">🌄 Vídeo 3D • MapLibre</button><button class="btn btn-g" onclick="viewAct(window._current&&window._current.id)">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ Excluir</button></div><div class="row" style="margin-top:8px"><button class="btn btn-o" onclick="openMontagem()">🎨 Montagem PRO</button></div><div class="card" style="margin-top:10px"><h3>▶ Replay da rota — igual ao Strava</h3><p class="mut">Aperte o play e veja o ponto percorrer a rota. Arraste o mapa para mover, use dois dedos ou o botão + para dar zoom.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" id="replayBtn" onclick="toggleDetailReplay()">▶ REPLAY</button><button class="btn btn-g" onclick="detailReplayGo(0)">⏮ Início</button></div><input type="range" id="replaySlider" min="0" max="1000" value="0" style="width:100%;margin-top:12px" oninput="detailReplayGo(this.value/1000)"><p class="mut" id="replayStats" style="margin-top:8px">—</p></div><div id="videoOut2" style="margin-top:10px"></div><button class="btn btn-g" style="margin-top:10px" onclick="openInGoogleMaps()">📍 Abrir no Google Maps</button></div>
 <div class="card"><h3>✏️ Editar atividade</h3><input id="editTitle" placeholder="Título"><textarea id="editDesc" placeholder="Como foi? Descrição" rows="3"></textarea><select id="editEffort"><option value="">Esforço: --</option><option>Leve</option><option>Moderado</option><option>Forte</option><option>Máximo</option></select><button class="btn btn-o" onclick="saveEdit()">💾 SALVAR EDIÇÃO</button><button class="btn btn-g" style="margin-top:10px;background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ EXCLUIR ATIVIDADE</button></div></div>
 <div id="s-montagem" class="screen"><button class="btn btn-g btn-sm" onclick="show('pro')">← Voltar</button><h1 style="font-size:28px;margin:14px 0 0">🎨 Montagem PRO</h1><p class="mut">Quadro estilo Strava, fonte <b>itálica</b>: nome do app, linha vermelha do percurso, e embaixo os dados — ritmo, distância e tempo. Fundo <b>preto</b> no quadro. Arraste o quadro, use <b>pinça com 2 dedos</b> ou <b>− / +</b> para aumentar ou diminuir.</p>
 <div class="card"><label class="mut">📸 SUA FOTO</label><input type="file" id="montagePhoto" accept="image/*" onchange="onMontagePhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button class="btn btn-o" onclick="document.getElementById('montagePhoto').click()">📸 ESCOLHER FOTO DA GALERIA</button><button class="btn btn-g" style="margin-top:8px" onclick="document.getElementById('montageCamera').click()">📷 TIRAR FOTO AGORA</button><input type="file" id="montageCamera" accept="image/*" capture="environment" onchange="onMontagePhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><p class="mut" id="montagePhotoStatus" style="margin:8px 0 0">Nenhuma foto ainda. Escolha uma foto para ver o quadro por cima dela.</p><label class="mut">🎬 OU SEU VÍDEO DA GALERIA</label><input type="file" id="montageVideoFile" accept="video/*" onchange="onMontageVideoFile(event)"><label class="mut">🏃 ATIVIDADE</label><select id="montageAct" onchange="applyBox()"></select></div>
@@ -234,7 +234,7 @@ function show(id,el){if(id!=='login' && !state.me){id='login';}applyLock();docum
 window.addEventListener('resize',function(){try{if(map)map.invalidateSize();}catch(e){}});
 window.addEventListener('orientationchange',function(){setTimeout(function(){try{if(map)map.invalidateSize();}catch(e){}},300);});
 let map,poly,watchId,running=false,paused=false,elapsed=0,startTs=0,timerInt=null,path=[],lastPos=null,dist=0,currentSport='Corrida',cal=0;
-function initMap(){if(map)return;map=L.map('map',{zoomControl:false}).setView([-15.9,-44.1],16);window._satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);window._labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'}).addTo(map); /* Hibrido: satelite Esri + rotulos Esri (overlay transparente), sem OSM, sem chave */ window._roadLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18,attribution:'© OpenStreetMap contributors'});window._topoLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'});window._hillLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,opacity:0.55,attribution:'Esri'});window._polyShadow=L.polyline([],{color:'#000',weight:11,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);window._startMarker=null;window._liveMarker=null;window._follow=true;window._bearing=0;map.on('movestart',function(){if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });try{var _ml=localStorage.getItem('sr_map_layer');if(_ml)srSetMapLayer(_ml);}catch(e){}}
+function initMap(){if(map)return;map=L.map('map',{zoomControl:false}).setView([-15.9,-44.1],16);window._satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);window._labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'}).addTo(map); /* Hibrido: satelite Esri + rotulos Esri (overlay transparente), sem OSM, sem chave */ window._roadLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18,attribution:'© OpenStreetMap contributors'});window._topoLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri'});window._hillLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,opacity:0.55,attribution:'Esri'});window._polyShadow=L.polyline([],{color:'#000',weight:11,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(map);poly=L.polyline([],{color:'#FF4D00',weight:7,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);window._startMarker=null;window._liveMarker=null;window._follow=true;window._bearing=0;map.on('movestart',function(){if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });try{var _ml=localStorage.getItem('sr_map_layer');if(_ml)srSetMapLayer(_ml);}catch(e){}}
 function srSetMapLayer(mode){if(!map)return;try{map.removeLayer(window._satLayer);map.removeLayer(window._labelLayer);map.removeLayer(window._roadLayer);map.removeLayer(window._topoLayer);map.removeLayer(window._hillLayer);}catch(e){} if(mode==='ruas'){window._roadLayer.addTo(map);} else if(mode==='sat'){window._satLayer.addTo(map);} else if(mode==='relevo'){window._topoLayer.addTo(map);window._hillLayer.addTo(map);window._labelLayer.addTo(map);} else {window._satLayer.addTo(map);window._labelLayer.addTo(map);} try{if(window._polyShadow)window._polyShadow.bringToFront();if(poly)poly.bringToFront();}catch(e){} try{localStorage.setItem('sr_map_layer',mode);}catch(e){} var b=document.querySelectorAll('.sr-mapbtn');b.forEach(function(x){x.style.opacity=(x.dataset.layer===mode)?'1':'0.6';});}
 function srRecenter(){window._follow=true;if(map&&lastPos)map.setView([lastPos.lat,lastPos.lng],Math.max(map.getZoom(),16));if(map&&map.setBearing)map.setBearing(0);window._bearing=0;}
 function srCompass(){if(!map)return;window._bearing=(window._bearing+45)%360;/* mapa sempre norte p/ cima (sem plugin de rotacao) */ var el=document.getElementById('srCompassNeedle');if(el)el.style.transform='rotate('+window._bearing+'deg)';}
@@ -358,18 +358,26 @@ function drawDetailMap(a){try{
   if(!a.path||!a.path.length){el.innerHTML='<p class="mut" style="padding:16px">Sem rota GPS.</p>';return;}
   if(_detailMap){try{_detailMap.remove();}catch(err){}}
   let pts=a.path.map(p=>[p.lat,p.lng]);
-   _detailMap=L.map(el,{scrollWheelZoom:true,zoomControl:true,minZoom:10,maxZoom:18}).fitBounds(pts,{padding:[20,20]});
-   window._detailBase=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(_detailMap);
-  L.polyline(pts,{color:'#000',weight:13,opacity:0.9,lineCap:'round',lineJoin:'round'}).addTo(_detailMap);
-  L.polyline(pts,{color:'#FFFFFF',weight:12,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap);_detailPoly=L.polyline(pts,{color:'#FF4D00',weight:9,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_detailMap); /* rota desenho: branco + laranja, bem contrastada */
-  let startIcon=L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>',iconSize:[18,18]});
-  let endIcon=L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #111;display:grid;place-items:center;font-size:11px">🏁</div>',iconSize:[18,18]});
-  L.marker(pts[0],{icon:startIcon}).addTo(_detailMap);
-  L.marker(pts[pts.length-1],{icon:endIcon}).addTo(_detailMap);
-  _detailMap.fitBounds(_detailPoly.getBounds(),{padding:[30,30]});
+   mlLoadLib().then(function(){
+     var el2=document.getElementById('detailMap'); if(!el2) return;
+     try{ if(_detailMap) _detailMap.remove(); }catch(e){}
+     var coords=a.path.map(function(pp){ return [pp.lng, pp.lat]; });
+     _detailMap=new maplibregl.Map({ container:'detailMap', style:mlStyle(), center:[coords[0][0],coords[0][1]], zoom:14, pitch:0, bearing:0, maxZoom:16, minZoom:10, maxPitch:60, dragRotate:true, touchZoomRotate:true, touchPitch:true, fadeDuration:0 });
+     mlClampZoom(_detailMap);
+     _detailMap.on('load', function(){
+       try{ _detailMap.setTerrain({ source:'terr', exaggeration:1.0 }); }catch(e){}
+       _detailMap.addSource('d-rota',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:coords}}});
+       _detailMap.addLayer({id:'d-sombra',type:'line',source:'d-rota',paint:{'line-color':'#000','line-width':13,'line-opacity':0.9}});
+       _detailMap.addLayer({id:'d-branca',type:'line',source:'d-rota',paint:{'line-color':'#fff','line-width':12,'line-opacity':1}});
+       _detailMap.addLayer({id:'d-rota',type:'line',source:'d-rota',paint:{'line-color':'#FF4D00','line-width':9,'line-opacity':1}});
+       var bb=new maplibregl.LngLatBounds(); coords.forEach(function(c){ bb.extend(c); });
+       _detailMap.fitBounds(bb,{padding:30,maxZoom:16});
+     });
+   });
+   window._detailBase=null; _detailPoly={getBounds:function(){return null;}};
   _detailMarker=L.marker(pts[0],{icon:L.divIcon({className:'',html:'<div class="sr-runner-cursor" style="font-size:44px;line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));animation:srAnimalRun .55s ease-in-out infinite alternate"></div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(_detailMap);
   _detailReplayFrac=0;updateDetailReplay(a,0);
-  setTimeout(()=>{try{_detailMap.invalidateSize();}catch(err){}},300);
+  setTimeout(()=>{try{ if(_detailMap&&_detailMap.resize) _detailMap.resize(); }catch(err){}},300);
 }catch(err){}}
 function updateDetailReplay(a,frac){
   if(!a||!a.path||!a.path.length)return;
@@ -530,7 +538,7 @@ function render(){try{syncProUI();renderHeroInfo();}catch(e){}applyLock();let ob
 document.getElementById('proBadge').innerHTML=(function(){try{if(isPro())return '<span class="badge">⭐ PRO</span>';}catch(e){} return state.me?'<span class="badge sr-pro-pill-pulse" style="cursor:pointer" onclick="show(\'pro\')">⭐ VIRAR PRO</span>':'';})();document.getElementById('authBox').innerHTML=state.me?`<b style="font-size:18px">Olá, ${state.me.name} 👋</b><br><span class="mut">${state.me.email} • ${state.me.role=='chave'?'Usuário-Chave 🔑':'Usuário'} • ${isPro()?'PRO ativo ⭐':'Plano Grátis'}</span>`:'<b>Modo visitante 👀</b><p class="mut">Explore sem cadastro. Para salvar na nuvem, crie conta.</p>';document.getElementById('keyPanel').style.display=state.me?.role=='chave'?'block':'none';let _sc=document.getElementById('supabaseCard');if(_sc)_sc.style.display=state.me?.role=='chave'?'block':'none';let _ha=document.getElementById('headerAvatar');if(_ha)_ha.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';let _pa=document.getElementById('profileAvatar');if(_pa)_pa.innerHTML=state.me?.photo?'<img src="'+state.me.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤';document.getElementById('loginForm').style.display=state.me?'none':'block';
 document.getElementById('feed').innerHTML=acts.slice(0,3).map(a=>`<div class="feed-item" onclick="openDetail(${a.id})" style="cursor:pointer"><div style="font-size:28px">${a.sport=='Corrida'?'🏃':a.sport=='Pedalada'?'🚴':'💪'}</div><div style="flex:1"><b>${a.title}</b><div class="mut">${a.dist} km • ${fmt(a.time)} • ${a.avg} km/h • ${a.cal} kcal</div></div><button class="btn btn-g btn-sm" onclick="event.stopPropagation();openDetail(${a.id})">✏️ Editar</button><button class="btn btn-g btn-sm" style="background:#3A1111;border-color:#661111" data-del="${a.id}">🗑️ Excluir</button></div>`).join('')||'<p class="mut">Sem atividades ainda. Aperte COMEÇAR AGORA!</p>';
 let histEmpty='<div class="card" style="text-align:center"><canvas id="histEmptyChart" width="520" height="200" style="width:100%;border-radius:12px;background:#0F0F16"></canvas><p style="font-size:18px;margin:14px 0 4px">Você ainda não realizou nenhuma atividade física.</p><p class="mut">Grave sua primeira corrida e ela vai aparecer aqui com vídeo, mapa e todos os dados.</p><button class="btn btn-o" onclick="openRecordTab(this)">▶ COMEÇAR AGORA</button></div>';
-document.getElementById('histList').innerHTML=acts.length?acts.map(a=>{let d=new Date(a.date);let st=a.startTime?new Date(a.startTime):null;let paceStr=Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0');return `<div class="card hist-card" onclick="openDetail(${a.id})" style="cursor:pointer"><div style="display:flex;gap:10px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:#222;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;font-size:22px">${state.me&&state.me.photo?'<img src="'+state.me.photo+'" style="width:44px;height:44px;border-radius:50%;object-fit:cover">':'👤'}</div><div style="flex:1;min-width:0"><b>${(state.me&&state.me.name)||'Você'}</b><div class="mut" style="font-size:12px">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} às ${st?st.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'--:--'} • Itacarambi, Minas Gerais</div></div><span class="chip">${a.sport}</span></div><b style="font-size:20px;display:block;margin:10px 0 6px">${a.title}</b><div style="display:flex;gap:18px;margin:4px 0 10px"><div><div class="mut" style="font-size:11px">Distância</div><b>${a.dist} km</b></div><div><div class="mut" style="font-size:11px">Ritmo</div><b>${paceStr} /km</b></div><div><div class="mut" style="font-size:11px">Tempo</div><b>${fmt(a.time)}</b></div></div><div class="histMap" data-id="${a.id}" style="position:relative;width:100%;height:230px;border-radius:12px;overflow:hidden;background:#0A0A0A;margin:6px 0;cursor:pointer" onclick="event.stopPropagation();openDetail(${a.id})"><button onclick="event.stopPropagation();srPlayHistRoute(${a.id},this)" title="Ver percurso animado" style="position:absolute;left:10px;bottom:10px;z-index:800;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;border:2px solid #fff;font-size:18px;cursor:pointer">▶</button></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g btn-sm" style="flex:1;${(state._likedActs&&state._likedActs[a.id])?'background:#3A1A00':''}" onclick="event.stopPropagation();srLikeAct(${a.id},this)">👍 <span>${(state._likedActs&&state._likedActs[a.id])?'1':'0'}</span></button><button class="btn btn-g btn-sm" style="flex:1" onclick="event.stopPropagation();srCommentAct(${a.id})">💬 Comentar</button><button class="btn btn-g btn-sm" style="flex:1" onclick="event.stopPropagation();srShareAct(${a.id})">↗ Compartilhar</button></div><div class="row" style="margin-top:8px"><button class="btn btn-o" onclick="event.stopPropagation();openRouteVideo3D(${a.id})">🎬 Ver vídeo</button><button class="btn btn-g" onclick="event.stopPropagation();viewAct(${a.id})">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" onclick="event.stopPropagation();askDelete(${a.id})">🗑️ Excluir</button></div></div>`;}).join(''):histEmpty;setTimeout(drawHistMaps,60);
+document.getElementById('histList').innerHTML=acts.length?acts.map(a=>{let d=new Date(a.date);let st=a.startTime?new Date(a.startTime):null;let paceStr=Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0');return `<div class="card hist-card" onclick="openDetail(${a.id})" style="cursor:pointer"><div style="display:flex;gap:10px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:#222;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;font-size:22px">${state.me&&state.me.photo?'<img src="'+state.me.photo+'" style="width:44px;height:44px;border-radius:50%;object-fit:cover">':'👤'}</div><div style="flex:1;min-width:0"><b>${(state.me&&state.me.name)||'Você'}</b><div class="mut" style="font-size:12px">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} às ${st?st.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'--:--'} • Itacarambi, Minas Gerais</div></div><span class="chip">${a.sport}</span></div><b style="font-size:20px;display:block;margin:10px 0 6px">${a.title}</b><div style="display:flex;gap:18px;margin:4px 0 10px"><div><div class="mut" style="font-size:11px">Distância</div><b>${a.dist} km</b></div><div><div class="mut" style="font-size:11px">Ritmo</div><b>${paceStr} /km</b></div><div><div class="mut" style="font-size:11px">Tempo</div><b>${fmt(a.time)}</b></div></div><div class="histMap" data-id="${a.id}" style="position:relative;width:100%;height:230px;border-radius:12px;overflow:hidden;background:#0A0A0A;margin:6px 0;cursor:pointer" onclick="event.stopPropagation();openDetail(${a.id})"><button onclick="event.stopPropagation();srPlayHistRoute(${a.id},this)" title="Ver percurso animado" style="position:absolute;left:10px;bottom:10px;z-index:800;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;border:2px solid #fff;font-size:18px;cursor:pointer">▶</button></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g btn-sm" style="flex:1;${(state._likedActs&&state._likedActs[a.id])?'background:#3A1A00':''}" onclick="event.stopPropagation();srLikeAct(${a.id},this)">👍 <span>${(state._likedActs&&state._likedActs[a.id])?'1':'0'}</span></button><button class="btn btn-g btn-sm" style="flex:1" onclick="event.stopPropagation();srCommentAct(${a.id})">💬 Comentar</button><button class="btn btn-g btn-sm" style="flex:1" onclick="event.stopPropagation();srShareAct(${a.id})">↗ Compartilhar</button></div><div class="row" style="margin-top:8px"><button class="btn btn-o" onclick="event.stopPropagation();mlOpenVideo(${a.id})">🌄 Vídeo 3D • MapLibre</button><button class="btn btn-g" onclick="event.stopPropagation();viewAct(${a.id})">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" onclick="event.stopPropagation();askDelete(${a.id})">🗑️ Excluir</button></div></div>`;}).join(''):histEmpty;setTimeout(drawHistMaps,60);
 document.getElementById('sportList').innerHTML=['Corrida','Pedalada','Caminhada','Musculação','Natação','Trilha','Yoga'].map(s=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">${s}</b><button class="btn btn-o btn-sm" onclick="startQuick('${s}')">▶ Início</button></div>`).join('');
 if(state.me?.role=='chave')document.getElementById('usersList').innerHTML=state.users.length?state.users.map((u,i)=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid #222"><span style="flex:1;min-width:0"><b>${u.name}</b><br><span class="mut">${u.email} • ${u.role==='chave'?'Usuário-Chave':(u.pro?'PRO ⭐':'Grátis')}</span></span><div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0"><button class="btn ${u.pro?'btn-g':'btn-y'} btn-sm" onclick="togglePro(${i})">${u.pro?'Remover PRO':'Liberar PRO'}</button><button class="btn btn-g btn-sm" onclick="resetUserPassword('${u.email}')">🔑 Trocar senha</button></div></div>`).join(''):'<p class="mut">Nenhum usuário encontrado. Aperte Atualizar lista.</p>';
 }
@@ -1321,7 +1329,8 @@ async function drawRouteVideoFrame(canvas, act, prog){
 }
 // ===== NOVO: player 3D interativo — abre o vídeo da atividade =====
 var _rv3d={map:null, timer:null, frac:0, marker:null, poly:null, rot:0};
-function openRouteVideo3D(id){
+function openRouteVideo3D(id){ return mlOpenVideo(id); }
+function openRouteVideo3D_OLD(id){
   var a = state.acts.find(function(x){ return String(x.id)===String(id); }) || window._current || (state.acts && state.acts[0]);
   if(!a || !a.path || a.path.length<2){ alert('Atividade sem rota GPS.'); return; }
   window._current=a;
@@ -1376,7 +1385,7 @@ function rv3dPanoramic(){
   var a=window._current; if(!a||!_rv3d.map||!_rv3d.pts) return;
   _rv3d.panoramic=true; _rv3d.follow=false;
   var el=document.getElementById('routeVideoMap');
-  if(el){ el.style.transform='perspective(1000px) rotateX(58deg) scale(1.55)'; el.style.transformOrigin='50% 100%'; el.style.width='100%'; el.style.height='130%'; el.style.top='-15%'; }
+  if(el){ /* CSS 3D removido: quebra o MapLibre */ el.style.transformOrigin='50% 100%'; el.style.width='100%'; el.style.height='130%'; el.style.top='-15%'; }
   // Passo 1 - panorâmica: mostra a rota inteira de longe, de cima, em HD
   try{ _rv3d.map.fitBounds(L.latLngBounds(_rv3d.pts),{padding:[40,40],maxZoom:14}); }catch(e){}
   try{ if(_rv3d.timer){clearInterval(_rv3d.timer);_rv3d.timer=null;} }catch(e){}
@@ -1409,7 +1418,7 @@ function rv3dSetFrac(f){
   try{ _rv3d.shadow.setLatLngs(shown); if(_rv3d.polyWhite) _rv3d.polyWhite.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng([lat,lng]); }catch(e){}
   if(_rv3d.follow){
     try{ _rv3d.map.panTo([lat,lng],{animate:false}); }catch(e){}
-    if(_rv3d.panoramic && idx<n-1){ var _p1=_rv3d.pts[idx], _p2=_rv3d.pts[idx+1]; var _brg=Math.atan2((_p2[1]-_p1[1])*Math.cos(_p1[0]*Math.PI/180),(_p2[0]-_p1[0]))*180/Math.PI; var _el2=document.getElementById('routeVideoMap'); if(_el2){ _el2.style.transform='perspective(1000px) rotateX(58deg) scale(1.55) rotate('+(-_brg)+'deg)'; } } if(idx<n-1){
+    if(_rv3d.panoramic && idx<n-1){ var _p1=_rv3d.pts[idx], _p2=_rv3d.pts[idx+1]; var _brg=Math.atan2((_p2[1]-_p1[1])*Math.cos(_p1[0]*Math.PI/180),(_p2[0]-_p1[0]))*180/Math.PI; var _el2=document.getElementById('routeVideoMap'); if(_el2){ /* CSS 3D removido */ } } if(idx<n-1){
       var p1=_rv3d.pts[idx], p2=_rv3d.pts[idx+1];
       var brg=Math.atan2((p2[1]-p1[1])*Math.cos(p1[0]*Math.PI/180),(p2[0]-p1[0]))*180/Math.PI;
       _rv3d.rot=-brg; rv3dSetRot(_rv3d.rot);
@@ -1810,102 +1819,111 @@ function srRefreshInfoFacts(force){
 .mbox-lab,.mbox-val,.mbox-app{text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 3px #000}
 </style>
 <script>
-function srDetailMapLayer(mode){if(!_detailMap||!window._detailBase)return;try{_detailMap.removeLayer(window._detailBase);}catch(e){}let url='',opt={maxZoom:19,attribution:'© OpenStreetMap • © Esri'};if(mode==='sat'){url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';}else if(mode==='hibrido'){url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';}else if(mode==='relevo'){url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';}else{url='https://tile.openstreetmap.org/{z}/{x}/{y}.png';opt={maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'};}window._detailBase=L.tileLayer(url,opt).addTo(_detailMap);if(mode==='hibrido'){L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(_detailMap);}try{localStorage.setItem('sr_detail_map',mode);}catch(e){}}
-let _detailCompassOn=false;
-function srToggleDetailCompass(){_detailCompassOn=!_detailCompassOn;let el=document.getElementById('detailCompassInfo');if(el)el.textContent=_detailCompassOn?'🧭 Bússola ligada — gire o celular, o mapa gira junto.':'🧭 Bússola desligada.';if(_detailCompassOn){if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}}}
-if(window.DeviceOrientationEvent){window.addEventListener('deviceorientationabsolute',function(e){let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null);if(h==null)return;window._srHeading=h;document.querySelectorAll('.sr-runner-cursor').forEach(function(c){c.style.transform='rotate('+h+'deg)';});if(_detailCompassOn){let info=document.getElementById('detailCompassInfo');if(info)info.textContent='🧭 '+Math.round(h)+'° — gire o celular, o mapa gira junto.';}if(window._liveCompassOn&&map){let c=document.getElementById('liveCompassInfo');if(c)c.textContent='🧭 '+Math.round(h)+'°';}},true);}
-// Bússola no mapa ao vivo: botão injetado na tela Gravar
-function srToggleLiveCompass(){window._liveCompassOn=!window._liveCompassOn;let c=document.getElementById('liveCompassInfo');if(c)c.textContent=window._liveCompassOn?'🧭 Bússola ligada — gire o celular':'🧭 Bússola desligada';if(window._liveCompassOn&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}if(!window._liveCompassOn){}}
-setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return;let d=document.createElement('div');d.className='row';d.style.marginTop='8px';d.innerHTML='<button class="btn btn-g btn-sm" onclick="srToggleLiveCompass()">🧭 Bússola — girar mapa</button><span class="mut" id="liveCompassInfo">🧭 Bússola desligada</span>';let mp=document.getElementById('map');if(mp&&mp.parentNode)mp.parentNode.insertBefore(d,mp.nextSibling);},800);
-// Clicar no mapa da atividade abre o vídeo animado 3D (sem atrapalhar arrastar/zoom: só abre com clique longo? usa duplo clique)
-setTimeout(function(){let el=document.getElementById('detailMap');if(el)el.addEventListener('dblclick',function(){if(window._current)openRouteVideo3D(window._current.id);});},1000);
-</script><style> #routeVideoMap .leaflet-pane{will-change:transform}</style><style>.sr-sat-vivo{filter:saturate(1.35) contrast(1.25) brightness(1.06)} #routeVideoMap{transform:none!important}</style><script>
-/* ===== VÍDEO 3D MAPLIBRE — motor 3D interno, grava MP4 no aparelho (Opção A da pesquisa) ===== */
-let _ml={map:null,rec:null,chunks:[],playing:false,idx:0,timer:null,act:null,stream:null};
-function loadMapLibre(cb){ if(window.maplibregl){ cb(); return; } var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload=cb; s.onerror=function(){ alert('Sem internet para carregar o motor 3D MapLibre. Conecte e tente de novo.'); }; document.head.appendChild(s); }
-function openMLVideo(id){
+function srDetailMapLayer(mode){ }
+function mlStyle(){ return { version:8, sources:{
+  osm:{ type:'raster', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize:256, maxzoom:18 },
+  sat:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
+  terr:{ type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize:256, maxzoom:15, encoding:'terrarium' }
+}, layers:[ { id:'osm', type:'raster', source:'osm' }, { id:'sat', type:'raster', source:'sat' } ] }; }
+function mlClampZoom(m){ if(!m) return; m.on('zoom', function(){ try{ var z=m.getZoom(); if(z>16) m.setZoom(16); if(z<10) m.setZoom(10); }catch(e){} }); m.on('error', function(){}); }
+function mlLoadLib(){ return new Promise(function(res,rej){ if(window.maplibregl){res();return;} var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); var s=document.createElement('script'); s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload=function(){res();}; s.onerror=function(){rej(new Error('Sem internet para carregar o MapLibre'));}; document.head.appendChild(s); }); }
+function mlOpenVideo(id){
   var a=state.acts.find(function(x){return String(x.id)===String(id);})||window._current||(state.acts&&state.acts[0]);
-  if(!a||!a.path||a.path.length<2){ alert('Atividade sem rota GPS.'); return; }
-  _ml.act=a;
+  if(!a||!a.path||a.path.length<2){alert('Atividade sem rota GPS.');return;}
+  _mlAct=a; window._current=a;
   var m=document.getElementById('mlVideoModal');
   if(!m){
     m=document.createElement('div'); m.id='mlVideoModal';
     m.style.cssText='position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column';
-    m.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111"><button class="btn btn-g btn-sm" onclick="mlClose()">✖</button><b style="flex:1;text-align:center;color:#fff">VÍDEO 3D • MAPLIBRE</b><span style="color:#FF6A00;font-size:12px;font-weight:800">HD • 3D</span></div>'
-    +'<div id="mlMapWrap" style="position:relative;flex:1;overflow:hidden"><div id="mlMap" style="position:absolute;inset:0"></div>'
+    m.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111"><button class="btn btn-g btn-sm" onclick="mlClose()">✖</button><b style="flex:1;text-align:center;color:#fff">VÍDEO 3D • MAPLIBRE</b><span style="color:#FF9F1C;font-weight:800;font-size:12px">HD • 3D</span><span class="mut" id="mlStatus" style="font-size:11px">Pronto</span></div>'
+    +'<div style="position:relative;flex:1;overflow:hidden;background:#000"><div id="mlMap" style="position:absolute;inset:0"></div>'
     +'<div style="position:absolute;top:10px;left:0;right:0;z-index:10;text-align:center;pointer-events:none"><div id="mlTitle" style="font-size:20px;font-weight:900;color:#fff;text-shadow:0 2px 8px #000"></div></div>'
-    +'<div style="position:absolute;top:48px;left:0;right:0;z-index:10;display:flex;gap:8px;justify-content:center;pointer-events:none"><div style="flex:1;max-width:170px;text-align:center;text-shadow:0 2px 8px #000"><div id="mlPace" style="font-size:28px;font-weight:800;color:#fff">--:--</div><div style="font-size:10px;color:#ddd">RITMO /KM</div></div><div style="flex:1;max-width:170px;text-align:center;text-shadow:0 2px 8px #000"><div id="mlDist" style="font-size:28px;font-weight:800;color:#fff">0,00 km</div><div style="font-size:10px;color:#ddd">DISTÂNCIA</div></div><div style="flex:1;max-width:170px;text-align:center;text-shadow:0 2px 8px #000"><div id="mlElev" style="font-size:28px;font-weight:800;color:#fff">0 m</div><div style="font-size:10px;color:#ddd">ELEVAÇÃO</div></div></div>'
-    +'<div id="mlRecBadge" style="display:none;position:absolute;top:10px;right:10px;z-index:20;background:#E11;color:#fff;padding:6px 10px;border-radius:999px;font-weight:800;font-size:12px">● GRAVANDO</div></div>'
-    +'<div style="padding:10px;background:#111;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-o btn-sm" onclick="mlPlay()">▶ Ver prévia 3D</button><button class="btn btn-g btn-sm" onclick="mlStartRecord()">● Gravar MP4</button><button class="btn btn-g btn-sm" onclick="mlStopRecord()">■ Parar e Salvar</button><button class="btn btn-g btn-sm" onclick="mlShare()">↗ Compartilhar</button><input id="mlSeek" type="range" min="0" max="1000" value="0" style="flex:1;min-width:120px" oninput="mlSeek(this.value/1000)"></div>';
+    +'<div style="position:absolute;top:56px;left:0;right:0;z-index:10;display:flex;gap:8px;justify-content:center;pointer-events:none">'
+    +'<div style="flex:1;max-width:180px;text-align:center;text-shadow:0 2px 10px #000"><div id="mlPace" style="font-size:28px;font-weight:800;color:#fff">--:--</div><div style="font-size:10px;color:#ddd">RITMO /KM</div></div>'
+    +'<div style="flex:1;max-width:180px;text-align:center;text-shadow:0 2px 10px #000"><div id="mlDist" style="font-size:28px;font-weight:800;color:#fff;white-space:nowrap">0,00 km</div><div style="font-size:10px;color:#ddd">DISTÂNCIA</div></div>'
+    +'<div style="flex:1;max-width:180px;text-align:center;text-shadow:0 2px 10px #000"><div id="mlElev" style="font-size:28px;font-weight:800;color:#fff">0 m</div><div style="font-size:10px;color:#ddd">ELEVAÇÃO</div></div></div></div>'
+    +'<div style="padding:10px;background:#111;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn btn-o btn-sm" onclick="mlPlay()">▶ Ver prévia 3D</button><button class="btn btn-g btn-sm" onclick="mlPlayRecord()">● Gravar MP4</button><button class="btn btn-g btn-sm" onclick="mlStopRecord()">■ Parar e Salvar</button><button id="mlShareBtn" style="display:none" class="btn btn-g btn-sm" onclick="mlShare()">↗ Compartilhar</button><a id="mlDownload" style="display:none" class="btn btn-o btn-sm" download="speedrun-rota-3d.mp4">⬇ Baixar MP4</a><input id="mlSeek" type="range" min="0" max="1000" value="0" style="flex:1;min-width:120px" oninput="mlSeek(this.value/1000)"><span class="mut" id="mlTime" style="font-size:12px">00:00</span></div>';
     document.body.appendChild(m);
   }
   m.style.display='flex';
-  document.getElementById('mlTitle').textContent=(a.title||a.sport||'Corrida');
-  loadMapLibre(function(){ mlInitMap(a); });
+  document.getElementById('mlTitle').textContent=a.title||a.sport||'Speed Run';
+  document.getElementById('mlStatus').textContent='Carregando mapa 3D…';
+  mlLoadLib().then(function(){ mlInitMap(a); }).catch(function(e){ alert(e.message); });
 }
+function mlClose(){ try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} _mlPlaying=false; var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none'; }
 function mlInitMap(a){
-  var pts=a.path.map(function(p){return [p.lng,p.lat];});
-  if(_ml.map){ try{_ml.map.remove();}catch(e){} _ml.map=null; }
-  var map=new maplibregl.Map({ container:'mlMap', style:{ version:8, sources:{ 'sat':{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 }, 'dem':{ type:'raster-dem', tiles:['https://demotiles.maplibre.org/terrain-tiles/{z}/{x}/{y}.png'], tileSize:256, maxzoom:14 } }, layers:[{ id:'sat', type:'raster', source:'sat' }] }, center:pts[0], zoom:16, pitch:60, bearing:0, maxZoom:18, minZoom:10, antialias:true, preserveDrawingBuffer:true });
-  _ml.map=map; _ml.pts=pts;
-  map.on('load',function(){
-    try{ map.setTerrain({source:'dem', exaggeration:1.4}); }catch(e){}
-    // Rota 3D: contorno preto + branco + laranja, bem contrastada
-    map.addSource('rota',{ type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:pts } } });
-    map.addLayer({ id:'rota-preto', type:'line', source:'rota', paint:{ 'line-color':'#000', 'line-width':14, 'line-cap':'round', 'line-join':'round' } });
-    map.addLayer({ id:'rota-branco', type:'line', source:'rota', paint:{ 'line-color':'#fff', 'line-width':10, 'line-cap':'round', 'line-join':'round' } });
-    map.addLayer({ id:'rota-laranja', type:'line', source:'rota', paint:{ 'line-color':'#FF6A00', 'line-width':7, 'line-cap':'round', 'line-join':'round' } });
-    // Cursor estilo Strava
-    var el=document.createElement('div'); el.style.cssText='width:26px;height:26px;border-radius:50%;background:#FF6A00;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6)';
-    _ml.marker=new maplibregl.Marker({element:el}).setLngLat(pts[0]).addTo(map);
-    // Começa com panorâmica da rota inteira
-    try{ map.fitBounds(new maplibregl.LngLatBounds(pts[0],pts[0]).extend(pts[pts.length-1]),{padding:60,maxZoom:14}); }catch(e){}
-    _ml.cum=[0]; for(var i=1;i<a.path.length;i++){ _ml.cum.push(_ml.cum[i-1]+hav(a.path[i-1],a.path[i])); }
-    _ml.idx=0; mlUpdate(0);
+  var el=document.getElementById('mlMap'); if(!el) return;
+  try{ if(_mlMap) _mlMap.remove(); }catch(e){}
+  var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
+  _mlMap=new maplibregl.Map({ container:'mlMap', style:mlStyle(), center:coords[0], zoom:14, pitch:60, bearing:0, maxZoom:16, minZoom:10, maxPitch:60, minPitch:0, preserveDrawingBuffer:true, dragRotate:true, touchZoomRotate:true, touchPitch:true, fadeDuration:0 });
+  mlClampZoom(_mlMap);
+  _mlMap.on('movestart', function(){ if(_mlMap._autoCam){ _mlUserHold=true; } });
+  _mlMap.on('load', function(){
+    try{ _mlMap.setTerrain({ source:'terr', exaggeration:1.2 }); }catch(e){}
+    _mlMap.addSource('rota-full', { type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
+    _mlMap.addLayer({ id:'rota-sombra', type:'line', source:'rota-full', paint:{ 'line-color':'#000', 'line-width':10, 'line-opacity':0.9 } });
+    _mlMap.addLayer({ id:'rota-branca', type:'line', source:'rota-full', paint:{ 'line-color':'#fff', 'line-width':7, 'line-opacity':1 } });
+    _mlMap.addLayer({ id:'rota', type:'line', source:'rota-full', paint:{ 'line-color':'#FF6A00', 'line-width':5, 'line-opacity':1 } });
+    _mlMap.addSource('rota-feita', { type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:[coords[0]] } } });
+    _mlMap.addLayer({ id:'rota-feita-sombra', type:'line', source:'rota-feita', paint:{ 'line-color':'#000', 'line-width':12, 'line-opacity':1 } });
+    _mlMap.addLayer({ id:'rota-feita', type:'line', source:'rota-feita', paint:{ 'line-color':'#FF6A00', 'line-width':8, 'line-opacity':1 } });
+    var cur=document.createElement('div'); cur.style.cssText='width:26px;height:26px;border-radius:50%;background:#FF6A00;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6)';
+    _mlMap._mlCursor=new maplibregl.Marker({ element:cur }).setLngLat(coords[0]).addTo(_mlMap);
+    _mlIdx=0; _mlPlaying=false; _mlUserHold=false;
+    document.getElementById('mlStatus').textContent='Mapa 3D pronto — aperte Ver prévia 3D';
+    var b=new maplibregl.LngLatBounds(); coords.forEach(function(c){ b.extend(c); });
+    _mlMap.fitBounds(b,{ padding:60, maxZoom:14, duration:1200 });
   });
 }
-function mlHeading(i){ var p=_ml.pts; if(i>=p.length-1) return 0; var a=p[i], b=p[i+1]; return Math.atan2((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),(b[1]-a[1]))*180/Math.PI; }
-function mlUpdate(frac){
-  var a=_ml.act; if(!a||!_ml.pts) return;
-  var n=_ml.pts.length; var pos=frac*(n-1), idx=Math.min(n-2,Math.floor(pos)), fr=pos-idx;
-  var lng=_ml.pts[idx][0]+(_ml.pts[idx+1][0]-_ml.pts[idx][0])*fr, lat=_ml.pts[idx][1]+(_ml.pts[idx+1][1]-_ml.pts[idx][1])*fr;
-  _ml.idx=idx;
-  if(_ml.marker) _ml.marker.setLngLat([lng,lat]);
-  // Câmera 3D: pitch 60, bearing seguindo a direção, zoom 16-17 — visão panorâmica de lado
-  if(_ml.map && _ml.playing){ try{ _ml.map.easeTo({ center:[lng,lat], bearing:mlHeading(idx), pitch:60, zoom:16.5, duration:120, easing:function(x){return x;} }); }catch(e){} }
-  var dKm=(_ml.cum[idx]||0)+((_ml.cum[idx+1]-_ml.cum[idx])||0)*fr;
-  var tSec=(a.time||0)*(idx/Math.max(1,n-1)); var pace=dKm>0.01?tSec/dKm:0;
-  var el=document.getElementById('mlDist'); if(el) el.textContent=dKm.toFixed(2).replace('.',',')+' km';
-  var pc=document.getElementById('mlPace'); if(pc) pc.textContent=pace?Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0'):'--:--';
-  var ev=document.getElementById('mlElev'); if(ev){ var alt=a.path[idx]&&a.path[idx].alt!=null?a.path[idx].alt:0; ev.textContent=Math.round(alt)+' m'; }
-  var sk=document.getElementById('mlSeek'); if(sk && document.activeElement!==sk) sk.value=Math.round(frac*1000);
+function mlPlay(){ mlPlayInner(false); }
+function mlPlayRecord(){ mlPlayInner(true); }
+function mlPlayInner(doRec){
+  if(!_mlMap||!_mlAct) return;
+  _mlPlaying=true; _mlUserHold=false; _mlMap._autoCam=true;
+  document.getElementById('mlStatus').textContent=doRec?'● Gravando vídeo 3D…':'▶ Prévia 3D — arraste p/ mover, 2 dedos p/ girar';
+  if(doRec) mlStartRecord();
+  _mlStartTime=Date.now();
+  var n=_mlAct.path.length;
+  var step=function(){
+    if(!_mlPlaying) return; if(_mlUserHold){ _mlRAF=requestAnimationFrame(step); return; }
+    _mlIdx+=0.35; // ~30fps, velocidade da câmera
+    if(_mlIdx>=n-1){ _mlIdx=n-1; mlStopRecord(); return; }
+    var i=Math.floor(_mlIdx), f=_mlIdx-i;
+    var p0=_mlAct.path[i], p1=_mlAct.path[Math.min(n-1,i+1)];
+    var lat=p0.lat+(p1.lat-p0.lat)*f, lng=p0.lng+(p1.lng-p0.lng)*f;
+    var brg=Math.atan2((p1.lng-p0.lng)*Math.cos(p0.lat*Math.PI/180),(p1.lat-p0.lat))*180/Math.PI;
+    // Câmera panorâmica de lado: pitch 60, bearing = direção da rota, zoom 16.5, cursor no terço de baixo
+    _mlMap.easeTo({ center:[lng,lat], zoom:16, pitch:60, bearing:brg, duration:80, easing:function(x){return x;} });
+    _mlMap.getSource('rota-feita').setData({ type:'Feature', geometry:{ type:'LineString', coordinates:_mlAct.path.slice(0,i+1).map(function(pt){return [pt.lng,pt.lat];}) } });
+    if(_mlMap._mlCursor) _mlMap._mlCursor.setLngLat([lng,lat]);
+    // Números: distância, ritmo, elevação até aqui
+    var d=0, el=0; for(var k=1;k<=i;k++){ d+=hav(_mlAct.path[k-1],_mlAct.path[k]); var dd=(_mlAct.path[k].alt||0)-(_mlAct.path[k-1].alt||0); if(dd>0.5&&dd<30) el+=dd; }
+    var tSec=_mlAct.time*(i/Math.max(1,n-1)); var pace=d>0.01?tSec/d:0;
+    document.getElementById('mlDist').textContent=d.toFixed(2).replace('.',',')+' km';
+    document.getElementById('mlPace').textContent=pace?Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0'):'--:--';
+    document.getElementById('mlElev').textContent=Math.round(el)+' m';
+    var seek=document.getElementById('mlSeek'); if(seek) seek.value=Math.round(_mlIdx/(n-1)*1000);
+    document.getElementById('mlTime').textContent=new Date(Date.now()-_mlStartTime).toISOString().slice(14,19);
+    _mlRAF=requestAnimationFrame(step);
+  };
+  _mlRAF=requestAnimationFrame(step);
 }
-function mlPlay(){ if(!_ml.map) return; _ml.playing=true; if(_ml.timer) clearInterval(_ml.timer); _ml.frac=_ml.frac||0; if(_ml.frac>=1) _ml.frac=0; _ml.timer=setInterval(function(){ _ml.frac+=0.0035; if(_ml.frac>=1){ _ml.frac=1; clearInterval(_ml.timer); _ml.timer=null; _ml.playing=false; } mlUpdate(_ml.frac); },60); }
-function mlSeek(f){ _ml.frac=f; mlUpdate(f); }
+function mlPause(){ _mlPlaying=false; try{ if(_mlMap) _mlMap._autoCam=false; }catch(e){} document.getElementById('mlStatus').textContent='Pausado'; }
+function mlSeek(f){ if(!_mlAct) return; _mlIdx=Math.floor(f*(_mlAct.path.length-1)); }
 function mlStartRecord(){
-  if(!_ml.map){ alert('Abra o vídeo 3D primeiro.'); return; }
   try{
-    var canvas=_ml.map.getCanvas(); _ml.stream=canvas.captureStream(30);
-    var mime=['video/mp4','video/webm;codecs=vp9','video/webm'].find(function(m){ try{ return window.MediaRecorder && MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })||'';
-    _ml.mime=mime; _ml.chunks=[];
-    _ml.rec=new MediaRecorder(_ml.stream,{ mimeType:mime, videoBitsPerSecond:8000000 });
-    _ml.rec.ondataavailable=function(e){ if(e.data && e.data.size) _ml.chunks.push(e.data); };
-    _ml.rec.onstop=function(){ mlSaveFile(); };
-    _ml.rec.start(250);
-    var b=document.getElementById('mlRecBadge'); if(b) b.style.display='block';
-    _ml.playing=true; mlPlay();
-    alert('● Gravando vídeo 3D em '+(mime||'padrão')+'. Deixe a prévia rodar até o fim e aperte ■ Parar e Salvar.');
-  }catch(e){ alert('Não consegui gravar neste aparelho: '+e.message); }
+    var canvas=_mlMap.getCanvas(); if(!canvas) return;
+    var stream=canvas.captureStream(30);
+    _mlChunks=[];
+    var mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(function(m){ try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;} })||'video/webm';
+    _mlRec=new MediaRecorder(stream,{ mimeType:mime, videoBitsPerSecond:8000000 });
+    _mlRec.ondataavailable=function(e){ if(e.data&&e.data.size) _mlChunks.push(e.data); };
+    _mlRec.onstop=function(){ var blob=new Blob(_mlChunks,{type:mime}); var url=URL.createObjectURL(blob); var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-rota-3d.mp4'; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; _mlMap._mlBlob=blob; _mlMap._mlUrl=url; document.getElementById('mlStatus').textContent='✅ MP4 pronto — Baixar ou Compartilhar'; };
+    _mlRec.start(200);
+  }catch(e){ document.getElementById('mlStatus').textContent='Gravação não suportada neste aparelho: '+e.message; }
 }
-function mlStopRecord(){ try{ if(_ml.rec && _ml.rec.state!=='inactive') _ml.rec.stop(); }catch(e){} try{ if(_ml.stream) _ml.stream.getTracks().forEach(function(tr){tr.stop();}); }catch(e){} var b=document.getElementById('mlRecBadge'); if(b) b.style.display='none'; }
-function mlSaveFile(){
-  if(!_ml.chunks.length){ alert('Nenhum quadro gravado. Aperte ● Gravar e deixe rodar.'); return; }
-  var ext=_ml.mime && _ml.mime.indexOf('mp4')>=0 ? 'mp4' : 'webm';
-  var blob=new Blob(_ml.chunks,{ type:_ml.mime||'video/webm' });
-  _ml.blob=blob; _ml.blobUrl=URL.createObjectURL(blob);
-  var a=document.createElement('a'); a.href=_ml.blobUrl; a.download='speedrun-rota-3d.'+ext; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); },800);
-  alert('✅ Vídeo 3D salvo como speedrun-rota-3d.'+ext+' — procure em Downloads / Galeria. Se for .webm, ele abre no WhatsApp / Instagram do mesmo jeito.');
+function mlStopRecord(){ _mlPlaying=false; try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} }
+async function mlShare(){
+  try{ var blob=_mlMap&&_mlMap._mlBlob; if(!blob) return; var file=new File([blob],'speedrun-rota-3d.mp4',{type:'video/mp4'}); if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({ files:[file], title:'Speed Run — Minha rota 3D', text:'Minha rota em 3D no Speed Run' }); } else { var dl=document.getElementById('mlDownload'); if(dl) dl.click(); } }catch(e){ var dl=document.getElementById('mlDownload'); if(dl) dl.click(); }
 }
-function mlShare(){ if(!_ml.blob){ alert('Grave primeiro: ● Gravar MP4 e depois ■ Parar e Salvar.'); return; } try{ var f=new File([_ml.blob],'speedrun-rota-3d.'+((_ml.mime&&_ml.mime.indexOf('mp4')>=0)?'mp4':'webm'),{type:_ml.blob.type}); if(navigator.share && navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({ files:[f], title:'Minha rota 3D • Speed Run' }).catch(function(){}); } else { var a=document.createElement('a'); a.href=_ml.blobUrl; a.download=f.name; a.click(); } }catch(e){ alert('Compartilhamento não disponível neste aparelho — o arquivo já foi baixado.'); } }
-function mlClose(){ try{ if(_ml.timer) clearInterval(_ml.timer); }catch(e){} try{ mlStopRecord(); }catch(e){} _ml.playing=false; var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none'; }
 </script></body></html>
