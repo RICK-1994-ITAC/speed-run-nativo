@@ -353,11 +353,25 @@ function srSimplifyPath(pts,tol){try{if(!pts||pts.length<3)return pts;var keep=n
 function srDownloadText(fn,txt,mime){try{var b=new Blob([txt],{type:mime||'text/plain'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){try{URL.revokeObjectURL(u);a.remove();}catch(e){}},800);}catch(e){alert('Não consegui exportar.');}}
 function srExportGPX(id){var a=state.acts.find(function(x){return String(x.id)===String(id)});if(!a||!a.path)return;var g='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Speed Run"><trk><name>'+(a.title||a.sport)+'</name><trkseg>';(a.path||[]).forEach(function(p){g+='<trkpt lat="'+p.lat+'" lon="'+p.lng+'">'+(p.alt!=null?'<ele>'+p.alt+'</ele>':'')+'<time>'+new Date(p.t||Date.now()).toISOString()+'</time></trkpt>';});g+='</trkseg></trk></gpx>';srDownloadText('speedrun-'+id+'.gpx',g,'application/gpx+xml');}
 function srExportGeoJSON(id){var a=state.acts.find(function(x){return String(x.id)===String(id)});if(!a||!a.path)return;var gj={type:'Feature',properties:{sport:a.sport,dist:a.dist,time:a.time,pace:a.pace,elevGain:a.elevGain||0,date:a.date},geometry:{type:'LineString',coordinates:(a.path||[]).map(function(p){return [p.lng,p.lat,p.alt!=null?p.alt:0];})}};srDownloadText('speedrun-'+id+'.geojson',JSON.stringify(gj),'application/geo+json');}
+
+function drawDetailMapLeaflet(a){
+  try{
+    var el=document.getElementById('detailMap'); if(!el) return; el.innerHTML='';
+    if(!a.path||!a.path.length) return;
+    var pts=a.path.map(function(q){ return [q.lat,q.lng]; });
+    if(_detailMap){ try{ _detailMap.remove(); }catch(e){} }
+    _detailMap=L.map(el,{scrollWheelZoom:true,zoomControl:true,minZoom:10,maxZoom:18}).fitBounds(pts,{padding:[20,20]});
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:18}).addTo(_detailMap);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,maxNativeZoom:18}).addTo(_detailMap);
+    L.polyline(pts,{color:'#FF0000',weight:7}).addTo(_detailMap);
+  }catch(e){}
+}
 function drawDetailMap(a){try{
   let el=document.getElementById('detailMap');el.innerHTML='';
   if(!a.path||!a.path.length){el.innerHTML='<p class="mut" style="padding:16px">Sem rota GPS.</p>';return;}
   if(_detailMap){try{_detailMap.remove();}catch(err){}}
   let pts=a.path.map(p=>[p.lat,p.lng]);
+   if(!window.maplibregl){ try{ mlLoadLib().then(function(){ drawDetailMap(a); }).catch(function(){ drawDetailMapLeaflet(a); }); }catch(e){ drawDetailMapLeaflet(a); } return; }
    var _mlReady = !!window.maplibregl;
    if(_mlReady){
      try{
@@ -379,7 +393,7 @@ function drawDetailMap(a){try{
        });
      }catch(err){ _detailMap=null; }
      if(_detailMap){ _detailReplayFrac=0; updateDetailReplay(a,0); }
-       setTimeout(()=>{try{ if(_detailMap&&_detailMap.resize) _detailMap.resize(); else if(_detailMap&&_detailMap.invalidateSize) _detailMap.invalidateSize(); }catch(err){}},300);
+       setTimeout(()=>{try{ if(_detailMap&&_detailMap.resize) _detailMap.resize(); }catch(err){}},300);
    }
 }catch(err){}}
 function updateDetailReplay(a,frac){
@@ -621,10 +635,10 @@ window._actVideos={};
 function downscaleImg(canvas,w,h){let c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(canvas,0,0,w,h);return c.toDataURL('image/jpeg',0.72);}
 async function buildRouteVideoBlob(act){return new Promise(async(res)=>{let c=document.createElement('canvas');c.width=1080;c.height=1920;let stream=c.captureStream(30);let rec=null;try{rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9'});}catch(e){try{rec=new MediaRecorder(stream,{mimeType:'video/webm'});}catch(e2){res(null);return;}}let chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{res(URL.createObjectURL(new Blob(chunks,{type:'video/webm'})));};rec.start();for(let i=0;i<=240;i++){ await drawRouteVideoFrame(c,act,i/240); await new Promise(r=>setTimeout(r,50)); }
   rec.stop();});}
-async function generateActMedia(act){try{let c=document.createElement('canvas');await drawRealFrame(c,act,1);act.imgBlack=downscaleImg(c,540,960);if(act.path&&act.path.length>1){let c2=document.createElement('canvas');await drawFlyoverFrame(c2,act,1);act.imgSat=downscaleImg(c2,540,960);}saveQuiet();/* Vídeo automático agora é só MapLibre: sem buildRouteVideoBlob, sem vídeo normal */ act.videoReady=true; saveQuiet(); render();}catch(e){console.log('media auto',e);}}
+async function generateActMedia(act){try{let c=document.createElement('canvas');await drawRealFrame(c,act,1);act.imgBlack=downscaleImg(c,540,960);/* sem flyover automático pesado — a imagem do mapa vem do MapLibre na hora */saveQuiet();/* Vídeo automático agora é só MapLibre: sem buildRouteVideoBlob, sem vídeo normal */ act.videoReady=true; saveQuiet(); render();}catch(e){console.log('media auto',e);}}
 async function makeRouteVideo(){let a=window._current||state.acts[0];if(!a?.path?.length){alert('Faça uma atividade com GPS primeiro.');return;}let vo=document.getElementById('videoOut');let vo2=document.getElementById('videoOut2');let showUrl=(url)=>{let html=`<video controls style="width:100%;border-radius:12px" src="${url}"></video><button class="btn btn-o" style="margin-top:8px" onclick="srSaveUrlToGallery('${url}','speedrun-${a.id}.webm')">⬇ BAIXAR VÍDEO (galeria)</button>`;if(vo)vo.innerHTML=html;if(vo2)vo2.innerHTML=html;};if(window._actVideos[a.id]){showUrl(window._actVideos[a.id]);return;}if(vo)vo.innerHTML='<p class="mut">⏳ Gerando vídeo do percurso...</p>';let url=await buildRouteVideoBlob(a);if(!url){alert('Não foi possível gerar o vídeo. Tente de novo.');return;}window._actVideos[a.id]=url;a.videoReady=true;saveQuiet();showUrl(url);}
-function renderDetailMedia(a){let h='<div class="card"><h3>🎬 Vídeo e imagens da rota</h3>';if(a.imgSat)h+='<p class="mut">🛰️ Satélite</p><img src="'+a.imgSat+'" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:10px">';if(a.imgBlack)h+='<p class="mut">⬛ Fundo preto</p><img src="'+a.imgBlack+'" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:10px">';h+='<div id="detailVideoBox">';if(window._actVideos[a.id]){h+='<video controls style="width:100%;border-radius:12px" src="'+window._actVideos[a.id]+'"></video>';}else{h+='<p class="mut" id="detailVideoMsg">⏳ Vídeo sendo gerado automaticamente...</p>';}h+='</div></div>';return h;}
-function ensureActVideo(a){if(!a.path||!a.path.length||window._actVideos[a.id])return;buildRouteVideoBlob(a).then(url=>{if(!url)return;window._actVideos[a.id]=url;a.videoReady=true;saveQuiet();let box=document.getElementById('detailVideoBox');if(box)box.innerHTML='<video controls style="width:100%;border-radius:12px" src="'+url+'"></video>';});}
+function renderDetailMedia(a){let h='<div class="card"><h3>🎬 Vídeo e imagens da rota</h3>';if(a.imgSat)h+='<p class="mut">🛰️ Satélite</p><img src="'+a.imgSat+'" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:10px">';if(a.imgBlack)h+='<p class="mut">⬛ Fundo preto</p><img src="'+a.imgBlack+'" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:10px">';h+='<div id="detailVideoBox">';if(window._actVideos[a.id]){h+='<video controls style="width:100%;border-radius:12px" src="'+window._actVideos[a.id]+'"></video>';}else{h+='<button class="btn btn-o" onclick="mlOpenVideo('+a.id+')">🎬 Abrir Vídeo 3D MapLibre — assistir e baixar MP4 na hora</button><p class="mut" style="margin-top:8px">Sem espera: o vídeo é gerado na hora, dentro do app.</p>';}h+='</div></div>';return h;}
+function ensureActVideo(a){return;/* sem vídeo automático — o vídeo é gerado na hora pelo MapLibre */ buildRouteVideoBlob(a).then(url=>{if(!url)return;window._actVideos[a.id]=url;a.videoReady=true;saveQuiet();let box=document.getElementById('detailVideoBox');if(box)box.innerHTML='<video controls style="width:100%;border-radius:12px" src="'+url+'"></video>';});}
 async function exportTransparent(){let a=window._current||state.acts[0];if(!a||!a.path||!a.path.length){alert('Sem rota ainda.');return;}let c=document.getElementById('routeCanvas');await drawRealFrame(c,a,1);let blob=await new Promise(function(r){c.toBlob(r,'image/png');});if(blob)await srSaveImageBlob(blob,'speedrun-'+a.id+'.png');alert('✅ Imagem salva! No menu de compartilhar, escolha "Salvar na galeria".');}
 let montageBox={x:50,y:50,scale:1,scaleX:1,scaleY:1};
 let montagePhotoImg=null;let montageMode='photo';
@@ -1873,20 +1887,19 @@ setTimeout(function(){let el=document.getElementById('detailMap');if(el)el.addEv
 let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=null, _mlIdx=0, _mlPlaying=false, _mlStartTime=0;
 
 function mlBestStyle(){
-  return { version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  return { version:8,
     sources:{
-      vet:{ type:'vector', url:'https://tiles.openfreemap.org/tiles.json' },
+      osm:{ type:'raster', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize:256, maxzoom:19 },
       sat:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
       ruas:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
       nomes:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
       hill:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 }
     },
     layers:[
-      { id:'bg', type:'background', paint:{ 'background-color':'#1a1a1a' } },
+      { id:'bg', type:'background', paint:{ 'background-color':'#2b2b2b' } },
+      { id:'osm', type:'raster', source:'osm', paint:{ 'raster-resampling':'linear', 'raster-fade-duration':0 } },
       { id:'sat', type:'raster', source:'sat', paint:{ 'raster-resampling':'linear', 'raster-fade-duration':0 } },
       { id:'hill', type:'raster', source:'hill', paint:{ 'raster-opacity':0.35, 'raster-resampling':'linear' } },
-      { id:'ruas-vet', type:'line', source:'vet', 'source-layer':'roads', paint:{ 'line-color':'#ffffff', 'line-width':1.2 } },
-      { id:'predios-3d', type:'fill-extrusion', source:'vet', 'source-layer':'buildings', paint:{ 'fill-extrusion-color':'#c9c9c9', 'fill-extrusion-height':['interpolate',['linear'],['zoom'],15,0,16,12,18,40], 'fill-extrusion-base':0, 'fill-extrusion-opacity':0.85 } },
       { id:'ruas', type:'raster', source:'ruas' },
       { id:'nomes', type:'raster', source:'nomes' }
     ] };
@@ -1894,10 +1907,10 @@ function mlBestStyle(){
 function mlSetMode(map, mode){
   if(!map) return;
   var vis=function(id,on){ try{ map.setLayoutProperty(id,'visibility', on?'visible':'none'); }catch(e){} };
-  if(mode==='ruas'){ vis('sat',false); vis('hill',false); vis('ruas-vet',true); vis('predios-3d',true); vis('ruas',true); vis('nomes',true); }
-  else if(mode==='sat'){ vis('sat',true); vis('hill',false); vis('ruas-vet',false); vis('predios-3d',true); vis('ruas',false); vis('nomes',false); }
-  else if(mode==='relevo'){ vis('sat',false); vis('hill',true); vis('ruas-vet',true); vis('predios-3d',false); vis('ruas',true); vis('nomes',true); }
-  else { vis('sat',true); vis('hill',true); vis('ruas-vet',false); vis('predios-3d',true); vis('ruas',true); vis('nomes',true); }
+  if(mode==='ruas'){ vis('sat',false); vis('hill',false); vis('osm',true); vis('ruas',true); vis('nomes',true); }
+  else if(mode==='sat'){ vis('osm',false); vis('sat',true); vis('hill',false); vis('ruas',false); vis('nomes',false); }
+  else if(mode==='relevo'){ vis('osm',true); vis('sat',false); vis('hill',true); vis('ruas',true); vis('nomes',true); }
+  else { vis('osm',false); vis('sat',true); vis('hill',true); vis('ruas',true); vis('nomes',true); }
 }
 function mlLoadLib(){ return new Promise(function(res,rej){ if(window.maplibregl){res();return;} var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); var s=document.createElement('script'); s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload=function(){res();}; s.onerror=function(){rej(new Error('Sem internet para carregar o MapLibre'));}; document.head.appendChild(s); }); }
 function mlOpenVideo(id){
@@ -1957,8 +1970,8 @@ function mlInitMap(a){
 function mlPlay(){
   if(!_mlMap||!_mlAct) return;
   try{ (_mlMap._mlIntroTimers||[]).forEach(function(x){ clearTimeout(x); }); }catch(e){}
-  _mlPlaying=true; document.getElementById('mlStatus').textContent='● Gravando vídeo 3D…';
-  mlStartRecord();
+  _mlPlaying=true; document.getElementById('mlStatus').textContent='▶ Reproduzindo vídeo 3D…';
+  try{ mlStartRecord(); }catch(e){} document.getElementById('mlStatus').textContent='▶ Reproduzindo vídeo 3D…';
   _mlStartTime=Date.now();
   var n=_mlAct.path.length;
   var step=function(){
@@ -1970,8 +1983,8 @@ function mlPlay(){
     var lat=p0.lat+(p1.lat-p0.lat)*f, lng=p0.lng+(p1.lng-p0.lng)*f;
     var brg=Math.atan2((p1.lng-p0.lng)*Math.cos(p0.lat*Math.PI/180),(p1.lat-p0.lat))*180/Math.PI;
     // Câmera panorâmica de lado: pitch 60, bearing = direção da rota, zoom 16.5, cursor no terço de baixo
-    _mlMap.easeTo({ center:[lng,lat], zoom:16, pitch:45, bearing:brg, duration:80, easing:function(x){return x;} });
-    _mlMap.getSource('rota-feita').setData({ type:'Feature', geometry:{ type:'LineString', coordinates:_mlAct.path.slice(0,i+1).map(function(pt){return [pt.lng,pt.lat];}) } });
+    _mlMap.jumpTo({ center:[lng,lat], zoom:16, pitch:45, bearing:brg });
+    try{ _mlMap.getSource('rota-feita').setData({ type:'Feature', geometry:{ type:'LineString', coordinates:_mlAct.path.slice(0,i+1).map(function(pt){return [pt.lng,pt.lat];}) } }); }catch(e){}
     if(_mlMap._mlCursor) _mlMap._mlCursor.setLngLat([lng,lat]);
     // Números: distância, ritmo, elevação até aqui
     var d=0, el=0; for(var k=1;k<=i;k++){ d+=hav(_mlAct.path[k-1],_mlAct.path[k]); var dd=(_mlAct.path[k].alt||0)-(_mlAct.path[k-1].alt||0); if(dd>0.5&&dd<30) el+=dd; }
