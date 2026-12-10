@@ -1995,11 +1995,11 @@ async function gerarVideoFlyover3D(atividade){
   function fmtTempo(seg){ seg=Math.max(0,Math.round(seg)); return Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0'); }
   function fmtPace(segKm){ if(!segKm||!isFinite(segKm)) return '--:--'; return Math.floor(segKm/60)+':'+String(Math.round(segKm%60)).padStart(2,'0'); }
 
-  var largura=540, altura=960;
+  var largura=544, altura=960; /* 544 = múltiplo de 16: codecs H.264/VP8 de celular travam com 540 */
   var containerMapa=document.getElementById('mlMap');
   if(!containerMapa) return;
   /* Container vertical 540x960 (Stories/Reels), centralizado no modal */
-  containerMapa.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:540px;height:960px;max-width:100%;max-height:100%;background:#000;overflow:hidden';
+  containerMapa.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:544px;height:960px;max-width:100%;max-height:100%;background:#000;overflow:hidden';
   containerMapa.innerHTML='';
   var canvasFinal=document.createElement('canvas'); canvasFinal.width=largura; canvasFinal.height=altura;
   var ctx=canvasFinal.getContext('2d');
@@ -2025,6 +2025,7 @@ async function gerarVideoFlyover3D(atividade){
     ],
     terrain:null /* terreno desligado: DEM falhando fazia a câmera pular; o 3D vem do pitch 50 + jumpTo. Sem sky: era o céu que pintava o horizonte de verde */
   };
+  try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} /* libera 1 contexto WebGL: a prévia já foi usada; o _detailMap NÃO é removido (é o mapa da tela de detalhe) */
   var map;
   try{
     map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17, pixelRatio:Math.min(window.devicePixelRatio||1,2) });
@@ -2054,10 +2055,10 @@ async function gerarVideoFlyover3D(atividade){
   var mime=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(function(m){ try{ return window.MediaRecorder&&MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })||'video/webm';
   var _ext=(mime.indexOf('mp4')>=0?'mp4':'webm');
   var chunks=[];
-  var recorder=new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:12000000 });
+  var recorder=new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:4000000 /* 4 Mbps: WebView grava sem erro; 12 Mbps estourava o codec em celular simples */ });
   recorder.ondataavailable=function(e){ if(e.data&&e.data.size>0) chunks.push(e.data); };
   var promessaVideo=new Promise(function(resolve){
-    recorder.onstop=function(){ var blob=new Blob(chunks,{ type:mime }); var url=URL.createObjectURL(blob); _mlMap._mlBlob=blob; _mlMap._mlUrl=url; var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-flyover-3d.'+_ext; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; if(st) st.textContent='✅ Flyover pronto — assistindo agora'; var pv=document.getElementById('mlPreview'); if(pv){ pv.src=url; pv.style.display='block'; try{ pv.play(); }catch(e){} } resolve(url); };
+    recorder.onstop=function(){ var blob=new Blob(chunks,{ type:mime }); var url=URL.createObjectURL(blob); _mlMap._mlBlob=blob; _mlMap._mlUrl=url; window._mlLastBlob=blob; window._mlLastExt=_ext; /* persiste: download/compartilhar funcionam mesmo depois do mapa fechar */ var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-flyover-3d.'+_ext; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; if(st) st.textContent='✅ Flyover pronto — assistindo agora'; var pv=document.getElementById('mlPreview'); if(pv){ pv.src=url; pv.style.display='block'; try{ pv.play(); }catch(e){} } resolve(url); };
   });
   _mlRec=recorder;
   recorder.start(200);
@@ -2098,6 +2099,7 @@ async function gerarVideoFlyover3D(atividade){
       var _f=decorrido/introMs, _ang0=calcularAngulo(coords[0], coords[1]||coords[0]);
       var _orbA=_ang0+_f*40;
       try{ map.jumpTo({ center:coords[0], bearing:_orbA, pitch:50, zoom:15.8 }); }catch(e){}
+      try{ map.triggerRepaint(); }catch(e){}
       desenharHUD(0);
       _mlFlyRAF=requestAnimationFrame(animarFrame); return;
     }
@@ -2115,6 +2117,7 @@ async function gerarVideoFlyover3D(atividade){
       var _cLat=posAtual[1]+0.00045*Math.cos(_rad), _cLng=posAtual[0]+0.00045*Math.sin(_rad)/Math.max(0.2, Math.cos(posAtual[1]*Math.PI/180));
       map.jumpTo({ center:[_cLng,_cLat], bearing:anguloCameraSuave, pitch:50, zoom:15.8 });
     }catch(e){}
+    try{ map.triggerRepaint(); }catch(e){} /* força o WebGL a renderizar o frame antes de capturar */
     desenharHUD(progresso);
     /* números ao vivo no modal também */
     try{ var md=document.getElementById('mlDist'); if(md) md.textContent=(distTotal*progresso).toFixed(2).replace('.',',')+' km'; var mp=document.getElementById('mlPace'); if(mp) mp.textContent=fmtPace(paceMedio); var me=document.getElementById('mlElev'); if(me) me.textContent=Math.round(0)+' m'; var mt=document.getElementById('mlTime'); if(mt) mt.textContent=fmtTempo(tempoTotal*progresso); }catch(e){}
@@ -2127,6 +2130,6 @@ async function gerarVideoFlyover3D(atividade){
 }
 
 async function mlShare(){
-  try{ var blob=_mlMap&&_mlMap._mlBlob; if(!blob) return; var file=new File([blob],'speedrun-rota-3d.'+((blob&&blob.type&&blob.type.indexOf('mp4')>=0)?'mp4':'webm'),{type:(blob&&blob.type)||'video/mp4'}); if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({ files:[file], title:'Speed Run — Minha rota 3D', text:'Minha rota em 3D no Speed Run' }); } else { var dl=document.getElementById('mlDownload'); if(dl) dl.click(); } }catch(e){ var dl=document.getElementById('mlDownload'); if(dl) dl.click(); }
+  try{ var blob=(_mlMap&&_mlMap._mlBlob)||window._mlLastBlob; if(!blob) return; var file=new File([blob],'speedrun-rota-3d.'+((blob&&blob.type&&blob.type.indexOf('mp4')>=0)?'mp4':'webm'),{type:(blob&&blob.type)||'video/mp4'}); if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({ files:[file], title:'Speed Run — Minha rota 3D', text:'Minha rota em 3D no Speed Run' }); } else { var dl=document.getElementById('mlDownload'); if(dl) dl.click(); } }catch(e){ var dl=document.getElementById('mlDownload'); if(dl) dl.click(); }
 }
 </script></body></html>
