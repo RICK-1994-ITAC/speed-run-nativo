@@ -1901,6 +1901,7 @@ function mlSetMode(map, mode){
   else if(mode==='relevo'){ vis('sat',false); vis('hill',true); vis('ruas-vet',false); vis('predios-3d',false); vis('ruas',true); vis('nomes',true); }
   else { vis('sat',true); vis('hill',false); vis('ruas-vet',false); vis('predios-3d',false); vis('ruas',true); vis('nomes',true); }
 }
+function mlLoadTurf(){ if(window.turf) return Promise.resolve(); if(window._turfP) return window._turfP; window._turfP=new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js'; s.onload=function(){ res(); }; s.onerror=function(){ rej(new Error('Turf')); }; document.head.appendChild(s); }); return window._turfP; }
 function mlLoadLib(){ return new Promise(function(res,rej){ if(window.maplibregl){res();return;} var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); var s=document.createElement('script'); s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload=function(){res();}; s.onerror=function(){rej(new Error('Sem internet para carregar o MapLibre'));}; document.head.appendChild(s); }); }
 function mlOpenVideo(id){
   var a=state.acts.find(function(x){return String(x.id)===String(id);})||window._current||(state.acts&&state.acts[0]);
@@ -1947,7 +1948,7 @@ function mlInitMap(a){
   mlLoadLib().then(function(){
     var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
     try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
-    _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:45, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
+    _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:65, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
     _mlMap.on('load', function(){
       try{ mlSetMode(_mlMap,'hibrido'); }catch(e){}
       _mlMap.addSource('prev-rota',{ type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
@@ -2008,7 +2009,7 @@ async function gerarVideoFlyover3D(atividade){
       { id:'ruas-fly', type:'raster', source:'ruas' },
       { id:'nomes-fly', type:'raster', source:'nomes' }
     ],
-    terrain:null, /* terreno desligado: DEM falhando fazia a câmera pular; o 3D vem do pitch + FreeCamera */
+    terrain:null, /* terreno desligado: DEM falhando fazia a câmera pular; o 3D vem do pitch 65 + jumpTo */
     sky:{ 'sky-color':'#1a2a4a', 'sky-horizon-blend':0.5, 'horizon-color':'#8bb4e8', 'horizon-fog-blend':0.8, 'fog-color':'#d6e4f0', 'fog-ground-blend':0.5 }
   };
   var map;
@@ -2024,6 +2025,7 @@ async function gerarVideoFlyover3D(atividade){
   /* Se o DEM falhar, o mapa continua sem terreno — não trava o vídeo */
   try{ map.setTerrain(null); }catch(e){}
   await new Promise(function(r){ setTimeout(r, 900); }); /* espera os blocos do satélite carregarem: sem tela branca */
+  try{ await mlLoadTurf(); }catch(e){} /* Turf: bearing + comprimento da rota, do código do Google */
 
   /* 2. Rota progressiva com line-gradient (sem recriar GeoJSON a cada frame) */
   map.addSource('rota-fonte', { type:'geojson', lineMetrics:true, data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
@@ -2034,12 +2036,13 @@ async function gerarVideoFlyover3D(atividade){
 
   /* 3. Gravação do canvas compositor (mapa + HUD), com fallback de codec para Android WebView */
   var stream=canvasFinal.captureStream(30);
-  var mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(function(m){ try{ return window.MediaRecorder&&MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })||'video/webm';
+  var mime=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(function(m){ try{ return window.MediaRecorder&&MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })||'video/webm';
+  var _ext=(mime.indexOf('mp4')>=0?'mp4':'webm');
   var chunks=[];
   var recorder=new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:12000000 });
   recorder.ondataavailable=function(e){ if(e.data&&e.data.size>0) chunks.push(e.data); };
   var promessaVideo=new Promise(function(resolve){
-    recorder.onstop=function(){ var blob=new Blob(chunks,{ type:'video/webm' }); var url=URL.createObjectURL(blob); _mlMap._mlBlob=blob; _mlMap._mlUrl=url; var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-flyover-3d.webm'; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; if(st) st.textContent='✅ Flyover pronto — assistindo agora'; var pv=document.getElementById('mlPreview'); if(pv){ pv.src=url; pv.style.display='block'; try{ pv.play(); }catch(e){} } resolve(url); };
+    recorder.onstop=function(){ var blob=new Blob(chunks,{ type:mime }); var url=URL.createObjectURL(blob); _mlMap._mlBlob=blob; _mlMap._mlUrl=url; var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-flyover-3d.'+_ext; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; if(st) st.textContent='✅ Flyover pronto — assistindo agora'; var pv=document.getElementById('mlPreview'); if(pv){ pv.src=url; pv.style.display='block'; try{ pv.play(); }catch(e){} } resolve(url); };
   });
   _mlRec=recorder;
   recorder.start(200);
@@ -2079,8 +2082,7 @@ async function gerarVideoFlyover3D(atividade){
     if(decorrido<introMs){
       var _f=decorrido/introMs, _ang0=calcularAngulo(coords[0], coords[1]||coords[0]);
       var _orbA=_ang0+_f*40;
-      var _orbP=calcularPontoAtras(coords[0], _orbA, _droneDist);
-      try{ var _cam0=map.getFreeCameraOptions(); _cam0.position=maplibregl.MercatorCoordinate.fromLngLat(_orbP, _droneAlt); _cam0.lookAtPoint(coords[0]); map.setFreeCameraOptions(_cam0); }catch(e){}
+      try{ map.jumpTo({ center:coords[0], bearing:_orbA, pitch:65, zoom:16.5 }); }catch(e){}
       desenharHUD(0);
       _mlFlyRAF=requestAnimationFrame(animarFrame); return;
     }
@@ -2090,15 +2092,13 @@ async function gerarVideoFlyover3D(atividade){
     var pSeguro=Math.max(0.0001, Math.min(progresso, 0.9999));
     try{ map.setPaintProperty('rota-progresso','line-gradient',['step',['line-progress'],'#fc4c02',pSeguro,'rgba(0,0,0,0)']); }catch(e){}
     try{ map.getSource('ponto-atual').setData({ type:'Point', coordinates:posAtual }); }catch(e){}
-    if(progresso<0.98){ var anguloAlvo=calcularAngulo(posAtual, posFutura); var diff=((anguloAlvo-anguloCameraSuave+540)%360)-180; anguloCameraSuave=(anguloCameraSuave+diff*0.06+360)%360; }
-    /* Câmera drone: 180m atrás, 140m acima do relevo — FreeCamera, sem easeTo */
+    if(progresso<0.98){ var anguloAlvo=calcularAngulo(posAtual, posFutura); try{ if(window.turf) anguloAlvo=turf.bearing(turf.point(posAtual), turf.point(posFutura)); }catch(e){} var diff=((anguloAlvo-anguloCameraSuave+540)%360)-180; anguloCameraSuave=(anguloCameraSuave+diff*0.06+360)%360; }
+    /* Câmera drone (código do Google adaptado): jumpTo pitch 65 + bearing Turf, sem FreeCamera / sem queryTerrainElevation.
+       O centro fica um pouco à frente do ponto, para a rota já desenhada aparecer atrás do corredor. */
     try{
-      var posDrone=calcularPontoAtras(posAtual, anguloCameraSuave, _droneDist);
-      var elev=0; try{ elev=map.queryTerrainElevation(posAtual)||0; }catch(e){}
-      var camera=map.getFreeCameraOptions();
-      camera.position=maplibregl.MercatorCoordinate.fromLngLat(posDrone, elev+_droneAlt);
-      camera.lookAtPoint(posAtual);
-      map.setFreeCameraOptions(camera);
+      var _rad=anguloCameraSuave*Math.PI/180;
+      var _cLat=posAtual[1]+0.00045*Math.cos(_rad), _cLng=posAtual[0]+0.00045*Math.sin(_rad)/Math.max(0.2, Math.cos(posAtual[1]*Math.PI/180));
+      map.jumpTo({ center:[_cLng,_cLat], bearing:anguloCameraSuave, pitch:65, zoom:16.5 });
     }catch(e){}
     desenharHUD(progresso);
     /* números ao vivo no modal também */
@@ -2112,6 +2112,6 @@ async function gerarVideoFlyover3D(atividade){
 }
 
 async function mlShare(){
-  try{ var blob=_mlMap&&_mlMap._mlBlob; if(!blob) return; var file=new File([blob],'speedrun-rota-3d.mp4',{type:'video/mp4'}); if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({ files:[file], title:'Speed Run — Minha rota 3D', text:'Minha rota em 3D no Speed Run' }); } else { var dl=document.getElementById('mlDownload'); if(dl) dl.click(); } }catch(e){ var dl=document.getElementById('mlDownload'); if(dl) dl.click(); }
+  try{ var blob=_mlMap&&_mlMap._mlBlob; if(!blob) return; var file=new File([blob],'speedrun-rota-3d.'+((blob&&blob.type&&blob.type.indexOf('mp4')>=0)?'mp4':'webm'),{type:(blob&&blob.type)||'video/mp4'}); if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({ files:[file], title:'Speed Run — Minha rota 3D', text:'Minha rota em 3D no Speed Run' }); } else { var dl=document.getElementById('mlDownload'); if(dl) dl.click(); } }catch(e){ var dl=document.getElementById('mlDownload'); if(dl) dl.click(); }
 }
 </script></body></html>
