@@ -361,7 +361,7 @@ function drawDetailMap(a){try{
   /* Espera a biblioteca carregar — antes ele tentava criar o mapa com maplibre undefined e caía no nada (tela preta). */
   mlLoadLib().then(function(){
     try{
-      _detailMap=new maplibregl.Map({ container:el, style:mlBestStyle(), center:[pts[0][1],pts[0][0]], zoom:15, pitch:45, bearing:0, maxZoom:18, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0,
+      _detailMap=new maplibregl.Map({ container:el, style:mlBestStyle(), center:[pts[0][1],pts[0][0]], zoom:15, pitch:45, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0,
         dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, cooperativeGestures:false });
       _detailMap.on('load', function(){
         try{ mlSetMode(_detailMap, localStorage.getItem('sr_detail_map')||'hibrido'); }catch(err){ try{ mlSetMode(_detailMap,'hibrido'); }catch(e){} }
@@ -1880,10 +1880,10 @@ let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=nul
 function mlBestStyle(){
   return { version:8,
     sources:{
-      sat:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
-      ruas:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
-      nomes:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
-      hill:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 }
+      sat:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
+      ruas:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
+      nomes:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
+      hill:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 }
     },
     layers:[
       { id:'bg', type:'background', paint:{ 'background-color':'#1a1a1a' } },
@@ -1942,10 +1942,12 @@ function mlInitMap(a){
   var el=document.getElementById('mlMap'); if(!el) return;
   el.style.cssText='position:absolute;inset:0;background:#000'; el.innerHTML='';
   /* Mapa de EXPLORAR: interativo de verdade, mesmo estilo do flyover. Zoom/girar aqui NÃO quebra a gravação, porque a gravação cria outro mapa. */
+  /* Botões de zoom + centralizar: no print não aparecia zoom nenhum */
+  try{ var _zb=document.getElementById('mlZoomBtns'); if(!_zb){ _zb=document.createElement('div'); _zb.id='mlZoomBtns'; _zb.style.cssText='position:absolute;right:12px;top:120px;z-index:30;display:flex;flex-direction:column;gap:8px'; _zb.innerHTML='<button onclick="try{_mlMap&&_mlMap.zoomIn()}catch(e){}" style="width:44px;height:44px;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px;font-weight:900;box-shadow:0 2px 10px rgba(0,0,0,.5)">+</button><button onclick="try{_mlMap&&_mlMap.zoomOut()}catch(e){}" style="width:44px;height:44px;border-radius:50%;border:0;background:#111;color:#fff;font-size:24px;font-weight:900;box-shadow:0 2px 10px rgba(0,0,0,.5)">−</button><button onclick="try{mlInitMap(_mlAct)}catch(e){}" title="Centralizar" style="width:44px;height:44px;border-radius:50%;border:0;background:#FF6A00;color:#fff;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.5)">◎</button>'; var _mm=document.getElementById('mlVideoModal'); if(_mm) _mm.appendChild(_zb); } _zb.style.display='flex'; }catch(e){}
   mlLoadLib().then(function(){
     var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
     try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
-    _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:45, bearing:0, maxZoom:18, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
+    _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:45, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
     _mlMap.on('load', function(){
       try{ mlSetMode(_mlMap,'hibrido'); }catch(e){}
       _mlMap.addSource('prev-rota',{ type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
@@ -1955,8 +1957,7 @@ function mlInitMap(a){
       var cur=document.createElement('div'); cur.innerHTML='<div style="width:26px;height:26px;border-radius:50%;background:#FF6A00;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6)"></div>';
       new maplibregl.Marker({ element:cur }).setLngLat(coords[0]).addTo(_mlMap);
       var b=new maplibregl.LngLatBounds(); coords.forEach(function(c){ b.extend(c); });
-      _mlMap.fitBounds(b,{ padding:60, maxZoom:17, duration:600 });
-      [200,600,1200].forEach(function(ms){ setTimeout(function(){ try{ if(_mlMap) _mlMap.resize(); }catch(e){} }, ms); });
+      _mlMap.fitBounds(b,{ padding:60, maxZoom:16, duration:600 });
     });
   }).catch(function(e){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#fff;font-weight:800;padding:20px;text-align:center">Sem internet p/ carregar o mapa</div>'; });
 }
@@ -1971,6 +1972,7 @@ async function gerarVideoFlyover3D(atividade){
   if(!coords||coords.length<2){ alert('Rota muito curta para gerar vídeo 3D.'); return; }
   var st=document.getElementById('mlStatus'); if(st) st.textContent='● Gravando Flyover 3D…';
   _mlPlaying=true; _mlFlyStop=false;
+  try{ var _zb2=document.getElementById('mlZoomBtns'); if(_zb2) _zb2.style.display='none'; }catch(e){}
   try{ var _mt2=document.getElementById('mlTitle'); if(_mt2&&_mt2.parentElement) _mt2.parentElement.style.display='none'; var _mp2=document.getElementById('mlPace'); if(_mp2&&_mp2.parentElement&&_mp2.parentElement.parentElement) _mp2.parentElement.parentElement.style.display='none'; }catch(e){}
   function lerp(a,b,tt){ return a+(b-a)*tt; }
   function calcularAngulo(p1,p2){ var rad=Math.PI/180; var lat1=p1[1]*rad, lat2=p2[1]*rad, dLon=(p2[0]-p1[0])*rad; var y=Math.sin(dLon)*Math.cos(lat2); var x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon); return ((Math.atan2(y,x)*180/Math.PI+360)%360); }
@@ -1996,9 +1998,9 @@ async function gerarVideoFlyover3D(atividade){
   var estilo={
     version:8,
     sources:{
-      satelite:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
-      ruas:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
-      nomes:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:18 },
+      satelite:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
+      ruas:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
+      nomes:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
       terreno3d:{ type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding:'terrarium', tileSize:256, maxzoom:15 }
     },
     layers:[
@@ -2006,22 +2008,22 @@ async function gerarVideoFlyover3D(atividade){
       { id:'ruas-fly', type:'raster', source:'ruas' },
       { id:'nomes-fly', type:'raster', source:'nomes' }
     ],
-    terrain:{ source:'terreno3d', exaggeration:1.5 },
+    terrain:null, /* terreno desligado: DEM falhando fazia a câmera pular; o 3D vem do pitch + FreeCamera */
     sky:{ 'sky-color':'#1a2a4a', 'sky-horizon-blend':0.5, 'horizon-color':'#8bb4e8', 'horizon-fog-blend':0.8, 'fog-color':'#d6e4f0', 'fog-ground-blend':0.5 }
   };
   var map;
   try{
-    map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:60, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:18, pixelRatio:Math.min(window.devicePixelRatio||1,2) });
+    map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:60, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17, pixelRatio:Math.min(window.devicePixelRatio||1,2) });
   }catch(e){
     /* Fallback: se o terreno/céu travar em algum aparelho, usa o estilo que já funcionava, sem terreno */
-    map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:60, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:18 });
+    map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:60, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17 });
   }
   _mlMap=map;
   try{ map.on('error', function(){}); }catch(e){}
   await new Promise(function(res){ map.once('load', res); });
   /* Se o DEM falhar, o mapa continua sem terreno — não trava o vídeo */
-  try{ if(map.getSource('terreno3d')) map.setTerrain({ source:'terreno3d', exaggeration:1.5 }); }catch(e){ try{ map.setTerrain(null); }catch(e2){} }
-  try{ map.resize(); }catch(e){} await new Promise(function(r){ setTimeout(r, 900); }); try{ map.resize(); }catch(e){} /* espera os blocos do satélite carregarem: sem tela branca */
+  try{ map.setTerrain(null); }catch(e){}
+  await new Promise(function(r){ setTimeout(r, 900); }); /* espera os blocos do satélite carregarem: sem tela branca */
 
   /* 2. Rota progressiva com line-gradient (sem recriar GeoJSON a cada frame) */
   map.addSource('rota-fonte', { type:'geojson', lineMetrics:true, data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
@@ -2045,8 +2047,8 @@ async function gerarVideoFlyover3D(atividade){
   /* 4. Loop cinematográfico: 12s + 1,5s parado no fim. SEM easeTo no loop. */
   /* Drone adaptativo: rota de 10 m não pode usar drone de 180 m — a rota sumia. */
   var _rotaLenM=0; for(var _k=1;_k<coords.length;_k++){ var _dLa=(coords[_k][1]-coords[_k-1][1])*111320, _dLo=(coords[_k][0]-coords[_k-1][0])*111320*Math.cos(coords[_k][1]*Math.PI/180); _rotaLenM+=Math.sqrt(_dLa*_dLa+_dLo*_dLo); }
-  var _droneDist=Math.max(35, Math.min(180, _rotaLenM*0.6));
-  var _droneAlt=Math.max(30, Math.min(140, _droneDist*0.8));
+  var _droneDist=Math.max(90, Math.min(180, _rotaLenM*0.6));
+  var _droneAlt=Math.max(80, Math.min(140, _droneDist*0.8));
   var duracaoMs=12000, introMs=1500, inicioTempo=performance.now();
   var anguloCameraSuave=calcularAngulo(coords[0], coords[1]||coords[0]);
   var distTotal=atividade.dist||0, tempoTotal=atividade.time||0, paceMedio=atividade.pace||0;
@@ -2102,7 +2104,8 @@ async function gerarVideoFlyover3D(atividade){
     /* números ao vivo no modal também */
     try{ var md=document.getElementById('mlDist'); if(md) md.textContent=(distTotal*progresso).toFixed(2).replace('.',',')+' km'; var mp=document.getElementById('mlPace'); if(mp) mp.textContent=fmtPace(paceMedio); var me=document.getElementById('mlElev'); if(me) me.textContent=Math.round(0)+' m'; var mt=document.getElementById('mlTime'); if(mt) mt.textContent=fmtTempo(tempoTotal*progresso); }catch(e){}
     if(progresso<1){ _mlFlyRAF=requestAnimationFrame(animarFrame); }
-    else { setTimeout(function(){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; try{ map.remove(); }catch(e){} try{ var _mt3=document.getElementById('mlTitle'); if(_mt3&&_mt3.parentElement) _mt3.parentElement.style.display='block'; var _mp3=document.getElementById('mlPace'); if(_mp3&&_mp3.parentElement&&_mp3.parentElement.parentElement) _mp3.parentElement.parentElement.style.display='flex'; }catch(e){} }, 1500); }
+    else { setTimeout(function(){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; try{ map.remove(); }catch(e){} try{ var _zb3=document.getElementById('mlZoomBtns'); if(_zb3) _zb3.style.display='flex'; }catch(e){}
+      try{ var _mt3=document.getElementById('mlTitle'); if(_mt3&&_mt3.parentElement) _mt3.parentElement.style.display='block'; var _mp3=document.getElementById('mlPace'); if(_mp3&&_mp3.parentElement&&_mp3.parentElement.parentElement) _mp3.parentElement.parentElement.style.display='flex'; }catch(e){} }, 1500); }
   }
   _mlFlyRAF=requestAnimationFrame(animarFrame);
   return promessaVideo;
