@@ -1658,6 +1658,8 @@ async function gerarVideoFlyover3D(atividade){
   try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} /* 1º remove o mapa velho, 2º limpa o container — o contrário quebrava o contexto WebGL e deixava a tela verde */
   containerMapa.innerHTML='';
   var canvasFinal=document.createElement('canvas'); canvasFinal.width=largura; canvasFinal.height=altura;
+  /* Fundo do canvas do mapa: o CSS global pinta TODO canvas de verde-escuro (#0F2A1A). É ele que aparece no print. O canvas do flyover tem que ser preto. */
+  try{ containerMapa.style.background='#000'; }catch(e){}
   var ctx=canvasFinal.getContext('2d');
 
   /* Garante MapLibre carregado (mlLoadLib já existe no app) */
@@ -1690,16 +1692,27 @@ async function gerarVideoFlyover3D(atividade){
     map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17 });
   }
   _mlMap=map;
-  try{ map.on('error', function(){}); }catch(e){}
-  var _loaded=await new Promise(function(res){ var _done=false; var _to=setTimeout(function(){ if(!_done){ _done=true; res(false); } }, 5000); map.once('load', function(){ if(!_done){ _done=true; clearTimeout(_to); res(true); } }); });
+  try{ var _mc=map.getCanvas(); if(_mc) _mc.style.background='#000'; }catch(e){}
+  /* ERRO REAL AGORA APARECE: antes o map.on('error', ()=>{}) engolia o motivo e a tela ficava verde sem dizer por quê */
+  try{ map.on('error', function(e){ try{ var _st2=document.getElementById('mlStatus'); if(_st2) _st2.textContent='⚠️ Mapa: '+((e&&e.error&&e.error.message)||'erro de tile'); }catch(_){} }); }catch(e){}
+  /* Resize: o mapa nasce dentro de um modal que acabou de aparecer + container com transform. Sem resize, o MapLibre mede 0x0, o 'load' nunca dispara e os tiles nunca chegam — era isso que estourava o timeout de 5s */
+  try{ map.resize(); }catch(e){}
+  try{ requestAnimationFrame(function(){ try{ map.resize(); }catch(e){} }); }catch(e){}
+  var _loaded=await new Promise(function(res){ var _done=false; var _to=setTimeout(function(){ if(!_done){ _done=true; res(false); } }, 8000); map.once('load', function(){ if(!_done){ _done=true; clearTimeout(_to); res(true); } }); });
   if(window._mlGen!==_genFly) return; /* outra chamada assumiu o container — não continuar gravando por cima */
-  if(!_loaded){ if(st) st.textContent='❌ Falha ao carregar o mapa / sem internet'; _mlPlaying=false; return; }
+  if(!_loaded){
+    /* ANTES: o timeout de 5s retornava e o vídeo morria aqui — com o mapa verde, sem rota, sem gravação. O 'load' atrasa no celular quando o modal acabou de abrir ou o 4G está lento, mas o mapa ainda renderiza depois. Agora: tenta 1x com o estilo da prévia e CONTINUA mesmo assim, em vez de abortar. */
+    if(st) st.textContent='⚠️ Mapa lento, tentando estilo da prévia…';
+    try{ map.setStyle(mlBestStyle()); await new Promise(function(r){ var _d2=false; var _t2=setTimeout(function(){ if(!_d2){ _d2=true; r(); } }, 5000); try{ map.once('load', function(){ if(!_d2){ _d2=true; clearTimeout(_t2); r(); } }); }catch(e){ r(); } }); }catch(e){}
+    try{ map.resize(); }catch(e){}
+    if(st) st.textContent='● Gravando Flyover 3D…';
+  }
   /* Se o DEM falhar, o mapa continua sem terreno — não trava o vídeo */
   try{ map.setTerrain(null); }catch(e){}
   await new Promise(function(r){ setTimeout(r, 900); }); /* espera os blocos do satélite carregarem: sem tela branca */
   try{ await mlLoadTurf(); }catch(e){} /* Turf: bearing + comprimento da rota, do código do Google */
   try{ if(st) st.textContent='Carregando satélite…'; }catch(e){}
-  try{ var _tLim=Date.now()+6000; while(Date.now()<_tLim){ try{ if(map.areTilesLoaded && map.areTilesLoaded()) break; }catch(e){} await new Promise(function(r){ setTimeout(r, 300); }); } await new Promise(function(r){ setTimeout(r, 800); }); }catch(e){}
+  try{ var _tLim=Date.now()+12000; while(Date.now()<_tLim){ try{ if(map.areTilesLoaded && map.areTilesLoaded()) break; }catch(e){} await new Promise(function(r){ setTimeout(r, 300); }); } await new Promise(function(r){ setTimeout(r, 800); }); }catch(e){} /* 12s, não 6s: no 4G lento os tiles do Esri demoram; e mesmo se não carregar tudo, o vídeo segue — antes o 'load' já tinha matado tudo */
 
   /* 2. Rota progressiva com line-gradient (sem recriar GeoJSON a cada frame) */
   map.addSource('rota-fonte', { type:'geojson', lineMetrics:true, data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
