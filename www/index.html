@@ -1577,7 +1577,7 @@ function mlOpenVideo(id){
     +'<div style="flex:1;max-width:180px;text-align:center;text-shadow:0 2px 10px #000"><div id="mlPace" style="font-size:28px;font-weight:800;color:#fff">--:--</div><div style="font-size:10px;color:#ddd">RITMO /KM</div></div>'
     +'<div style="flex:1;max-width:180px;text-align:center;text-shadow:0 2px 10px #000"><div id="mlDist" style="font-size:28px;font-weight:800;color:#fff;white-space:nowrap">0,00 km</div><div style="font-size:10px;color:#ddd">DISTÂNCIA</div></div>'
     +'<div style="flex:1;max-width:180px;text-align:center;text-shadow:0 2px 10px #000"><div id="mlElev" style="font-size:28px;font-weight:800;color:#fff">0 m</div><div style="font-size:10px;color:#ddd">ELEVAÇÃO</div></div></div></div>'
-    +'<div style="padding:10px;background:#111;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button id="mlPlayBtn" class="btn btn-o btn-sm" onclick="mlPlay()">▶ Iniciar + Gravar</button><button class="btn btn-g btn-sm" onclick="mlPause()">⏸ Pausar</button><button class="btn btn-g btn-sm" onclick="mlStopRecord()">⏹ Parar e Gerar MP4</button><a id="mlDownload" style="display:none" class="btn btn-o btn-sm" download="speedrun-rota-3d.mp4">⬇ Baixar MP4</a><button id="mlShareBtn" style="display:none" class="btn btn-g btn-sm" onclick="mlShare()">↗ Compartilhar</button><input id="mlSeek" type="range" min="0" max="1000" value="0" style="flex:1;min-width:120px" oninput="mlSeek(this.value/1000)"><span class="mut" id="mlTime" style="font-size:12px">00:00</span></div>';
+    +'<div style="padding:10px;background:#111;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button id="mlPlayBtn" class="btn btn-o btn-sm" onclick="mlPlay()">▶ Iniciar + Gravar</button><button class="btn btn-g btn-sm" onclick="mlPause()">⏸ Pausar</button><button class="btn btn-g btn-sm" onclick="mlStopRecord()">⏹ Parar e Gerar MP4</button><button id="mlRecenterBtn" class="btn btn-o btn-sm" style="display:none" onclick="mlRecenter()">◎ Recentrar</button><a id="mlDownload" style="display:none" class="btn btn-o btn-sm" download="speedrun-rota-3d.mp4">⬇ Baixar MP4</a><button id="mlShareBtn" style="display:none" class="btn btn-g btn-sm" onclick="mlShare()">↗ Compartilhar</button><input id="mlSeek" type="range" min="0" max="1000" value="0" style="flex:1;min-width:120px" oninput="mlSeek(this.value/1000)"><span class="mut" id="mlTime" style="font-size:12px">00:00</span></div>';
     document.body.appendChild(m);
   }
   m.style.display='flex';
@@ -1590,7 +1590,7 @@ function mlOpenVideo(id){
 function mlViewRoute(id){ _mlAuto=false; mlOpenVideo(id); document.getElementById('mlStatus')&&(document.getElementById('mlStatus').textContent='Explore: arraste, pinça p/ zoom, 2 dedos p/ girar — depois aperte Iniciar + Gravar'); }
 var _mboxScale=1; function montageBoxSize(d){ try{ _mboxScale=Math.max(0.5, Math.min(2, _mboxScale+d)); var b=document.getElementById('montageBox'); if(b){ b.style.zoom=String(_mboxScale); } }catch(e){} } /* restaurado: botões A- / A+ da montagem chamavam esta função, que não existia — agora escala o quadro #montageBox entre 0.5x e 2x */
 function exportTransparent(){ try{ var a=window._current||state.acts[0]; if(!a||!a.path||!a.path.length){ alert('Sem rota ainda.'); return; } var c=document.getElementById('routeCanvas'); if(!c){ alert('Canvas da rota não encontrado.'); return; } drawRealFrame(c,a,1).then(function(){ c.toBlob(function(blob){ if(blob) srSaveImageBlob(blob,'speedrun-rota-'+a.id+'.png'); },'image/png'); }); }catch(e){ alert('Não foi possível exportar: '+e.message); } } /* restaurado: o botão EXPORTAR PNG SEM FUNDO chamava esta função, que não existia mais */
-function mlClose(){ window._mlPreviewReady=false; _mlFlyStop=true; _mlPlaying=false; try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} window._mlGen=(window._mlGen||0)+1; var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none'; } /* fechar mata o loop, o gravador e o mapa — antes o loop do flyover continuava rodando por trás */
+function mlClose(){ window._mlPreviewReady=false; window._mlPlayer=null; _mlFlyStop=true; _mlPlaying=false; try{ var _rb=document.getElementById('mlRecenterBtn'); if(_rb) _rb.style.display='none'; }catch(e){} try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} window._mlGen=(window._mlGen||0)+1; var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none'; } /* fechar mata o loop, o gravador e o mapa — antes o loop do flyover continuava rodando por trás */
 
 /* ===== FLYOVER 3D — substitui só o vídeo do MapLibre. Login / localStorage / GPS NÃO mexidos. ===== */
 /* Atividade real: a.path=[{lat,lng,alt}], a.dist=km, a.time=segundos, a.pace=seg/km, a.title/sport */
@@ -1602,7 +1602,7 @@ function mlInitMap(a){
   var pv=document.getElementById('mlPreview'); if(pv){ pv.style.display='none'; pv.pause(); pv.removeAttribute('src'); }
   var st=document.getElementById('mlStatus'); if(st) st.textContent=_mlAuto?'Gerando vídeo automaticamente…':'Explore: arraste, pinça p/ zoom, 2 dedos p/ girar — depois aperte Iniciar + Gravar';
   /* Placar da prévia com os dados reais da atividade (antes ficava 0,00 km / --:-- / 0 m) */
-  try{ var _md=document.getElementById('mlDist'); if(_md) _md.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; var _mp0=document.getElementById('mlPace'); if(_mp0) _mp0.textContent=(a.pace? (Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0')) : '--:--'); var _me0=document.getElementById('mlElev'); if(_me0) _me0.textContent=Math.round(a.elevGain||0)+' m'; var _mt0=document.getElementById('mlTime'); if(_mt0) _mt0.textContent=Math.floor((a.time||0)/60)+':'+String(Math.round((a.time||0)%60)).padStart(2,'0'); }catch(e){}
+  try{ var _md=document.getElementById('mlDist'); if(_md) _md.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; var _mp0=document.getElementById('mlPace'); if(_mp0) _mp0.textContent=(a.pace? (Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0')) : '--:--'); var _me0=document.getElementById('mlElev'); if(_me0) _me0.textContent=Math.round(a.elevGain||0)+' m'; var _mt0=document.getElementById('mlTime'); if(_mt0) _mt0.textContent='00:00'; /* relógio do VÍDEO, não tempo da atividade */ }catch(e){}
   /* Mostra o overlay de novo (a gravação esconde ele) */
   try{ var _mt=document.getElementById('mlTitle'); if(_mt&&_mt.parentElement) _mt.parentElement.style.display='block'; var _mp=document.getElementById('mlPace'); if(_mp&&_mp.parentElement&&_mp.parentElement.parentElement) _mp.parentElement.parentElement.style.display='flex'; }catch(e){}
   var el=document.getElementById('mlMap'); if(!el) return;
@@ -1630,10 +1630,11 @@ function mlInitMap(a){
     });
   }).catch(function(e){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#fff;font-weight:800;padding:20px;text-align:center">Sem internet p/ carregar o mapa</div>'; });
 }
-var _mlPaused=false; function mlPause(){ if(_mlPaused){ _mlPaused=false; var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='● Gravando Flyover 3D…'; return; } _mlPaused=true; var st=document.getElementById('mlStatus'); if(st) st.textContent='⏸ Pausado — aperte Pausar de novo para continuar'; } /* antes Pausar era igual a Parar: destruía a gravação */
-function mlSeek(f){ /* flyover: o vídeo é gerado do início ao fim, sem seek */ }
+var _mlPaused=false; function mlPause(){ if(window._mlPlayer){ window._mlPlayer.toggle(); return; } if(_mlPaused){ _mlPaused=false; var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='● Gravando Flyover 3D…'; return; } _mlPaused=true; var st=document.getElementById('mlStatus'); if(st) st.textContent='⏸ Pausado — aperte Pausar de novo para continuar'; } /* antes Pausar era igual a Parar: destruía a gravação */
+function mlSeek(f){ if(window._mlPlayer){ window._mlPlayer.seek(f); return; } /* sem player ainda: sem seek */ }
+  function mlRecenter(){ if(window._mlPlayer) window._mlPlayer.recenter(); }
 function mlStartRecord(){ /* gravação agora é dentro de gerarVideoFlyover3D */ }
-function mlStopRecord(){ _mlFlyStop=true; _mlPlaying=false; try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} }
+function mlStopRecord(){ if(window._mlPlayer){ window._mlPlayer.stop(); return; } _mlFlyStop=true; _mlPlaying=false; try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} }
 function mlPlay(){ if(!_mlAct) return; _mlFlyStop=false; gerarVideoFlyover3D(_mlAct); }
 
 async function gerarVideoFlyover3D(atividade){
@@ -1641,7 +1642,9 @@ async function gerarVideoFlyover3D(atividade){
   var coords=(atividade.path||[]).map(function(pt){ return [pt.lng, pt.lat]; });
   if(!coords||coords.length<2){ alert('Rota muito curta para gerar vídeo 3D.'); return; }
   var st=document.getElementById('mlStatus'); if(st) st.textContent='● Gravando Flyover 3D…';
-  _mlPlaying=true; _mlFlyStop=false;
+  try{ _mlFlyStop=true; if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} /* mata o loop velho (player ou gravação) antes de começar outro */
+  _mlPlaying=true; _mlFlyStop=false; window._mlPlayer=null;
+  try{ var _rb0=document.getElementById('mlRecenterBtn'); if(_rb0) _rb0.style.display='none'; }catch(e){}
   try{ var _zb2=document.getElementById('mlZoomBtns'); if(_zb2) _zb2.style.display='none'; }catch(e){}
   try{ var _mt2=document.getElementById('mlTitle'); if(_mt2&&_mt2.parentElement) _mt2.parentElement.style.display='none'; var _mp2=document.getElementById('mlPace'); if(_mp2&&_mp2.parentElement&&_mp2.parentElement.parentElement) _mp2.parentElement.parentElement.style.display='none'; }catch(e){}
   function lerp(a,b,tt){ return a+(b-a)*tt; }
@@ -1729,7 +1732,7 @@ async function gerarVideoFlyover3D(atividade){
   var recorder=new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:4000000 /* 4 Mbps: WebView grava sem erro; 12 Mbps estourava o codec em celular simples */ });
   recorder.ondataavailable=function(e){ if(e.data&&e.data.size>0) chunks.push(e.data); };
   var promessaVideo=new Promise(function(resolve){
-    recorder.onstop=function(){ var blob=new Blob(chunks,{ type:mime }); var url=URL.createObjectURL(blob); _mlMap._mlBlob=blob; _mlMap._mlUrl=url; window._mlLastBlob=blob; window._mlLastExt=_ext; /* persiste: download/compartilhar funcionam mesmo depois do mapa fechar */ var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-flyover-3d.'+_ext; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; if(st) st.textContent='✅ Flyover pronto — assistindo agora'; var pv=document.getElementById('mlPreview'); if(pv){ pv.src=url; pv.style.display='block'; try{ pv.play(); }catch(e){} } resolve(url); };
+    recorder.onstop=function(){ var blob=new Blob(chunks,{ type:mime }); var url=URL.createObjectURL(blob); _mlMap._mlBlob=blob; _mlMap._mlUrl=url; window._mlLastBlob=blob; window._mlLastExt=_ext; /* persiste: download/compartilhar funcionam mesmo depois do mapa fechar */ var dl=document.getElementById('mlDownload'); if(dl){ dl.href=url; dl.style.display='inline-flex'; dl.download='speedrun-flyover-3d.'+_ext; } var sh=document.getElementById('mlShareBtn'); if(sh) sh.style.display='inline-flex'; if(st) st.textContent='✅ Flyover pronto — arraste, pinça p/ zoom, 2 dedos p/ girar'; resolve(url); if(window._mlGen===_genFly && typeof iniciarPlayer==='function') iniciarPlayer(); } /* ANTES: trocava o mapa por um <video> chapado — aí travava e não dava pra dar zoom nem girar. Agora o player É o mapa vivo, igual ao Strava. O MP4 continua salvo p/ Baixar/Compartilhar. */;
   });
   _mlRec=recorder;
   /* recorder.start fica para depois do 1º frame (ver antes de _mlFlyRAF): gravar antes disso capturava o fundo verde */
@@ -1738,7 +1741,13 @@ async function gerarVideoFlyover3D(atividade){
   /* Drone adaptativo: rota de 10 m não pode usar drone de 180 m — a rota sumia. */
   var _rotaLenM=0; for(var _k=1;_k<coords.length;_k++){ var _dLa=(coords[_k][1]-coords[_k-1][1])*111320, _dLo=(coords[_k][0]-coords[_k-1][0])*111320*Math.cos(coords[_k][1]*Math.PI/180); _rotaLenM+=Math.sqrt(_dLa*_dLa+_dLo*_dLo); }
   /* _droneDist/_droneAlt removidos: calculados mas nunca usados — o drone usa zoom 15.8 fixo no jumpTo */
-  var duracaoMs=12000, introMs=1500, inicioTempo=performance.now();
+  /* DURAÇÃO PADRÃO igual ao vídeo do Strava: 60s (30s se a corrida for curta, <1 km). Rota inteira, sem acelerar. */
+  var duracaoMs=((atividade.dist||0)<1?30000:60000);
+  var diveMs=(duracaoMs>=60000?8000:5000); /* 8s mergulhando: do Brasil inteiro até a rua, igual ao Strava */
+  var followMs=duracaoMs-diveMs-1500; /* resto seguindo a rota + 1,5s parado no fim */
+  var inicioTempo=performance.now();
+  var _mid=[0,0]; try{ var _bnds={mnLa:1e9,mxLa:-1e9,mnLn:1e9,mxLn:-1e9}; coords.forEach(function(c){ if(c[1]<_bnds.mnLa)_bnds.mnLa=c[1]; if(c[1]>_bnds.mxLa)_bnds.mxLa=c[1]; if(c[0]<_bnds.mnLn)_bnds.mnLn=c[0]; if(c[0]>_bnds.mxLn)_bnds.mxLn=c[0]; }); _mid=[(_bnds.mnLn+_bnds.mxLn)/2, (_bnds.mnLa+_bnds.mxLa)/2]; }catch(e){ _mid=coords[0]; }
+  var _brg0=calcularAngulo(coords[0], coords[1]||coords[0]);
   var anguloCameraSuave=calcularAngulo(coords[0], coords[1]||coords[0]);
   var distTotal=atividade.dist||0, tempoTotal=atividade.time||0, paceMedio=atividade.pace||0;
   /* Estatísticas vivas por ponto: distância acumulada, ritmo do trecho e elevação daquele ponto (o Strava mostra o número do momento, não o total) */
@@ -1749,58 +1758,99 @@ async function gerarVideoFlyover3D(atividade){
   var titulo=atividade.title||atividade.sport||'Speed Run';
   function desenharHUD(progresso){
     ctx.drawImage(map.getCanvas(), 0, 0, largura, altura);
-    var grad=ctx.createLinearGradient(0, altura-260, 0, altura); grad.addColorStop(0,'rgba(0,0,0,0)'); grad.addColorStop(1,'rgba(0,0,0,0.85)');
-    ctx.fillStyle=grad; ctx.fillRect(0, altura-260, largura, 260);
-    var gradTop=ctx.createLinearGradient(0,0,0,140); gradTop.addColorStop(0,'rgba(0,0,0,0.75)'); gradTop.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=gradTop; ctx.fillRect(0,0,largura,140);
-    ctx.fillStyle='#fc4c02'; ctx.font='900 26px sans-serif'; ctx.textAlign='left'; ctx.fillText('SPEED RUN', 32, 52);
-    ctx.fillStyle='#ffffff'; ctx.font='700 22px sans-serif'; ctx.fillText(String(titulo).slice(0,32), 32, 84);
-    var _v=_vivo(progresso); var distAtual=_v.dist.toFixed(2); /* distância acumulada até o ponto atual, não total * progresso */
-    ctx.fillStyle='#ffffff'; ctx.font='900 44px sans-serif'; ctx.fillText(distAtual+' km', 32, altura-80);
-    ctx.fillStyle='#fc4c02'; ctx.font='700 18px sans-serif'; ctx.fillText('DISTÂNCIA', 32, altura-122);
-    ctx.fillStyle='#ffffff'; ctx.font='700 30px sans-serif'; ctx.fillText(fmtTempo(tempoTotal*progresso), 250, altura-80);
-    ctx.fillStyle='#ffffff'; ctx.font='700 20px sans-serif'; ctx.fillText(Math.round(_v.elev)+' m', 400, altura-150); ctx.fillStyle='#cccccc'; ctx.font='600 14px sans-serif'; ctx.fillText('ELEVAÇÃO', 400, altura-172);
-    ctx.fillStyle='#cccccc'; ctx.font='600 16px sans-serif'; ctx.fillText('TEMPO', 250, altura-115);
-    ctx.fillStyle='#ffffff'; ctx.font='700 30px sans-serif'; ctx.fillText(fmtPaceFly(_v.pace), 400, altura-80); /* ritmo do trecho atual, não a média */
-    ctx.fillStyle='#cccccc'; ctx.font='600 16px sans-serif'; ctx.fillText('RITMO', 400, altura-115);
-    /* barra de progresso */
-    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fillRect(32, altura-32, largura-64, 6);
-    ctx.fillStyle='#fc4c02'; ctx.fillRect(32, altura-32, (largura-64)*progresso, 6);
+    /* HUD limpo estilo Strava: topo centralizado com os 3 números, sem TEMPO da atividade, sem bloco gigante embaixo */
+    var gradTop=ctx.createLinearGradient(0,0,0,190); gradTop.addColorStop(0,'rgba(0,0,0,0.72)'); gradTop.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=gradTop; ctx.fillRect(0,0,largura,190);
+    var _v=_vivo(progresso);
+    ctx.textAlign='center';
+    ctx.fillStyle='#ffffff'; ctx.font='900 30px sans-serif'; ctx.fillText('SPEED RUN', largura/2, 48);
+    ctx.fillStyle='#dddddd'; ctx.font='600 20px sans-serif'; ctx.fillText(String(titulo).slice(0,34), largura/2, 78);
+    var _cx=[largura*0.18, largura*0.5, largura*0.82];
+    var _vals=[fmtPaceFly(_v.pace)+' /km', _v.dist.toFixed(2).replace('.',',')+' km', Math.round(_v.elev)+' m'];
+    var _labs=['RITMO', 'DISTÂNCIA', 'ELEVAÇÃO'];
+    for(var _hi=0;_hi<3;_hi++){ ctx.fillStyle='#ffffff'; ctx.font='800 30px sans-serif'; ctx.fillText(_vals[_hi], _cx[_hi], 132); ctx.fillStyle='#bbbbbb'; ctx.font='600 14px sans-serif'; ctx.fillText(_labs[_hi], _cx[_hi], 156); }
+    /* só a linhazinha de progresso embaixo, igual ao Strava */
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fillRect(32, altura-24, largura-64, 4);
+    ctx.fillStyle='#fc4c02'; ctx.fillRect(32, altura-24, (largura-64)*progresso, 4);
   }
-  var _mlLastFrame=0; function animarFrame(agora){
-    if(_mlFlyStop){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; return; }
-    if(_mlPaused){ if(_mlLastFrame) inicioTempo+=agora-_mlLastFrame; _mlLastFrame=agora; _mlFlyRAF=requestAnimationFrame(animarFrame); return; }
-    _mlLastFrame=agora;
-    var decorrido=agora-inicioTempo;
-    /* Abertura estilo Strava: 1,5 s orbitando o ponto de largada antes de sair voando */
-    if(decorrido<introMs){
-      var _f=decorrido/introMs, _ang0=calcularAngulo(coords[0], coords[1]||coords[0]);
-      var _orbA=_ang0+_f*40;
-      try{ map.jumpTo({ center:coords[0], bearing:_orbA, pitch:50, zoom:15.8 }); }catch(e){}
+  /* Câmera usada TANTO na gravação quanto no player interativo — mesma distância, mesmo efeito */
+  function _suave(f){ return f*f*(3-2*f); }
+  function aplicarCameraFly(decorrido){
+    if(decorrido<diveMs){
+      /* Fase 1 — igual ao Strava: começa vendo o Brasil inteiro e mergulha até a rua da largada */
+      var f=_suave(Math.max(0, Math.min(decorrido/diveMs, 1)));
+      var zoom=3.2+(15.8-3.2)*f, pitch=0+50*f;
+      var c=[_mid[0]+(coords[0][0]-_mid[0])*f, _mid[1]+(coords[0][1]-_mid[1])*f];
+      try{ map.jumpTo({ center:c, bearing:_brg0*f, pitch:pitch, zoom:zoom }); }catch(e){}
       try{ map.triggerRepaint(); }catch(e){}
-      desenharHUD(0);
-      _mlFlyRAF=requestAnimationFrame(animarFrame); return;
+      try{ map.setPaintProperty('rota-progresso','line-gradient',['step',['line-progress'],'#fc4c02',0.0001,'rgba(0,0,0,0)']); }catch(e){}
+      try{ map.getSource('ponto-atual').setData({ type:'Point', coordinates:coords[0] }); }catch(e){}
+      return 0;
     }
-    var progresso=Math.min((decorrido-introMs)/duracaoMs, 1);
+    var progresso=Math.min((decorrido-diveMs)/followMs, 1);
     var posAtual=interpolarRota(coords, progresso);
     var posFutura=interpolarRota(coords, Math.min(progresso+0.03, 1));
     var pSeguro=Math.max(0.0001, Math.min(progresso, 0.9999));
     try{ map.setPaintProperty('rota-progresso','line-gradient',['step',['line-progress'],'#fc4c02',pSeguro,'rgba(0,0,0,0)']); }catch(e){}
     try{ map.getSource('ponto-atual').setData({ type:'Point', coordinates:posAtual }); }catch(e){}
     if(progresso<0.98){ var anguloAlvo=calcularAngulo(posAtual, posFutura); try{ if(window.turf) anguloAlvo=turf.bearing(turf.point(posAtual), turf.point(posFutura)); }catch(e){} var diff=((anguloAlvo-anguloCameraSuave+540)%360)-180; anguloCameraSuave=(anguloCameraSuave+diff*0.06+360)%360; }
-    /* Câmera drone (código do Google adaptado): jumpTo pitch 65 + bearing Turf, sem FreeCamera / sem queryTerrainElevation.
-       O centro fica um pouco à frente do ponto, para a rota já desenhada aparecer atrás do corredor. */
     try{
       var _rad=anguloCameraSuave*Math.PI/180;
       var _cLat=posAtual[1]+0.00045*Math.cos(_rad), _cLng=posAtual[0]+0.00045*Math.sin(_rad)/Math.max(0.2, Math.cos(posAtual[1]*Math.PI/180));
       map.jumpTo({ center:[_cLng,_cLat], bearing:anguloCameraSuave, pitch:50, zoom:15.8 });
     }catch(e){}
-    try{ map.triggerRepaint(); }catch(e){} /* força o WebGL a renderizar o frame antes de capturar */
+    try{ map.triggerRepaint(); }catch(e){}
+    return progresso;
+  }
+  function _atualizarStatsModal(progresso, decorridoMs){
+    try{ var _vv=_vivo(progresso); var md=document.getElementById('mlDist'); if(md) md.textContent=_vv.dist.toFixed(2).replace('.',',')+' km'; var mp=document.getElementById('mlPace'); if(mp) mp.textContent=fmtPaceFly(_vv.pace); var me=document.getElementById('mlElev'); if(me) me.textContent=Math.round(_vv.elev)+' m'; var mt=document.getElementById('mlTime'); if(mt) mt.textContent=fmtTempo(Math.max(0, Math.round(decorridoMs/1000))); }catch(e){}
+    try{ var sk=document.getElementById('mlSeek'); if(sk && document.activeElement!==sk) sk.value=Math.round(progresso*1000); }catch(e){}
+  }
+  /* ---------- PLAYER INTERATIVO (pós-gravação): o mapa continua vivo ---------- */
+  var _player=null;
+  function iniciarPlayer(){
+    if(window._mlGen!==_genFly) return;
+    try{ map.dragPan.enable(); map.scrollZoom.enable(); map.touchZoomRotate.enable(); map.dragRotate.enable(); map.touchPitch.enable(); map.doubleClickZoom.enable(); }catch(e){} /* antes o mapa nascia com interactive:false e era REMOVIDO — aí só sobrava o vídeo chapado */
+    try{ var _mt4=document.getElementById('mlTitle'); if(_mt4&&_mt4.parentElement) _mt4.parentElement.style.display='block'; var _mp4=document.getElementById('mlPace'); if(_mp4&&_mp4.parentElement&&_mp4.parentElement.parentElement) _mp4.parentElement.parentElement.style.display='flex'; }catch(e){}
+    try{ var _zb4=document.getElementById('mlZoomBtns'); if(_zb4) _zb4.style.display='flex'; }catch(e){}
+    _player={ t0:performance.now(), last:performance.now(), paused:false, hold:false, prog:0, fim:false };
+    if(!map._mlGestos){
+      map._mlGestos=true;
+      /* gesto do USUÁRIO (originalEvent) pausa o seguimento e mostra Recentrar — o jumpTo do player não tem originalEvent, então não dispara à toa */
+      var _seg=function(e){ if(e && e.originalEvent && _player){ _player.hold=true; var rb=document.getElementById('mlRecenterBtn'); if(rb) rb.style.display='inline-flex'; } };
+      try{ map.on('movestart', _seg); map.on('zoomstart', _seg); map.on('rotatestart', _seg); }catch(e){}
+    }
+    window._mlPlayer={
+      toggle:function(){ if(!_player) return; _player.paused=!_player.paused; var s2=document.getElementById('mlStatus'); if(s2) s2.textContent=_player.paused?'⏸ Pausado — aperte Pausar de novo para continuar':'▶ Assistindo — arraste, pinça p/ zoom, 2 dedos p/ girar'; },
+      seek:function(f){ if(!_player) return; _player.prog=Math.max(0, Math.min(f, 1)); _player.t0=performance.now()-(diveMs+_player.prog*followMs); _player.fim=false; _player.paused=false; _player.hold=false; var rb2=document.getElementById('mlRecenterBtn'); if(rb2) rb2.style.display='none'; },
+      recenter:function(){ if(!_player) return; _player.hold=false; var rb3=document.getElementById('mlRecenterBtn'); if(rb3) rb3.style.display='none'; },
+      stop:function(){ _player=null; window._mlPlayer=null; try{ cancelAnimationFrame(_mlFlyRAF); }catch(e){} var s3=document.getElementById('mlStatus'); if(s3) s3.textContent='⏹ Parado — aperte Iniciar + Gravar para gerar de novo'; }
+    };
+    if(st) st.textContent='▶ Assistindo — arraste, pinça p/ zoom, 2 dedos p/ girar';
+    _mlFlyRAF=requestAnimationFrame(playerFrame);
+  }
+  function playerFrame(agora){
+    if(!_player) return;
+    if(window._mlGen!==_genFly) return; /* outra geração assumiu — não brigar com ela */
+    if(_player.paused || _player.hold){ _player.t0+=agora-_player.last; _player.last=agora; _mlFlyRAF=requestAnimationFrame(playerFrame); return; }
+    _player.last=agora;
+    var decorrido=agora-_player.t0;
+    if(decorrido>=duracaoMs+1500){ _player.fim=true; _player.paused=true; if(st) st.textContent='✅ Fim — arraste a barra para rever ou aperte Iniciar + Gravar'; return; }
+    var progresso=aplicarCameraFly(decorrido);
+    _player.prog=progresso;
+    _atualizarStatsModal(progresso, decorrido);
+    _mlFlyRAF=requestAnimationFrame(playerFrame);
+  }
+  var _mlLastFrame=0; function animarFrame(agora){
+    if(_mlFlyStop){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; return; }
+    if(_mlPaused){ if(_mlLastFrame) inicioTempo+=agora-_mlLastFrame; _mlLastFrame=agora; _mlFlyRAF=requestAnimationFrame(animarFrame); return; }
+    _mlLastFrame=agora;
+    var decorrido=agora-inicioTempo;
+    var progresso=aplicarCameraFly(decorrido); /* mergulho do Brasil até a rua + seguir rota — mesma câmera do player */
     desenharHUD(progresso);
-    /* números ao vivo no modal também */
-    try{ var _vv=_vivo(progresso); var md=document.getElementById('mlDist'); if(md) md.textContent=_vv.dist.toFixed(2).replace('.',',')+' km'; var mp=document.getElementById('mlPace'); if(mp) mp.textContent=fmtPaceFly(_vv.pace); var me=document.getElementById('mlElev'); if(me) me.textContent=Math.round(_vv.elev)+' m'; var mt=document.getElementById('mlTime'); if(mt) mt.textContent=fmtTempo(tempoTotal*progresso); }catch(e){}
+    _atualizarStatsModal(progresso, decorrido); /* mlTime = relógio do VÍDEO, não tempo da atividade */
     if(progresso<1){ _mlFlyRAF=requestAnimationFrame(animarFrame); }
-    else { setTimeout(function(){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; try{ map.remove(); }catch(e){} try{ var _zb3=document.getElementById('mlZoomBtns'); if(_zb3) _zb3.style.display='flex'; }catch(e){}
+    else { setTimeout(function(){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; /* NÃO remove o mapa: o player interativo precisa dele */ try{ var _zb3=document.getElementById('mlZoomBtns'); if(_zb3) _zb3.style.display='flex'; }catch(e){}
       try{ var _mt3=document.getElementById('mlTitle'); if(_mt3&&_mt3.parentElement) _mt3.parentElement.style.display='block'; var _mp3=document.getElementById('mlPace'); if(_mp3&&_mp3.parentElement&&_mp3.parentElement.parentElement) _mp3.parentElement.parentElement.style.display='flex'; }catch(e){} }, 1500); }
   }
   try{ map.triggerRepaint(); }catch(e){}
