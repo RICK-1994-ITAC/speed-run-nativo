@@ -301,7 +301,7 @@ function voiceTimeCheck(){let ev=state.voiceEvery||'km1';if(!ev.startsWith('min'
 function syncVoiceUI(){try{let on=state.voice=='zoacao';let m=document.getElementById('btnVoiceMot'),z=document.getElementById('btnVoiceZoacao');if(m){m.style.background=on?'':'#FF4D00';m.style.color=on?'':'#fff';}if(z){z.style.background=on?'#FF4D00':'';z.style.color=on?'#fff':'';}let b=document.getElementById('zoacaoBanner');if(b)b.style.display=on?'block':'none';let ve=document.getElementById('voiceEvery');if(ve)ve.value=state.voiceEvery||'km1';let ev=state.voiceEvery||'km1';let evTxt=ev==='off'?'desligado':('a cada '+ev.replace('km','').replace('min','')+' '+(ev.startsWith('min')?'min':'km'));let st=document.getElementById('voiceStatus');if(st)st.textContent='Modo atual: '+(on?'😂 Zoação':'🔊 Motivacional')+' • Aviso '+evTxt;}catch(e){}}
 function voiceMode(m){initVoices();if(m=='zoacao'&&!state.zoacaoConsent){openZoacaoTerms(false);return;}state.voice=m;save();syncVoiceUI();speak(m=='zoacao'?pickPhrase():'Modo motivacional ligado, você consegue!');}
 function voiceOff(){state.voiceEvery='off';save();syncVoiceUI();if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();}
-function openZoacaoTerms(readOnly){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='flex'; _rv3d.rot=0; var _rvel=document.getElementById('routeVideoMap'); rv3dSetRot(0);let cb=document.getElementById('zoacaoAgree');if(cb)cb.checked=!!state.zoacaoConsent;window._zoacaoReadOnly=!!readOnly;}
+function openZoacaoTerms(readOnly){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='flex';let cb=document.getElementById('zoacaoAgree');if(cb)cb.checked=!!state.zoacaoConsent;window._zoacaoReadOnly=!!readOnly;}
 function closeZoacaoTerms(){let m=document.getElementById('zoacaoConsentModal');if(m)m.style.display='none';}
 function acceptZoacaoTerms(){let cb=document.getElementById('zoacaoAgree');if(!cb||!cb.checked){alert('Marque "Li e concordo" para ativar a Zoação.');return;}state.zoacaoConsent=true;state.zoacaoConsentDate=new Date().toISOString();state.voice='zoacao';save();syncVoiceUI();closeZoacaoTerms();let b=document.getElementById('zoacaoBanner');if(b)b.style.display='block';speak(pickPhrase());}
 function speakNow(){let pace=dist?elapsed/dist:0;speak(`Você já percorreu ${dist.toFixed(1).replace('.',',')} quilômetros em ${fmtSpeak(elapsed)}. Ritmo ${fmtPaceSpeak(pace)}. ${pickPhrase()}`);}
@@ -1172,141 +1172,6 @@ async function exportStravaPng(){
   ctx.font='italic 1000 64px Arial'; ctx.fillText('SPEED RUN', W/2, 1800);
   var blob=await new Promise(function(r){ c.toBlob(r,'image/png'); }); if(blob) await srSaveImageBlob(blob,'speedrun-print-'+a.id+'.png'); alert('✅ PNG igual ao print salvo! No menu de compartilhar, escolha \'Salvar na galeria\'.');
 }
-// ===== NOVO: frame do vídeo longo (~12s, 3 fases estilo Strava) =====
-async 
-function openRouteVideo3D(id){ return mlOpenVideo(id); } 
-function rv3dPanoramic(){
-  var a=window._current; if(!a||!_rv3d.map||!_rv3d.pts) return;
-  _rv3d.panoramic=true; _rv3d.follow=false;
-  var el=document.getElementById('routeVideoMap');
-  if(el){ el.style.transform='perspective(1000px) rotateX(58deg) scale(1.55)'; el.style.transformOrigin='50% 100%'; el.style.width='100%'; el.style.height='130%'; el.style.top='-15%'; }
-  // Passo 1 - panorâmica: mostra a rota inteira de longe, de cima, em HD
-  try{ _rv3d.map.fitBounds(L.latLngBounds(_rv3d.pts),{padding:[40,40],maxZoom:14}); }catch(e){}
-  try{ if(_rv3d.timer){clearInterval(_rv3d.timer);_rv3d.timer=null;} }catch(e){}
-  _rv3d.frac=0; rv3dSetFrac(0);
-  // Passo 2 - câmera vem aproximando da rota
-  setTimeout(function(){ try{ _rv3d.map.flyTo([_rv3d.pts[0][0],_rv3d.pts[0][1]], 17, {duration:2.5}); }catch(e){} }, 2200);
-  // Passo 3 - segue o cursor de lado, câmera panorâmica acompanhando toda a rota
-  setTimeout(function(){ _rv3d.follow=true; _rv3d.panoramic=true; rv3dPlay(); }, 4800);
-}
-// No modo panorâmico, a câmera gira de lado conforme a direção da rota (visão panorâmica de lado)
-function rv3dPlay(){
-  var a=window._current; if(!a||!_rv3d.map) return;
-  if(_rv3d.timer){ clearInterval(_rv3d.timer); _rv3d.timer=null; rv3dSyncPlayBtn(); return; }
-  if((_rv3d.frac||0)>=1) _rv3d.frac=0;
-  _rv3d.follow=true; _rv3d.tilt=true; rv3dSetRot(_rv3d.rot||0);
-  _rv3d.timer=setInterval(function(){
-    rv3dSetFrac((_rv3d.frac||0)+0.004*(_rv3d.speed||1));
-    if((_rv3d.frac||0)>=1){ clearInterval(_rv3d.timer); _rv3d.timer=null; rv3dSyncPlayBtn(); }
-  },60);
-}
-function rv3dSetFrac(f){
-  var a=window._current; if(!a||!_rv3d.map||!_rv3d.pts) return;
-  _rv3d.frac=Math.max(0,Math.min(1,f));
-  if(_rv3d.frac<0.01) _rv3d._lastPhoto=-1;
-  var n=_rv3d.pts.length;
-  var pos=_rv3d.frac*(n-1), idx=Math.min(n-2,Math.floor(pos)), fr=pos-idx;
-  var lat=_rv3d.pts[idx][0]+(_rv3d.pts[idx+1][0]-_rv3d.pts[idx][0])*fr;
-  var lng=_rv3d.pts[idx][1]+(_rv3d.pts[idx+1][1]-_rv3d.pts[idx][1])*fr;
-  var shown=_rv3d.pts.slice(0,idx+1); shown.push([lat,lng]);
-  try{ _rv3d.shadow.setLatLngs(shown); if(_rv3d.polyWhite) _rv3d.polyWhite.setLatLngs(shown); _rv3d.poly.setLatLngs(shown); _rv3d.marker.setLatLng([lat,lng]); }catch(e){}
-  if(_rv3d.follow){
-    try{ _rv3d.map.panTo([lat,lng],{animate:false}); }catch(e){}
-    if(_rv3d.panoramic && idx<n-1){ var _p1=_rv3d.pts[idx], _p2=_rv3d.pts[idx+1]; var _brg=Math.atan2((_p2[1]-_p1[1])*Math.cos(_p1[0]*Math.PI/180),(_p2[0]-_p1[0]))*180/Math.PI; var _el2=document.getElementById('routeVideoMap'); if(_el2){ _el2.style.transform='perspective(1000px) rotateX(58deg) scale(1.55) rotate('+(-_brg)+'deg)'; } } if(idx<n-1){
-      var p1=_rv3d.pts[idx], p2=_rv3d.pts[idx+1];
-      var brg=Math.atan2((p2[1]-p1[1])*Math.cos(p1[0]*Math.PI/180),(p2[0]-p1[0]))*180/Math.PI;
-      _rv3d.rot=-brg; rv3dSetRot(_rv3d.rot);
-    }
-  }
-  try{
-    var dKm=(_rv3d.cumDist&&_rv3d.cumDist[idx]!=null)?(_rv3d.cumDist[idx]+((_rv3d.cumDist[idx+1]-_rv3d.cumDist[idx])||0)*fr):0;
-    var t0=(_rv3d.times&&_rv3d.times[0])||0, t1=((_rv3d.times&&_rv3d.times[idx])||0)+(((_rv3d.times&&_rv3d.times[idx+1])||0)-((_rv3d.times&&_rv3d.times[idx])||0))*fr;
-    var elS=Math.max(0,(t1-t0)/1000);
-    var j=idx; while(j>0 && (((_rv3d.times&&_rv3d.times[idx])||0)-((_rv3d.times&&_rv3d.times[j])||0))<30000) j--;
-    var wD=(_rv3d.cumDist[idx]||0)-(_rv3d.cumDist[j]||0), wT=(((_rv3d.times&&_rv3d.times[idx])||0)-((_rv3d.times&&_rv3d.times[j])||0))/1000;
-    var pace=(wD>0.02&&wT>0)?(wT/wD):(a.pace||0);
-    var elev=(_rv3d.cumElev&&_rv3d.cumElev[idx]!=null)?(_rv3d.cumElev[idx]+((_rv3d.cumElev[idx+1]-_rv3d.cumElev[idx])||0)*fr):0;
-    var e1=document.getElementById('rv3dDist'); if(e1) e1.textContent=dKm.toFixed(2).replace('.',',')+' km';
-    var e2=document.getElementById('rv3dPace'); if(e2) e2.textContent=pace>0?(Math.floor(pace/60)+':'+String(Math.round(pace%60)).padStart(2,'0')):'--:--';
-    var e3=document.getElementById('rv3dElev'); if(e3) e3.textContent=Math.round(elev)+' m';
-    if(_rv3d.frac>=0.999){ if(e2) e2.textContent=a.pace?(Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0')):'--:--'; if(e1) e1.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; if(e3) e3.textContent=Math.round(a.elevGain||0)+' m'; }
-  }catch(e){}
-  try{
-    var phs=a.photos||[];
-    for(var pi=0;pi<phs.length;pi++){
-      var phFrac=(a.time>0)?((phs[pi].t||0)/a.time):0;
-      if(Math.abs(_rv3d.frac-phFrac)<0.012 && _rv3d._lastPhoto!==pi){
-        _rv3d._lastPhoto=pi;
-        var box=document.getElementById('rv3dPhotoBox');
-        if(box){ document.getElementById('rv3dPhotoImg').src=phs[pi].img; document.getElementById('rv3dPhotoCap').textContent='📸 '+Math.floor((phs[pi].t||0)/60)+':'+String(Math.floor((phs[pi].t||0)%60)).padStart(2,'0'); box.style.display='block'; clearTimeout(_rv3d._photoTimer); _rv3d._photoTimer=setTimeout(function(){ var b2=document.getElementById('rv3dPhotoBox'); if(b2)b2.style.display='none'; },2800); }
-        break;
-      }
-    }
-  }catch(e){}
-  var sk=document.getElementById('rv3dSeek'); if(sk&&document.activeElement!==sk) sk.value=Math.round(_rv3d.frac*1000);
-  rv3dSyncPlayBtn();
-}
-function rv3dSeek(v){
-  if(_rv3d.timer){ clearInterval(_rv3d.timer); _rv3d.timer=null; }
-  rv3dSetFrac((+v||0)/1000);
-}
-function rv3dSpeed(){
-  _rv3d.speed=(_rv3d.speed||1)===1?2:((_rv3d.speed===2)?4:1);
-  var b=document.getElementById('rv3dSpeedBtn'); if(b) b.textContent=_rv3d.speed+'x';
-}
-function rv3dRecenter(){ _rv3d.follow=true; var rb=document.getElementById('rv3dRecenterBtn'); if(rb) rb.style.display='none'; 
-  _rv3d.follow=true; _rv3d.tilt=true; var _rb=document.getElementById('rv3dRecenterBtn'); if(_rb) _rb.style.display='none';
-  try{ var idx=Math.min(_rv3d.pts.length-1,Math.floor((_rv3d.frac||0)*_rv3d.pts.length)); _rv3d.map.panTo(_rv3d.pts[idx],{animate:true}); }catch(e){}
-  rv3dSetRot(_rv3d.rot||0);
-}
-function rv3dSyncPlayBtn(){
-  var b=document.getElementById('rv3dPlayBtn'); if(!b) return;
-  b.textContent=_rv3d.timer?'⏸ Pausar':(((_rv3d.frac||0)>=1)?'▶ Replay':'▶ Continuar');
-}
-function rv3dZoom(d){ if(!_rv3d.map) return; try{ _rv3d.map.setZoom(_rv3d.map.getZoom()+d); }catch(e){} }
-function rv3dResetNorth(){ _rv3d.rot=0; _rv3d.tilt=false; _rv3d.follow=false; rv3dSetRot(0); }
-function rv3dSetRot(deg){ _rv3d.rot=0; var el=document.getElementById('routeVideoMap'); if(el){ el.style.transform='none'; el.style.width='100%'; el.style.height='100%'; el.style.left='0'; el.style.top='0'; } }
-function rv3dAttachGestures(){
-  // 2 dedos giram o mapa no vídeo (Leaflet não gira sozinho)
-  try{
-    var el=document.getElementById('routeVideoMap'); if(el && !el.dataset.rot2){
-      el.dataset.rot2='1'; var _pts={}, _lastAng=null;
-      el.addEventListener('pointerdown',function(e){ _pts[e.pointerId]={x:e.clientX,y:e.clientY}; if(Object.keys(_pts).length===2){ var ks=Object.values(_pts); _lastAng=Math.atan2(ks[1].y-ks[0].y, ks[1].x-ks[0].x)*180/Math.PI; _rv3d.follow=false; var rb=document.getElementById('rv3dRecenterBtn'); if(rb) rb.style.display='block'; } });
-      el.addEventListener('pointermove',function(e){ if(!_pts[e.pointerId])return; _pts[e.pointerId]={x:e.clientX,y:e.clientY}; if(Object.keys(_pts).length===2){ var ks=Object.values(_pts); var ang=Math.atan2(ks[1].y-ks[0].y, ks[1].x-ks[0].x)*180/Math.PI; if(_lastAng!=null){ _rv3d.userRot=0; /* giro desativado: mapa fica reto */ } _lastAng=ang; } });
-      var _up=function(e){ delete _pts[e.pointerId]; if(Object.keys(_pts).length<2) _lastAng=null; };
-      el.addEventListener('pointerup',_up); el.addEventListener('pointercancel',_up);
-      // arrastar com 1 dedo desliga o seguir
-      el.addEventListener('pointerdown',function(e){ if(Object.keys(_pts).length===1){ _rv3d.follow=false; var rb=document.getElementById('rv3dRecenterBtn'); if(rb) rb.style.display='block'; } });
-    }
-  }catch(e){}
-
-  var el=document.getElementById('routeVideoMap'); if(!el||el.dataset.gesto) return; el.dataset.gesto='1'; el.style.touchAction='none';
-  var pts={}, gStart=null;
-  el.addEventListener('pointerdown',function(e){ try{el.setPointerCapture(e.pointerId);}catch(err){} pts[e.pointerId]={x:e.clientX,y:e.clientY}; _rv3d.follow=false; var _rb=document.getElementById('rv3dRecenterBtn'); if(_rb) _rb.style.display='block'; _rv3d.tilt=false; rv3dSetRot(_rv3d.rot||0);
-    var ks=Object.keys(pts); if(ks.length===2){ var a=pts[ks[0]],b=pts[ks[1]]; gStart={dist:Math.hypot(a.x-b.x,a.y-b.y)||1, ang:Math.atan2(b.y-a.y,b.x-a.x), rot:_rv3d.rot, zoom:_rv3d.map?_rv3d.map.getZoom():16}; } });
-  el.addEventListener('pointermove',function(e){ if(!pts[e.pointerId]||!_rv3d.map) return; var prev=pts[e.pointerId]; pts[e.pointerId]={x:e.clientX,y:e.clientY};
-    var ks=Object.keys(pts);
-    if(ks.length===1){ var dx=e.clientX-prev.x, dy=e.clientY-prev.y; if(dx||dy){ try{ var rad=(_rv3d.rot||0)*Math.PI/180, c=Math.cos(rad), s=Math.sin(rad); var mx=dx*c+dy*s, my=-dx*s+dy*c; _rv3d.map.panBy([-mx,-my],{animate:false}); }catch(err){} } }
-    else if(ks.length===2&&gStart){ var a=pts[ks[0]],b=pts[ks[1]]; var d=Math.hypot(a.x-b.x,a.y-b.y)||1; var ang=Math.atan2(b.y-a.y,b.x-a.x);
-      _rv3d.rot=gStart.rot+(ang-gStart.ang)*180/Math.PI; rv3dSetRot(_rv3d.rot);
-      var nz=Math.round(gStart.zoom+Math.log2(d/gStart.dist)); if(nz!==_rv3d.map.getZoom()){ try{ _rv3d.map.setZoom(nz); }catch(err){} } } });
-  function up(e){ delete pts[e.pointerId]; if(Object.keys(pts).length<2) gStart=null; }
-  el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
-}
-function rv3dLayer(){
-  if(!_rv3d.map) return;
-  try{
-    if(_rv3d.layer==='sat'){ _rv3d.map.removeLayer(_rv3d.sat); _rv3d.ruas.addTo(_rv3d.map); _rv3d.layer='ruas'; }
-    else { _rv3d.map.removeLayer(_rv3d.ruas); _rv3d.sat.addTo(_rv3d.map); _rv3d.layer='sat'; }
-  }catch(e){}
-}
-function rv3dClose(){
-  if(_rv3d.timer) clearInterval(_rv3d.timer); _rv3d.timer=null;
-  var m=document.getElementById('routeVideoModal'); if(m) m.style.display='none';
-  if(_rv3d.map){ try{ _rv3d.map.remove(); }catch(e){} _rv3d.map=null; }
-}
-function rv3dShare(){ var a=window._current; if(!a) return; var txt=(a.title||'Minha corrida')+' • '+a.dist+' km • '+fmt(a.time)+' • Speed Run 🏃'; if(navigator.share){ navigator.share({title:'Speed Run',text:txt}).catch(function(){}); } else if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(function(){ alert('✅ Texto copiado! Cole onde quiser.'); }); } else { alert(txt); } }
-function rv3dMore(){ if(confirm('Compartilhar esta atividade?')) rv3dShare(); }
 </script>
 
 <!-- PLAYER DE MÚSICA TELA CHEIA -->
@@ -1658,7 +1523,7 @@ if(window.DeviceOrientationEvent){window.addEventListener('deviceorientation',fu
 function srToggleLiveCompass(){window._liveCompassOn=!window._liveCompassOn;let c=document.getElementById('liveCompassInfo');if(c)c.textContent=window._liveCompassOn?'🧭 Bússola ligada — gire o celular':'🧭 Bússola desligada';if(window._liveCompassOn&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}if(!window._liveCompassOn){}}
 setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return;let d=document.createElement('div');d.className='row';d.style.marginTop='8px';d.innerHTML='<button class="btn btn-g btn-sm" onclick="srToggleLiveCompass()">🧭 Bússola — girar mapa</button><span class="mut" id="liveCompassInfo">🧭 Bússola desligada</span>';let mp=document.getElementById('map');if(mp&&mp.parentNode)mp.parentNode.insertBefore(d,mp.nextSibling);},800);
 /* Sem dblclick no #detailMap: ele roubava o zoom de 2 toques. O detalhe já tem botão Ver vídeo. */
-</script><style> #routeVideoMap .leaflet-pane{will-change:transform}</style><style>.sr-sat-vivo{filter:saturate(1.35) contrast(1.25) brightness(1.06)} #routeVideoMap{transform:none!important}</style><script>
+</script><style>.sr-sat-vivo{filter:saturate(1.35) contrast(1.25) brightness(1.06)}</style><script>
 // ===== VÍDEO 3D MapLibre + gravação MP4 dentro do app (Opção A da pesquisa) =====
 // Motor 3D local: MapLibre GL JS, terreno 3D, câmera segue [lng,lat], canvas.captureStream + MediaRecorder -> .mp4
 let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=null, _mlIdx=0, _mlPlaying=false, _mlStartTime=0;
@@ -1723,7 +1588,9 @@ function mlOpenVideo(id){
 }
 
 function mlViewRoute(id){ _mlAuto=false; mlOpenVideo(id); document.getElementById('mlStatus')&&(document.getElementById('mlStatus').textContent='Explore: arraste, pinça p/ zoom, 2 dedos p/ girar — depois aperte Iniciar + Gravar'); }
-function mlClose(){ window._mlPreviewReady=false; try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} _mlPlaying=false; var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none'; }
+var _mboxScale=1; function montageBoxSize(d){ try{ _mboxScale=Math.max(0.5, Math.min(2, _mboxScale+d)); var b=document.getElementById('montageBox'); if(b){ b.style.zoom=String(_mboxScale); } }catch(e){} } /* restaurado: botões A- / A+ da montagem chamavam esta função, que não existia — agora escala o quadro #montageBox entre 0.5x e 2x */
+function exportTransparent(){ try{ var a=window._current||state.acts[0]; if(!a||!a.path||!a.path.length){ alert('Sem rota ainda.'); return; } var c=document.getElementById('routeCanvas'); if(!c){ alert('Canvas da rota não encontrado.'); return; } drawRealFrame(c,a,1).then(function(){ c.toBlob(function(blob){ if(blob) srSaveImageBlob(blob,'speedrun-rota-'+a.id+'.png'); },'image/png'); }); }catch(e){ alert('Não foi possível exportar: '+e.message); } } /* restaurado: o botão EXPORTAR PNG SEM FUNDO chamava esta função, que não existia mais */
+function mlClose(){ window._mlPreviewReady=false; _mlFlyStop=true; _mlPlaying=false; try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} window._mlGen=(window._mlGen||0)+1; var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none'; } /* fechar mata o loop, o gravador e o mapa — antes o loop do flyover continuava rodando por trás */
 
 /* ===== FLYOVER 3D — substitui só o vídeo do MapLibre. Login / localStorage / GPS NÃO mexidos. ===== */
 /* Atividade real: a.path=[{lat,lng,alt}], a.dist=km, a.time=segundos, a.pace=seg/km, a.title/sport */
@@ -1763,7 +1630,7 @@ function mlInitMap(a){
     });
   }).catch(function(e){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#fff;font-weight:800;padding:20px;text-align:center">Sem internet p/ carregar o mapa</div>'; });
 }
-function mlPause(){ _mlFlyStop=true; _mlPlaying=false; var st=document.getElementById('mlStatus'); if(st) st.textContent='Pausado'; }
+var _mlPaused=false; function mlPause(){ if(_mlPaused){ _mlPaused=false; var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='● Gravando Flyover 3D…'; return; } _mlPaused=true; var st=document.getElementById('mlStatus'); if(st) st.textContent='⏸ Pausado — aperte Pausar de novo para continuar'; } /* antes Pausar era igual a Parar: destruía a gravação */
 function mlSeek(f){ /* flyover: o vídeo é gerado do início ao fim, sem seek */ }
 function mlStartRecord(){ /* gravação agora é dentro de gerarVideoFlyover3D */ }
 function mlStopRecord(){ _mlFlyStop=true; _mlPlaying=false; try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} }
@@ -1779,10 +1646,9 @@ async function gerarVideoFlyover3D(atividade){
   try{ var _mt2=document.getElementById('mlTitle'); if(_mt2&&_mt2.parentElement) _mt2.parentElement.style.display='none'; var _mp2=document.getElementById('mlPace'); if(_mp2&&_mp2.parentElement&&_mp2.parentElement.parentElement) _mp2.parentElement.parentElement.style.display='none'; }catch(e){}
   function lerp(a,b,tt){ return a+(b-a)*tt; }
   function calcularAngulo(p1,p2){ var rad=Math.PI/180; var lat1=p1[1]*rad, lat2=p2[1]*rad, dLon=(p2[0]-p1[0])*rad; var y=Math.sin(dLon)*Math.cos(lat2); var x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon); return ((Math.atan2(y,x)*180/Math.PI+360)%360); }
-  function calcularPontoAtras(ponto,anguloGraus,distanciaMetros){ var R=6378137, rad=Math.PI/180; var angOposto=((anguloGraus+180)%360)*rad; var lat1=ponto[1]*rad, lon1=ponto[0]*rad; var lat2=Math.asin(Math.sin(lat1)*Math.cos(distanciaMetros/R)+Math.cos(lat1)*Math.sin(distanciaMetros/R)*Math.cos(angOposto)); var lon2=lon1+Math.atan2(Math.sin(angOposto)*Math.sin(distanciaMetros/R)*Math.cos(lat1), Math.cos(distanciaMetros/R)-Math.sin(lat1)*Math.sin(lat2)); return [lon2/rad, lat2/rad]; }
   function interpolarRota(lista,progresso){ if(progresso<=0) return lista[0]; if(progresso>=1) return lista[lista.length-1]; var total=lista.length-1, pos=progresso*total, idx=Math.floor(pos), f=pos-idx; var p1=lista[idx], p2=lista[Math.min(lista.length-1,idx+1)]; return [lerp(p1[0],p2[0],f), lerp(p1[1],p2[1],f)]; }
   function fmtTempo(seg){ seg=Math.max(0,Math.round(seg)); return Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0'); }
-  function fmtPace(segKm){ if(!segKm||!isFinite(segKm)) return '--:--'; return Math.floor(segKm/60)+':'+String(Math.round(segKm%60)).padStart(2,'0'); }
+  function fmtPaceFly(segKm){ if(!segKm||!isFinite(segKm)) return '--:--'; return Math.floor(segKm/60)+':'+String(Math.round(segKm%60)).padStart(2,'0'); } /* renomeado: antes sombreava o fmtPace global, que retorna ' /km' */
 
   var largura=544, altura=960; /* 544 = múltiplo de 16: codecs H.264/VP8 de celular travam com 540 */
   var containerMapa=document.getElementById('mlMap');
@@ -1858,8 +1724,7 @@ async function gerarVideoFlyover3D(atividade){
   /* 4. Loop cinematográfico: 12s + 1,5s parado no fim. SEM easeTo no loop. */
   /* Drone adaptativo: rota de 10 m não pode usar drone de 180 m — a rota sumia. */
   var _rotaLenM=0; for(var _k=1;_k<coords.length;_k++){ var _dLa=(coords[_k][1]-coords[_k-1][1])*111320, _dLo=(coords[_k][0]-coords[_k-1][0])*111320*Math.cos(coords[_k][1]*Math.PI/180); _rotaLenM+=Math.sqrt(_dLa*_dLa+_dLo*_dLo); }
-  var _droneDist=Math.max(90, Math.min(180, _rotaLenM*0.6));
-  var _droneAlt=Math.max(80, Math.min(140, _droneDist*0.8));
+  /* _droneDist/_droneAlt removidos: calculados mas nunca usados — o drone usa zoom 15.8 fixo no jumpTo */
   var duracaoMs=12000, introMs=1500, inicioTempo=performance.now();
   var anguloCameraSuave=calcularAngulo(coords[0], coords[1]||coords[0]);
   var distTotal=atividade.dist||0, tempoTotal=atividade.time||0, paceMedio=atividade.pace||0;
@@ -1883,14 +1748,16 @@ async function gerarVideoFlyover3D(atividade){
     ctx.fillStyle='#ffffff'; ctx.font='700 30px sans-serif'; ctx.fillText(fmtTempo(tempoTotal*progresso), 250, altura-80);
     ctx.fillStyle='#ffffff'; ctx.font='700 20px sans-serif'; ctx.fillText(Math.round(_v.elev)+' m', 400, altura-150); ctx.fillStyle='#cccccc'; ctx.font='600 14px sans-serif'; ctx.fillText('ELEVAÇÃO', 400, altura-172);
     ctx.fillStyle='#cccccc'; ctx.font='600 16px sans-serif'; ctx.fillText('TEMPO', 250, altura-115);
-    ctx.fillStyle='#ffffff'; ctx.font='700 30px sans-serif'; ctx.fillText(fmtPace(_v.pace), 400, altura-80); /* ritmo do trecho atual, não a média */
+    ctx.fillStyle='#ffffff'; ctx.font='700 30px sans-serif'; ctx.fillText(fmtPaceFly(_v.pace), 400, altura-80); /* ritmo do trecho atual, não a média */
     ctx.fillStyle='#cccccc'; ctx.font='600 16px sans-serif'; ctx.fillText('RITMO', 400, altura-115);
     /* barra de progresso */
     ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fillRect(32, altura-32, largura-64, 6);
     ctx.fillStyle='#fc4c02'; ctx.fillRect(32, altura-32, (largura-64)*progresso, 6);
   }
-  function animarFrame(agora){
+  var _mlLastFrame=0; function animarFrame(agora){
     if(_mlFlyStop){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; return; }
+    if(_mlPaused){ if(_mlLastFrame) inicioTempo+=agora-_mlLastFrame; _mlLastFrame=agora; _mlFlyRAF=requestAnimationFrame(animarFrame); return; }
+    _mlLastFrame=agora;
     var decorrido=agora-inicioTempo;
     /* Abertura estilo Strava: 1,5 s orbitando o ponto de largada antes de sair voando */
     if(decorrido<introMs){
@@ -1918,7 +1785,7 @@ async function gerarVideoFlyover3D(atividade){
     try{ map.triggerRepaint(); }catch(e){} /* força o WebGL a renderizar o frame antes de capturar */
     desenharHUD(progresso);
     /* números ao vivo no modal também */
-    try{ var _vv=_vivo(progresso); var md=document.getElementById('mlDist'); if(md) md.textContent=_vv.dist.toFixed(2).replace('.',',')+' km'; var mp=document.getElementById('mlPace'); if(mp) mp.textContent=fmtPace(_vv.pace); var me=document.getElementById('mlElev'); if(me) me.textContent=Math.round(_vv.elev)+' m'; var mt=document.getElementById('mlTime'); if(mt) mt.textContent=fmtTempo(tempoTotal*progresso); }catch(e){}
+    try{ var _vv=_vivo(progresso); var md=document.getElementById('mlDist'); if(md) md.textContent=_vv.dist.toFixed(2).replace('.',',')+' km'; var mp=document.getElementById('mlPace'); if(mp) mp.textContent=fmtPaceFly(_vv.pace); var me=document.getElementById('mlElev'); if(me) me.textContent=Math.round(_vv.elev)+' m'; var mt=document.getElementById('mlTime'); if(mt) mt.textContent=fmtTempo(tempoTotal*progresso); }catch(e){}
     if(progresso<1){ _mlFlyRAF=requestAnimationFrame(animarFrame); }
     else { setTimeout(function(){ try{ if(recorder.state!=='inactive') recorder.stop(); }catch(e){} _mlPlaying=false; try{ map.remove(); }catch(e){} try{ var _zb3=document.getElementById('mlZoomBtns'); if(_zb3) _zb3.style.display='flex'; }catch(e){}
       try{ var _mt3=document.getElementById('mlTitle'); if(_mt3&&_mt3.parentElement) _mt3.parentElement.style.display='block'; var _mp3=document.getElementById('mlPace'); if(_mp3&&_mp3.parentElement&&_mp3.parentElement.parentElement) _mp3.parentElement.parentElement.style.display='flex'; }catch(e){} }, 1500); }
