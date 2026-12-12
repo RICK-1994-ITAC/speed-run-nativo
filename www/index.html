@@ -85,7 +85,7 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div id="srMapboxPanel"><div class="card"><h3 style="margin:0">🗺️ Mapbox por usuário</h3><p style="color:#555;font-size:13px">Cada cadastro usa sua cota. Grátis: 50.000 loads/mês. PRO: o app libera crédito pago e continua sem travar.</p>
 <div id="srMbDetail" style="font-size:14px;line-height:1.6"></div>
 <label style="font-size:12px;font-weight:700">Token Mapbox (pk.eyJ... — cole o seu, fica só neste celular)</label><input id="srMbToken" placeholder="pk.eyJ..."><label style="font-size:12px;font-weight:700">Token PAGO / da conta PRO (opcional — usado só depois do pagamento)</label><input id="srMbPaidToken" placeholder="pk.eyJ... pago">
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button style="background:#111;color:#fff;padding:10px 12px" onclick="SRMapbox.saveTokens()">Salvar tokens</button><button style="background:#FF6A00;color:#fff;padding:10px 12px" onclick="SRMapbox.simulateProPayment()">Simular pagamento PRO (teste)</button><button style="background:#eee;padding:10px 12px" onclick="SRMapbox.closePanel()">Fechar</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button style="background:#111;color:#fff;padding:10px 12px" onclick="SRMapbox.saveTokens()">Salvar tokens</button><button style="background:#FF6A00;color:#fff;padding:10px 12px" onclick="SRMapbox.testToken()" style="background:#0a7;color:#fff;padding:10px 12px">Testar token</button><button style="background:#FF6A00;color:#fff;padding:10px 12px" onclick="SRMapbox.simulateProPayment()">Simular pagamento PRO (teste)</button><button style="background:#eee;padding:10px 12px" onclick="SRMapbox.closePanel()">Fechar</button></div>
 <p style="font-size:12px;color:#666">Como funciona: 1 load = 1 abertura de mapa. Flyover = +10 loads estimados. Abaixo de 5% o app avisa e cai para mapa de rua (OpenFreeMap/CARTO) para não estourar. Quando o PRO é pago, o app troca para o token pago e soma +50.000 créditos. A compra real do Mapbox é feita na conta do dono do app (não existe API do Mapbox que compre crédito sozinha dentro do app) — o app controla a liberação, a troca de token e o saldo por usuário.</p></div></div>
 
 <header><div class="logo">SPEED <b>RUN</b><small>CORRA • PEDALE • SUPERE</small></div><div style="display:flex;gap:8px;align-items:center"><span id="proBadge"></span><label class="avatar" id="headerAvatar" for="avatarInput">👤</label></div></header><input type="file" id="avatarInput" accept="image/*" onchange="onAvatarFile(event)" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
@@ -379,7 +379,7 @@ function drawDetailMap(a){try{
   /* Espera a biblioteca carregar — antes ele tentava criar o mapa com maplibre undefined e caía no nada (tela preta). */
   mlLoadLib().then(function(){
     try{
-      _detailMap=new maplibregl.Map({ container:el, style:mlBestStyle(), center:[pts[0][1],pts[0][0]], zoom:15, pitch:45, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0,
+      _detailMap=new maplibregl.Map({ container:el, style:mlBestStyle(), center:[pts[0][1],pts[0][0]], zoom:15, pitch:45, bearing:0, maxZoom:(window.SRMapbox && SRMapbox.canUseMapbox()?19:17), minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0,
         dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, cooperativeGestures:false });
       _detailMap.on('load', function(){
         try{ mlSetMode(_detailMap, localStorage.getItem('sr_detail_map')||'hibrido'); }catch(err){ try{ mlSetMode(_detailMap,'hibrido'); }catch(e){} }
@@ -1546,6 +1546,29 @@ setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return
 let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=null, _mlIdx=0, _mlPlaying=false, _mlStartTime=0;
 
 function mlBestStyle(){
+  // MAPBOX LIGADO DE VERDADE: se houver token válido + crédito, usa satélite Mapbox (zoom até 19, nítido). Senão, cai para Esri (zoom 17).
+  try{
+    if(window.SRMapbox && SRMapbox.canUseMapbox()){
+      var tok = SRMapbox.activeToken();
+      if(tok && tok.indexOf('pk.')===0){
+        try{ SRMapbox.consume(1,'abertura de mapa'); }catch(e){}
+        return { version:8,
+          sources:{
+            sat:{ type:'raster', tiles:['https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.png?access_token='+tok], tileSize:256, maxzoom:19, attribution:'© Mapbox © OpenStreetMap' },
+            ruas:{ type:'raster', tiles:['https://api.mapbox.com/v4/mapbox.mapbox-streets-v8/{z}/{x}/{y}@2x.png?access_token='+tok], tileSize:256, maxzoom:19 },
+            nomes:{ type:'raster', tiles:['https://api.mapbox.com/v4/mapbox.mapbox-streets-v8/{z}/{x}/{y}@2x.png?access_token='+tok], tileSize:256, maxzoom:19 }
+          },
+          layers:[
+            { id:'bg', type:'background', paint:{ 'background-color':'#000000' } },
+            { id:'sat', type:'raster', source:'sat', paint:{ 'raster-resampling':'linear', 'raster-fade-duration':0 } },
+            { id:'ruas', type:'raster', source:'ruas', paint:{ 'raster-opacity':0.55 } },
+            { id:'nomes', type:'raster', source:'nomes', paint:{ 'raster-opacity':0.55 } }
+          ] };
+      } else {
+        console.warn('Mapbox: token inválido — precisa começar com pk. e ser o token público. Caindo para Esri.');
+      }
+    }
+  }catch(e){ console.warn('Mapbox fallback', e); }
   return { version:8,
     sources:{
       sat:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
@@ -1554,7 +1577,7 @@ function mlBestStyle(){
       hill:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 }
     },
     layers:[
-      { id:'bg', type:'background', paint:{ 'background-color':'#1a1a1a' } },
+      { id:'bg', type:'background', paint:{ 'background-color':'#000000' } },
       { id:'sat', type:'raster', source:'sat', paint:{ 'raster-resampling':'linear', 'raster-fade-duration':0, 'raster-contrast':0.14, 'raster-saturation':0.22, 'raster-brightness-min':0, 'raster-brightness-max':1 } },
       { id:'hill', type:'raster', source:'hill', paint:{ 'raster-opacity':0, 'raster-resampling':'linear' } },
       { id:'ruas', type:'raster', source:'ruas' },
@@ -1631,7 +1654,7 @@ function mlInitMap(a){
     if(window._mlGen!==_genPrev) return; /* flyover assumiu o container — não recriar a prévia por cima */
     var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
     try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
-    _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:30, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
+    _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:30, bearing:0, maxZoom:(window.SRMapbox && SRMapbox.canUseMapbox()?19:17), minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
     _mlMap.on('load', function(){
       if(window._mlGen!==_genPrev) return; /* flyover assumiu — não desenhar a prévia por cima */
       try{ mlSetMode(_mlMap,'hibrido'); }catch(e){}
@@ -1701,10 +1724,10 @@ async function gerarVideoFlyover3D(atividade){
   try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} /* libera 1 contexto WebGL: a prévia já foi usada; o _detailMap NÃO é removido (é o mapa da tela de detalhe) */
   var map;
   try{
-    map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17, pixelRatio:Math.min(window.devicePixelRatio||1,2) });
+    map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:(window.SRMapbox && SRMapbox.canUseMapbox()?19:17), pixelRatio:Math.min(window.devicePixelRatio||1,2) });
   }catch(e){
     /* Fallback: se o terreno/céu travar em algum aparelho, usa o estilo que já funcionava, sem terreno */
-    map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17 });
+    map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:(window.SRMapbox && SRMapbox.canUseMapbox()?19:17) });
   }
   _mlMap=map;
   try{ map.on('error', function(){}); }catch(e){}
@@ -1847,7 +1870,8 @@ window.SRMapbox = (function(){
   function transformRequest(url, resourceType){ const tok=activeToken(); if(tok && url.includes('mapbox.com')) return {url: url + (url.includes('?')?'&':'?') + 'access_token='+tok}; return {url}; }
   // Auto: conta 1 load quando o mapa carrega e detecta PRO real do app
   document.addEventListener('DOMContentLoaded', function(){ render(); setInterval(function(){ try{ if(typeof isPro==='function' && isPro()){ const s=load(); if(s.plan!=='pro') unlockPaidMapbox(); } }catch(e){} }, 3000); });
-  return {get, consume, canUseMapbox, activeToken, unlockPaidMapbox, simulateProPayment, saveTokens, openPanel, closePanel, render, getStyle, transformRequest, FREE_QUOTA, PAID_BONUS, show};
+  async function testToken(){ const s=load(); const tok=activeToken(); if(!tok){ alert('Sem token. Cole o token que começa com pk.'); return; } if(tok.indexOf('pk.')!==0){ alert('Token errado: tem que começar com pk. Você colou um token secreto (sk.) ou cortado? Copie de novo em Mapbox > Tokens.'); return; } try{ const r=await fetch('https://api.mapbox.com/v4/mapbox.satellite/17/50000/70000.png?access_token='+tok); if(r.ok){ alert('✅ Token OK! Mapbox respondeu. Agora feche e abra o vídeo de novo — vai carregar satélite nítido.'); } else { alert('❌ Mapbox recusou o token (HTTP '+r.status+'). Copie de novo, sem espaço, sem quebrar linha. Se for conta nova sem cartão, o limite é menor.'); } }catch(e){ alert('Sem internet para testar o token agora.'); } }
+  return {testToken, get, consume, canUseMapbox, activeToken, unlockPaidMapbox, simulateProPayment, saveTokens, openPanel, closePanel, render, getStyle, transformRequest, FREE_QUOTA, PAID_BONUS, show};
 })();
 </script>
 </body></html>
