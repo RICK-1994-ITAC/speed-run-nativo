@@ -1617,10 +1617,10 @@ function mlInitMap(a){
     try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
     _mlMap=new maplibregl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:30, bearing:0, maxZoom:17, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
     try{ _mlMap.on('error', function(e){ try{ if(window._mlPreviewReady||window._mlErrShown) return; window._mlErrShown=true; var er=(e&&e.error)||{}; var _msg=String(er.message||'erro no mapa'); var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='Mapa com erro: '+_msg+' — toque em ◎ p/ tentar de novo'; }catch(err){} }); }catch(e){}
-    setTimeout(function(){ if(window._mlGen!==_genPrev) return; if(window._mlPreviewReady||_mlPlaying) return; try{ var st3=document.getElementById('mlStatus'); if(st3) st3.textContent='Mapa sem carregar — tentando de novo…'; var _el=document.getElementById('mlMap'); if(_el && !document.getElementById('mlMapWarn')){ var _w2=document.createElement('div'); _w2.id='mlMapWarn'; _w2.style.cssText='position:absolute;left:12px;right:12px;top:110px;z-index:40;background:rgba(0,0,0,.85);color:#fff;padding:12px;border-radius:12px;font-size:13px;font-weight:700;text-align:center'; _w2.textContent='Mapa sem carregar — toque em ◎ para tentar de novo'; _el.appendChild(_w2); } if(!window._mlPreviewRetry){ window._mlPreviewRetry=true; mlInitMap(a); } }catch(e){} }, 6000);
+    setTimeout(function(){ if(window._mlGen!==_genPrev) return; if(window._mlPreviewReady||_mlPlaying) return; try{ var st3=document.getElementById('mlStatus'); if(st3) st3.textContent='Mapa sem carregar — tentando de novo…'; var _el=document.getElementById('mlMap'); if(_el && !document.getElementById('mlMapWarn')){ var _w2=document.createElement('div'); _w2.id='mlMapWarn'; _w2.style.cssText='position:absolute;left:12px;right:12px;top:110px;z-index:40;background:rgba(0,0,0,.85);color:#fff;padding:12px;border-radius:12px;font-size:13px;font-weight:700;text-align:center'; _w2.textContent='Mapa sem carregar — toque em ◎ para tentar de novo'; _el.appendChild(_w2); } try{ mlShowCanvasPreview(a); }catch(e){} if(!window._mlPreviewRetry){ window._mlPreviewRetry=true; mlInitMap(a); } }catch(e){} }, 6000);
     _mlMap.on('load', function(){
       if(window._mlGen!==_genPrev) return; /* flyover assumiu — não desenhar a prévia por cima */
-      window._mlPreviewRetry=false; try{ var _w=document.getElementById('mlMapWarn'); if(_w) _w.remove(); }catch(e){}
+      window._mlPreviewRetry=false; try{ var _w=document.getElementById('mlMapWarn'); if(_w) _w.remove(); }catch(e){} try{ var _cv=document.getElementById('mlCanvasPrev'); if(_cv) _cv.style.display='none'; }catch(e){}
       try{ mlSetMode(_mlMap,'hibrido'); }catch(e){}
       _mlMap.addSource('prev-rota',{ type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
       _mlMap.addLayer({ id:'prev-sombra', type:'line', source:'prev-rota', paint:{ 'line-color':'#000', 'line-width':11, 'line-opacity':0.9 } });
@@ -1632,7 +1632,7 @@ function mlInitMap(a){
       _mlMap.fitBounds(b,{ padding:60, maxZoom:16, duration:600 });
       window._mlPreviewReady=true;
     });
-  }).catch(function(e){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#fff;font-weight:800;padding:20px;text-align:center">Sem internet p/ carregar o mapa</div>'; });
+  }).catch(function(e){ try{ mlShowCanvasPreview(a); }catch(err){} if(st) st.textContent='⚠️ Sem mapa — mostrando a rota do GPS'; el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#fff;font-weight:800;padding:20px;text-align:center">Sem mapa — rota do GPS acima</div>'; });
 }
 var _mlPaused=false; function mlPause(){ if(_mlPaused){ _mlPaused=false; var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='● Gravando Flyover 3D…'; return; } _mlPaused=true; var st=document.getElementById('mlStatus'); if(st) st.textContent='⏸ Pausado — aperte Pausar de novo para continuar'; } /* antes Pausar era igual a Parar: destruía a gravação */
 function mlSeek(f){ /* flyover: o vídeo é gerado do início ao fim, sem seek */ }
@@ -1640,6 +1640,57 @@ function mlStartRecord(){ /* gravação agora é dentro de gerarVideoFlyover3D *
 function mlStopRecord(){ _mlFlyStop=true; _mlPlaying=false; try{ if(_mlRec&&_mlRec.state!=='inactive') _mlRec.stop(); }catch(e){} try{ if(_mlRAF) cancelAnimationFrame(_mlRAF); }catch(e){} try{ if(_mlFlyRAF) cancelAnimationFrame(_mlFlyRAF); }catch(e){} }
 function mlPlay(){ if(!_mlAct) return; _mlFlyStop=false; gerarVideoFlyover3D(_mlAct); }
 
+/* Fallback SEM mapa: desenha a rota exata do GPS num canvas — zero internet, zero biblioteca.
+   Usado quando MapLibre/Esri/Mapbox falha: a prévia e o vídeo NUNCA mais ficam vazios. */
+function mlDrawRouteBG(ctx, W, H, coords, progresso){
+  try{
+    ctx.fillStyle='#0B120D'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+    for(var gx=0; gx<=W; gx+=44){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+    for(var gy=0; gy<=H; gy+=44){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+    if(!coords||coords.length<2) return;
+    var lats=coords.map(function(c){return c[1];}), lngs=coords.map(function(c){return c[0];});
+    var minLat=Math.min.apply(null,lats), maxLat=Math.max.apply(null,lats), minLng=Math.min.apply(null,lngs), maxLng=Math.max.apply(null,lngs);
+    var spanLat=Math.max(maxLat-minLat, 0.0002), spanLng=Math.max(maxLng-minLng, 0.0002);
+    var midLat=(minLat+maxLat)/2, kx=111320*Math.cos(midLat*Math.PI/180), ky=111320;
+    var padX=W*0.10, top=H*0.16, bot=H-260, useW=W-2*padX, useH=Math.max(80,(bot-top));
+    var sc=Math.min(useW/(spanLng*kx), useH/(spanLat*ky));
+    var cw=spanLng*kx*sc, ch=spanLat*ky*sc, ox=(W-cw)/2, oy=top+((useH-ch)/2);
+    function px(c){ return ox+(c[0]-minLng)*kx*sc; }
+    function py(c){ return oy+(maxLat-c[1])*ky*sc; }
+    function linha(ate, cor, larg, alpha){
+      ctx.save(); ctx.globalAlpha=(alpha==null?1:alpha); ctx.strokeStyle=cor; ctx.lineWidth=larg; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath(); var n=Math.max(2, Math.floor(ate*(coords.length-1))+1);
+      for(var k=0;k<n;k++){ var X=px(coords[k]), Y=py(coords[k]); if(k===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y); }
+      ctx.stroke(); ctx.restore();
+    }
+    linha(1, 'rgba(255,255,255,0.18)', 12, 1);
+    linha(1, '#000000', 11, 0.9);
+    linha(Math.max(0.0001, Math.min(progresso==null?1:progresso,1)), '#fc4c02', 7, 1);
+    ctx.fillStyle='#22c55e'; ctx.beginPath(); ctx.arc(px(coords[0]), py(coords[0]), 10, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.stroke();
+    var idx=Math.max(0, Math.min(coords.length-1, Math.floor((progresso==null?1:progresso)*(coords.length-1))));
+    ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(px(coords[idx]), py(coords[idx]), 9, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#fc4c02'; ctx.lineWidth=4; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='600 15px sans-serif'; ctx.textAlign='right'; ctx.fillText('GPS - SEM MAPA', W-24, 130);
+    ctx.textAlign='left';
+  }catch(e){}
+}
+/* Prévia manual: mostra o canvas de emergência por cima do mapa que falhou */
+function mlShowCanvasPreview(a){
+  try{
+    var coords=(a.path||[]).map(function(pt){ return [pt.lng, pt.lat]; });
+    if(coords.length<2) return;
+    var el=document.getElementById('mlMap'); if(!el||!el.parentElement) return;
+    var cv=document.getElementById('mlCanvasPrev');
+    if(!cv){ cv=document.createElement('canvas'); cv.id='mlCanvasPrev'; cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:5;background:#0B120D'; el.parentElement.appendChild(cv); }
+    var w=el.parentElement.clientWidth||360, h=el.parentElement.clientHeight||600;
+    var dpr=Math.min(window.devicePixelRatio||1,2); cv.width=w*dpr; cv.height=h*dpr;
+    var c2=cv.getContext('2d'); c2.setTransform(dpr,0,0,dpr,0,0);
+    mlDrawRouteBG(c2, w, h, coords, 1);
+    cv.style.display='block';
+  }catch(e){}
+}
 async function gerarVideoFlyover3D(atividade){
   var _genFly=++window._mlGen; /* dono atual do container #mlMap */
   var coords=(atividade.path||[]).map(function(pt){ return [pt.lng, pt.lat]; });
@@ -1664,9 +1715,10 @@ async function gerarVideoFlyover3D(atividade){
   var canvasFinal=document.createElement('canvas'); canvasFinal.width=largura; canvasFinal.height=altura;
   var ctx=canvasFinal.getContext('2d');
 
-  /* Garante MapLibre carregado (mlLoadLib já existe no app) */
-  try{ await mlLoadLib(); }catch(e){ if(st) st.textContent='❌ Sem internet para carregar o MapLibre'; _mlPlaying=false; return; }
-  if(!window.maplibregl){ if(st) st.textContent='❌ MapLibre não carregou'; _mlPlaying=false; return; }
+  /* MapLibre é OPCIONAL: se ele ou a internet falhar, a rota grava no canvas escuro com o GPS — nunca mais aborta */
+  var _mapOK=true, map=null;
+  try{ await mlLoadLib(); }catch(e){ _mapOK=false; }
+  if(_mapOK && !window.maplibregl) _mapOK=false;
 
   /* 1. MapLibre 3D: satélite + ruas + nomes + DEM Terrarium + céu. SEM hillshade (era ele que lavava de branco). */
   var estilo={
@@ -1686,31 +1738,40 @@ async function gerarVideoFlyover3D(atividade){
     terrain:null /* terreno desligado: DEM falhando fazia a câmera pular; o 3D vem do pitch 50 + jumpTo. Sem sky: era o céu que pintava o horizonte de verde */
   };
   try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){} /* libera 1 contexto WebGL: a prévia já foi usada; o _detailMap NÃO é removido (é o mapa da tela de detalhe) */
-  var map;
-  try{
-    map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17, pixelRatio:Math.min(window.devicePixelRatio||1,2) });
-  }catch(e){
-    /* Fallback: se o terreno/céu travar em algum aparelho, usa o estilo que já funcionava, sem terreno */
-    map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17 });
+  if(_mapOK){
+    try{
+      map=new maplibregl.Map({ container:containerMapa, style:estilo, center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17, pixelRatio:Math.min(window.devicePixelRatio||1,2) });
+    }catch(e){
+      /* Fallback: se o terreno/céu travar em algum aparelho, usa o estilo que já funcionava, sem terreno */
+      try{ map=new maplibregl.Map({ container:containerMapa, style:mlBestStyle(), center:coords[0], zoom:15.5, pitch:50, preserveDrawingBuffer:true, antialias:true, interactive:false, fadeDuration:0, maxZoom:17 }); }
+      catch(e2){ _mapOK=false; map=null; }
+    }
+    _mlMap=map;
+    if(_mapOK){
+      try{ map.on('error', function(){}); }catch(e){}
+      var _loaded=await new Promise(function(res){ var _done=false; var _to=setTimeout(function(){ if(!_done){ _done=true; res(false); } }, 5000); map.once('load', function(){ if(!_done){ _done=true; clearTimeout(_to); res(true); } }); });
+      if(window._mlGen!==_genFly) return; /* outra chamada assumiu o container — não continuar gravando por cima */
+      _mapOK=_loaded;
+    }
   }
-  _mlMap=map;
-  try{ map.on('error', function(){}); }catch(e){}
-  var _loaded=await new Promise(function(res){ var _done=false; var _to=setTimeout(function(){ if(!_done){ _done=true; res(false); } }, 5000); map.once('load', function(){ if(!_done){ _done=true; clearTimeout(_to); res(true); } }); });
-  if(window._mlGen!==_genFly) return; /* outra chamada assumiu o container — não continuar gravando por cima */
-  if(!_loaded){ if(st) st.textContent='❌ Falha ao carregar o mapa / sem internet'; _mlPlaying=false; return; }
-  /* Se o DEM falhar, o mapa continua sem terreno — não trava o vídeo */
-  try{ map.setTerrain(null); }catch(e){}
-  await new Promise(function(r){ setTimeout(r, 900); }); /* espera os blocos do satélite carregarem: sem tela branca */
+  if(!_mapOK){ if(st) st.textContent='⚠️ Sem mapa — gravando a rota no fundo escuro (GPS 100%)'; }
+  if(_mapOK){
+    /* Se o DEM falhar, o mapa continua sem terreno — não trava o vídeo */
+    try{ map.setTerrain(null); }catch(e){}
+    await new Promise(function(r){ setTimeout(r, 900); }); /* espera os blocos do satélite carregarem: sem tela branca */
+    try{ if(st) st.textContent='Carregando satélite…'; }catch(e){}
+    try{ var _tLim=Date.now()+6000; while(Date.now()<_tLim){ try{ if(map.areTilesLoaded && map.areTilesLoaded()) break; }catch(e){} await new Promise(function(r){ setTimeout(r, 300); }); } await new Promise(function(r){ setTimeout(r, 800); }); }catch(e){}
+  }
   try{ await mlLoadTurf(); }catch(e){} /* Turf: bearing + comprimento da rota, do código do Google */
-  try{ if(st) st.textContent='Carregando satélite…'; }catch(e){}
-  try{ var _tLim=Date.now()+6000; while(Date.now()<_tLim){ try{ if(map.areTilesLoaded && map.areTilesLoaded()) break; }catch(e){} await new Promise(function(r){ setTimeout(r, 300); }); } await new Promise(function(r){ setTimeout(r, 800); }); }catch(e){}
 
   /* 2. Rota progressiva com line-gradient (sem recriar GeoJSON a cada frame) */
+  if(_mapOK){
   map.addSource('rota-fonte', { type:'geojson', lineMetrics:true, data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
   map.addLayer({ id:'rota-fundo', type:'line', source:'rota-fonte', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#000000', 'line-width':13, 'line-opacity':0.9 } }); /* casca preta: a linha continua visível em cima de telhado, mata e rio */
   map.addLayer({ id:'rota-progresso', type:'line', source:'rota-fonte', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-width':7, 'line-gradient':['step',['line-progress'],'#fc4c02',0.0001,'rgba(0,0,0,0)'] } }); /* laranja Strava por cima da casca */
   map.addSource('ponto-atual', { type:'geojson', data:{ type:'Point', coordinates:coords[0] } });
   map.addLayer({ id:'marcador-corredor', type:'circle', source:'ponto-atual', paint:{ 'circle-radius':8, 'circle-color':'#ffffff', 'circle-stroke-width':4, 'circle-stroke-color':'#fc4c02' } });
+  } /* fim if(_mapOK) — sem mapa, a rota é desenhada no canvas de fundo */
 
   /* 3. Gravação do canvas compositor (mapa + HUD), com fallback de codec para Android WebView */
   var stream=canvasFinal.captureStream(30);
@@ -1739,7 +1800,8 @@ async function gerarVideoFlyover3D(atividade){
   function _vivo(progresso){ var _idx=Math.max(0,Math.min(coords.length-1,Math.floor(progresso*(coords.length-1)))); return { dist:_cum[_idx]/1000, pace:_segPace[_idx]||paceMedio, elev:_alts[_idx]||0, idx:_idx }; }
   var titulo=atividade.title||atividade.sport||'Speed Run';
   function desenharHUD(progresso){
-    ctx.drawImage(map.getCanvas(), 0, 0, largura, altura);
+    if(_mapOK){ try{ ctx.drawImage(map.getCanvas(), 0, 0, largura, altura); }catch(e){ mlDrawRouteBG(ctx, largura, altura, coords, progresso); } }
+    else { mlDrawRouteBG(ctx, largura, altura, coords, progresso); }
     var grad=ctx.createLinearGradient(0, altura-260, 0, altura); grad.addColorStop(0,'rgba(0,0,0,0)'); grad.addColorStop(1,'rgba(0,0,0,0.85)');
     ctx.fillStyle=grad; ctx.fillRect(0, altura-260, largura, 260);
     var gradTop=ctx.createLinearGradient(0,0,0,140); gradTop.addColorStop(0,'rgba(0,0,0,0.75)'); gradTop.addColorStop(1,'rgba(0,0,0,0)');
