@@ -278,6 +278,7 @@ async function initMap(){
   /* Shims p/ o resto do app continuar chamando map.setView / getCenter / invalidateSize como antes */
   map.setView=function(ll, z){ try{ this.jumpTo({ center:[ll[1],ll[0]], zoom:(z||this.getZoom()) }); }catch(e){} };
   map.invalidateSize=function(){ try{ this.resize(); }catch(e){} };
+  srWatchStyleError(map, document.getElementById('gpsStatus')); /* token inválido -> mapa reserva automático */
   map.eachLayer=function(){};
   map.removeLayer=function(){};
   map.on('load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(pos){ try{ var la=pos.coords.latitude, ln=pos.coords.longitude; if(!window._meMarker){ window._meMarker=srMbMarker('<div class="sr-runner-cursor" style="width:38px;height:38px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);display:grid;place-items:center"><div class="sr-cursor-arrow" id="srUserArrow" style="color:#fff;font-size:18px;line-height:1;transform:rotate('+((window._heading||0))+'deg)">▲</div></div>').setLatLng([la,ln]).addTo(map); } else window._meMarker.setLatLng([la,ln]); }catch(e){} }, null, {enableHighAccuracy:true, timeout:8000}); }catch(e){} });
@@ -599,7 +600,7 @@ let rankSort='dist',rankData=[];
 async function loadRanking(){let by={};function add(u,d,sp,pc,cal,dt,tm){let k=u||'visitante';if(!by[k])by[k]={email:k,name:'',photo:'',role:'',pro:false,dist:0,acts:0,cal:0,maxSpeed:0,bestPace:0,last:'',time:0};let b=by[k];b.dist+=d||0;b.time+=(tm||0);b.acts++;b.cal+=cal||0;if(sp>b.maxSpeed)b.maxSpeed=sp||0;if(pc>0&&(b.bestPace===0||pc<b.bestPace))b.bestPace=pc;if(dt&&(!b.last||dt>b.last))b.last=dt;}(state.acts||[]).forEach(a=>add(a.user||state.me?.email,a.dist,a.avg,a.pace,a.cal,a.date,a.time||0));try{if(sb&&navigator.onLine){let r=await sb.from('activities').select('user_email,distance_km,avg_speed,pace,calories,created_at,duration_sec').limit(500);if(!r.error&&(r.data||[]).forEach(x=>add(x.user_email,x.distance_km,x.avg_speed,x.pace,x.calories,x.created_at,x.duration_sec||0)));}}catch(e){console.log('rank SB',e);}(state.users||[]).forEach(u=>{if(by[u.email]){by[u.email].name=u.name||by[u.email].name;by[u.email].role=u.role;by[u.email].pro=u.pro;by[u.email].photo=u.photo||by[u.email].photo;}});if(state.me&&by[state.me.email]){by[state.me.email].name=state.me.name;by[state.me.email].photo=state.me.photo||by[state.me.email].photo;by[state.me.email].pro=state.me.pro;}rankData=Object.values(by).filter(b=>b.acts>0);if(navigator.onLine&&sb){state.rankLastUpdate=Date.now();saveQuiet();}renderRank();}
 function setRankSort(s){rankSort=s;['Dist','Speed','Pace'].forEach(k=>{let b=document.getElementById('rankBtn'+k);if(b)b.className='btn btn-'+(rankSort.toLowerCase()==k.toLowerCase()?'o':'g')+' btn-sm';});renderRank();}
 function rankAvatar(u){if(u.photo)return '<img src="'+u.photo+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover">';let ini=(u.name||u.email||'?').trim().charAt(0).toUpperCase();return '<div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#FF4D00,#FFC400);display:grid;place-items:center;font-size:24px;font-weight:900;flex-shrink:0">'+ini+'</div>';}
-function fmtPace(p){if(!p)return '--:--';return Math.floor(p/60)+':'+String(Math.round(p%60)).padStart(2,'0')+' /km';}
+function fmtPace(p){if(!p)return '--:--';return srFmtMMSS(p)+' /km';}
 
 function srFirstName(u){
   try{
@@ -1623,9 +1624,13 @@ function srToggleLiveCompass(){ return; } function srToggleLiveCompass_OLD(){win
 // Motor 3D local: MapLibre GL JS, terreno 3D, câmera segue [lng,lat], canvas.captureStream + MediaRecorder -> .mp4
 let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=null, _mlIdx=0, _mlPlaying=false, _mlStartTime=0;
 
-function mlBestStyle(){
+function mlBestStyle(forceReserve){
+  if(forceReserve) return mlReserveStyle(); /* reserva FORÇADA: não olha o token, senão voltava p/ o estilo que acabou de falhar */
   var _tok=''; try{ _tok=srGetMapboxToken()||''; }catch(e){}
   if(_tok) return srMapboxStyleUrl('hibrido'); /* Mapbox vetorial: ruas, nomes e satélite nítidos em qualquer zoom */
+  return mlReserveStyle();
+}
+function mlReserveStyle(){ /* mapa reserva: satélite Esri + ruas + nomes, sem precisar de token */
   return { version:8,
     sources:{
       sat:{ type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:17 },
@@ -1663,16 +1668,37 @@ function srGetMapboxToken(){
 function mlLoadLib(){ return new Promise(function(res,rej){
   var _tok=''; try{ _tok=srGetMapboxToken()||''; }catch(e){}
   if(_tok && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; res(); return; }
-  if(!_tok && window.maplibregl){ if(!window.mapboxgl) window.mapboxgl=window.maplibregl; /* alias: sem token o mapa usa MapLibre/Esri, mas o código chama new mapboxgl.Map() */ res(); return; }
+  if(!_tok && window.maplibregl){ if(!window.mapboxgl) window.mapboxgl=window.maplibregl; res(); return; }
   var _useMapbox=!!_tok;
-  var l=document.createElement('link'); l.rel='stylesheet';
-  l.href=_useMapbox?'https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.css':'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
-  document.head.appendChild(l);
-  var s=document.createElement('script');
-  s.src=_useMapbox?'https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.js':'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-  s.onload=function(){ if(_useMapbox && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; } else if(!_useMapbox && window.maplibregl && !window.mapboxgl){ window.mapboxgl=window.maplibregl; /* sem token: MapLibre responde por mapboxgl */ } res(); };
-  s.onerror=function(){ rej(new Error('Sem internet para carregar o mapa')); };
-  document.head.appendChild(s);
+  function _loadOne(list, done){
+    if(!list.length){ done(new Error('Sem internet para carregar o mapa')); return; }
+    var _u=list.shift(); var _isCss=_u.slice(-4)==='.css';
+    var el=document.createElement(_isCss?'link':'script');
+    if(_isCss){ el.rel='stylesheet'; el.href=_u; }
+    else { el.src=_u; }
+    el.onload=function(){ done(null); }; el.onerror=function(){ try{ el.remove(); }catch(e){} _loadOne(list, done); };
+    document.head.appendChild(el);
+  }
+  if(_useMapbox){
+    _loadOne(['https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.css'], function(){
+      _loadOne(['https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.js'], function(err){
+        if(!err && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; res(); return; }
+        /* Mapbox falhou (sem rede / bloqueado): cai p/ MapLibre + mapa reserva em vez de rejeitar e deixar tudo preto */
+        _useMapbox=false; _tok='';
+        _loadOne(['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'], function(){
+          _loadOne(['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js'], function(err2){
+            if(window.maplibregl){ if(!window.mapboxgl) window.mapboxgl=window.maplibregl; res(); } else rej(err2||new Error('Sem internet para carregar o mapa'));
+          });
+        });
+      });
+    });
+  } else {
+    _loadOne(['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'], function(){
+      _loadOne(['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js'], function(err){
+        if(window.maplibregl){ if(!window.mapboxgl) window.mapboxgl=window.maplibregl; res(); } else rej(err||new Error('Sem internet para carregar o mapa'));
+      });
+    });
+  }
 }); }
 function srMapboxStyleUrl(mode){
   if(mode==='ruas') return 'mapbox://styles/mapbox/streets-v12';
@@ -1738,6 +1764,7 @@ function srAddMapboxTerrain(mp){
   }catch(e){}
 }
 function srEnsureFlyoverMap(){
+  if(_flyMap){ try{ if(!_flyMap.getContainer() || !_flyMap.getContainer().isConnected){ try{ _flyMap.remove(); }catch(e){} _flyMap=null; _flyMapLoading=null; } }catch(e){} }
   if(_flyMap) return Promise.resolve(_flyMap);
   if(_flyMapLoading) return _flyMapLoading;
   _flyMapLoading=new Promise(function(resolve, reject){
@@ -1751,6 +1778,7 @@ function srEnsureFlyoverMap(){
         antialias:true, preserveDrawingBuffer:true, /* obrigatório: sem ele o MediaRecorder captura tela preta */
         interactive:true, fadeDuration:0, attributionControl:false });
       _flyMap=map; _mlMap=map;
+      srWatchStyleError(map, document.getElementById('mlStatus')); /* token inválido -> mapa reserva automático */
       /* Toque livre: se o usuário mexer no mapa DURANTE o voo, a câmera solta e ele assume o controle (igual Strava) */
       var _liberar=function(e){ if(_mlPlaying && !_flyCameraLivre){ _flyCameraLivre=true; try{ var b=document.getElementById('mlRecenterBtn'); if(b) b.style.display='flex'; }catch(err){} } };
       try{ map.on('dragstart', _liberar); map.on('pitchstart', _liberar); map.on('rotatestart', _liberar);
@@ -1770,18 +1798,56 @@ function srEnsureFlyoverMap(){
         }catch(e){}
         _flyMapReady=true; resolve(map);
       });
-      map.on('error', function(){});
+      /* erro de estilo tratado em srWatchStyleError — antes era engolido em silêncio e o mapa ficava sem tile */
       setTimeout(function(){ if(!_flyMapReady){ _flyMapReady=true; resolve(map); } }, 6000);
     }).catch(reject);
   });
   return _flyMapLoading;
+}
+/* Ritmo mm:ss sem o bug "16:60": arredonda os segundos totais ANTES de separar minuto/segundo */
+function srFmtMMSS(sec){ if(!sec||!isFinite(sec)) return '--:--'; var _s=Math.round(sec); return Math.floor(_s/60)+':'+String(_s%60).padStart(2,'0'); }
+/* Se o estilo do Mapbox falhar (token inválido, 401/403), cai sozinho p/ o mapa reserva (Esri) em vez de ficar sem mapa e sem aviso */
+function srWatchStyleError(mp, msgEl){
+  if(!mp || mp._srWatchErr) return; mp._srWatchErr=true;
+  try{ mp.on('error', function(e){
+    try{
+      var er=(e&&e.error)||{}; var st=er.status||0; var msg=String(er.message||e.message||'');
+      if(mp._srFellBack) return;
+      if(st===401||st===403||/unauthor|forbidden|token|access|style/i.test(msg)){
+        mp._srFellBack=true;
+        try{ mp.setStyle(mlBestStyle(true)); }catch(err){}
+        try{ if(msgEl) msgEl.textContent='Token Mapbox inválido — usando mapa reserva (satélite). Confira o token na tela Você.'; }catch(err2){}
+      }
+    }catch(err){}
+  }); }catch(err){}
+}
+/* Garante fonte+camadas da rota no mapa do vídeo e centraliza nela. Pode ser chamado várias vezes. */
+function mlCenterOnRoute(map, a){
+  if(!map || !a || !a.path || a.path.length<2) return;
+  try{
+    var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
+    if(!map.getSource('rota-fonte')){
+      try{ map.addSource('rota-fonte', { type:'geojson', lineMetrics:true, data:{ type:'Feature', geometry:{ type:'LineString', coordinates:[] } } }); }catch(e){}
+      try{ if(!map.getLayer('rota-fundo')) map.addLayer({ id:'rota-fundo', type:'line', source:'rota-fonte', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#000000', 'line-width':13, 'line-opacity':0.9 } }); }catch(e){}
+      try{ if(!map.getLayer('rota-base')) map.addLayer({ id:'rota-base', type:'line', source:'rota-fonte', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#ffffff', 'line-width':4, 'line-opacity':0.25 } }); }catch(e){}
+      try{ if(!map.getLayer('rota-progresso')) map.addLayer({ id:'rota-progresso', type:'line', source:'rota-fonte', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-width':7, 'line-gradient':['step',['line-progress'],'#fc4c02',0.0001,'rgba(0,0,0,0)'] } }); }catch(e){}
+      try{ if(!map.getSource('ponto-atual')) map.addSource('ponto-atual', { type:'geojson', data:{ type:'Point', coordinates:[0,0] } }); }catch(e){}
+      try{ if(!map.getLayer('marcador-corredor')) map.addLayer({ id:'marcador-corredor', type:'circle', source:'ponto-atual', paint:{ 'circle-radius':8, 'circle-color':'#ffffff', 'circle-stroke-width':4, 'circle-stroke-color':'#fc4c02' } }); }catch(e){}
+    }
+    if(map.getSource('rota-fonte')) map.getSource('rota-fonte').setData({ type:'Feature', geometry:{ type:'LineString', coordinates:coords } });
+    try{ map.setPaintProperty('rota-progresso','line-gradient',['step',['line-progress'],'#fc4c02',0.9999,'rgba(0,0,0,0)']); }catch(e){}
+    if(map.getSource('ponto-atual')) map.getSource('ponto-atual').setData({ type:'Point', coordinates:coords[0] });
+    var b=new mapboxgl.LngLatBounds(); coords.forEach(function(c){ b.extend(c); });
+    map.fitBounds(b,{ padding:60, maxZoom:16, duration:600 }); map.jumpTo({ pitch:30 });
+    window._mlPreviewReady=true;
+  }catch(e){}
 }
 function mlInitMap(a){
   _mlAct=a; _mlPlaying=false; _mlFlyStop=false; _flyCameraLivre=false;
   var _genPrev=++window._mlGen;
   var pv=document.getElementById('mlPreview'); if(pv){ pv.style.display='none'; pv.pause(); pv.removeAttribute('src'); }
   var st=document.getElementById('mlStatus'); if(st) st.textContent='Prévia manual: arraste, pinça p/ zoom, 🌍 p/ ver o Brasil — o vídeo só começa em Iniciar + Gravar';
-  try{ var _md=document.getElementById('mlDist'); if(_md) _md.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; var _mp0=document.getElementById('mlPace'); if(_mp0) _mp0.textContent=(a.pace? (Math.floor(a.pace/60)+':'+String(Math.round(a.pace%60)).padStart(2,'0')) : '--:--'); var _me0=document.getElementById('mlElev'); if(_me0) _me0.textContent=Math.round(a.elevGain||0)+' m'; var _mt0=document.getElementById('mlTime'); if(_mt0) _mt0.textContent=Math.floor((a.time||0)/60)+':'+String(Math.round((a.time||0)%60)).padStart(2,'0'); }catch(e){}
+  try{ var _md=document.getElementById('mlDist'); if(_md) _md.textContent=(a.dist||0).toFixed(2).replace('.',',')+' km'; var _mp0=document.getElementById('mlPace'); if(_mp0) _mp0.textContent=(a.pace? srFmtMMSS(a.pace) : '--:--'); var _me0=document.getElementById('mlElev'); if(_me0) _me0.textContent=Math.round(a.elevGain||0)+' m'; var _mt0=document.getElementById('mlTime'); if(_mt0) _mt0.textContent=Math.floor((a.time||0)/60)+':'+String(Math.round((a.time||0)%60)).padStart(2,'0'); }catch(e){}
   try{ var _mt=document.getElementById('mlTitle'); if(_mt&&_mt.parentElement) _mt.parentElement.style.display='block'; var _mp=document.getElementById('mlPace'); if(_mp&&_mp.parentElement&&_mp.parentElement.parentElement) _mp.parentElement.parentElement.style.display='flex'; }catch(e){}
   var el=document.getElementById('mlMap'); if(!el) return;
   el.style.cssText='position:absolute;inset:0;background:#000'; /* NUNCA innerHTML='' aqui: apagaria o canvas do mapa reutilizado */
@@ -1790,18 +1856,22 @@ function mlInitMap(a){
   try{ var _rb=document.getElementById('mlRecenterBtn'); if(!_rb){ _rb=document.createElement('button'); _rb.id='mlRecenterBtn'; _rb.textContent='🎯 Recentrar Câmera'; _rb.onclick=function(){ mlRecenterCamera(); }; _rb.style.cssText='display:none;position:absolute;top:16px;right:16px;z-index:40;background:rgba(0,0,0,.75);color:#fff;border:1px solid #fc4c02;padding:8px 14px;border-radius:20px;font-weight:bold;cursor:pointer'; var _mm2=document.getElementById('mlVideoModal'); if(_mm2) _mm2.appendChild(_rb); } _rb.style.display='none'; }catch(e){}
   srEnsureFlyoverMap().then(function(map){
     if(window._mlGen!==_genPrev) return;
-    var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
     /* Prévia: gestos LIGADOS (o flyover desliga durante a gravação e religa no fim) */
     try{ map.dragPan.enable(); map.scrollZoom.enable(); map.touchZoomRotate.enable(); map.dragRotate.enable(); map.touchPitch.enable(); map.doubleClickZoom.enable(); }catch(e){}
     try{ map.resize(); }catch(e){}
-    /* Reutiliza a mesma fonte do flyover: rota cheia, progresso 100% */
-    try{
-      if(map.getSource('rota-fonte')) map.getSource('rota-fonte').setData({ type:'Feature', geometry:{ type:'LineString', coordinates:coords } });
-      try{ map.setPaintProperty('rota-progresso','line-gradient',['step',['line-progress'],'#fc4c02',0.9999,'rgba(0,0,0,0)']); }catch(e){}
-      if(map.getSource('ponto-atual')) map.getSource('ponto-atual').setData({ type:'Point', coordinates:coords[0] });
-    }catch(e){}
-    try{ var b=new mapboxgl.LngLatBounds(); coords.forEach(function(c){ b.extend(c); }); map.fitBounds(b,{ padding:60, maxZoom:16, duration:600 }); map.jumpTo({ pitch:30 }); }catch(e){}
-    window._mlPreviewReady=true;
+    mlCenterOnRoute(map, a);
+    /* Repete a centralização: se o estilo ainda estava carregando, a 1ª tentativa não pegava e a rota ficava fora da tela */
+    [1200, 3000].forEach(function(_d){
+      setTimeout(function(){
+        try{
+          if(window._mlGen!==_genPrev) return;
+          var _m2=document.getElementById('mlVideoModal'); if(!_m2 || _m2.style.display==='none') return;
+          if(_mlPlaying) return;
+          try{ map.resize(); }catch(e){}
+          mlCenterOnRoute(map, a);
+        }catch(e){}
+      }, _d);
+    });
   }).catch(function(e){ try{ var _st2=document.getElementById('mlStatus'); if(_st2) _st2.textContent='Sem internet p/ carregar o mapa — confira a conexão e abra de novo'; }catch(err){} /* NUNCA innerHTML no container: apagaria o canvas do mapa reutilizado e deixava a tela preta */ });
 }
 var _mlPaused=false; function mlPause(){ if(_mlPaused){ _mlPaused=false; var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='● Gravando Flyover 3D…'; return; } _mlPaused=true; var st=document.getElementById('mlStatus'); if(st) st.textContent='⏸ Pausado — aperte Pausar de novo para continuar'; } /* antes Pausar era igual a Parar: destruía a gravação */
@@ -1823,7 +1893,7 @@ async function gerarVideoFlyover3D(atividade){
   function calcularAngulo(p1,p2){ var rad=Math.PI/180; var lat1=p1[1]*rad, lat2=p2[1]*rad, dLon=(p2[0]-p1[0])*rad; var y=Math.sin(dLon)*Math.cos(lat2); var x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon); return ((Math.atan2(y,x)*180/Math.PI+360)%360); }
   function interpolarRota(lista,progresso){ if(progresso<=0) return lista[0]; if(progresso>=1) return lista[lista.length-1]; var total=lista.length-1, pos=progresso*total, idx=Math.floor(pos), f=pos-idx; var p1=lista[idx], p2=lista[Math.min(lista.length-1,idx+1)]; return [lerp(p1[0],p2[0],f), lerp(p1[1],p2[1],f)]; }
   function fmtTempo(seg){ seg=Math.max(0,Math.round(seg)); return Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0'); }
-  function fmtPaceFly(segKm){ if(!segKm||!isFinite(segKm)) return '--:--'; return Math.floor(segKm/60)+':'+String(Math.round(segKm%60)).padStart(2,'0'); } /* renomeado: antes sombreava o fmtPace global, que retorna ' /km' */
+  function fmtPaceFly(segKm){ if(!segKm||!isFinite(segKm)) return '--:--'; return srFmtMMSS(segKm); } /* renomeado: antes sombreava o fmtPace global, que retorna ' /km' */
 
   var largura=544, altura=960; /* 544 = múltiplo de 16: codecs H.264/VP8 de celular travam com 540 */
   var containerMapa=document.getElementById('mlMap');
