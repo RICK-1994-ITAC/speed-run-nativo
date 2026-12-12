@@ -269,20 +269,22 @@ function srSetLiveRoute(latlngs){
   try{ srAddLiveRouteLayers(); var src=map.getSource('live-rota'); if(src) src.setData({ type:'Feature', geometry:{ type:'LineString', coordinates:(latlngs||[]).map(function(pp){ return [pp[1],pp[0]]; }) } }); }catch(e){}
 }
 async function initMap(){
-  if(map) return;
+  if(map || window._initMapLoading) return; /* 2 chamadas juntas (tela Gravar + GPS) criavam 2 mapas no mesmo container e quebravam o 1º */
+  window._initMapLoading=true;
   try{ await mlLoadLib(); }catch(e){}
   var _mode='hibrido'; try{ _mode=localStorage.getItem('sr_map_layer')||'hibrido'; }catch(e){}
   var _tok=''; try{ _tok=srGetMapboxToken()||''; }catch(e){}
   var _style=_tok ? srMapboxStyleUrl(_mode) : mlBestStyle();
-  map=new mapboxgl.Map({ container:'map', style:_style, center:[-44.1,-15.9], zoom:16, pitch:0, bearing:0, minZoom:2, maxZoom:19, pixelRatio:Math.min(window.devicePixelRatio||2, 2.5), antialias:true, preserveDrawingBuffer:false, attributionControl:false, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, cooperativeGestures:false });
+  try{ map=new mapboxgl.Map({ container:'map', style:_style, center:[-44.1,-15.9], zoom:16, pitch:0, bearing:0, minZoom:2, maxZoom:19, pixelRatio:Math.min(window.devicePixelRatio||2, 2.5), antialias:true, preserveDrawingBuffer:false, attributionControl:false, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, cooperativeGestures:false }); }catch(e){ window._initMapLoading=false; return; } window._initMapLoading=false;
   /* Shims p/ o resto do app continuar chamando map.setView / getCenter / invalidateSize como antes */
   map.setView=function(ll, z){ try{ this.jumpTo({ center:[ll[1],ll[0]], zoom:(z||this.getZoom()) }); }catch(e){} };
   map.invalidateSize=function(){ try{ this.resize(); }catch(e){} };
   srWatchStyleError(map, document.getElementById('gpsStatus')); /* token inválido -> mapa reserva automático */
+  if(window._srTokenIsSecret){ try{ var _gs=document.getElementById('gpsStatus'); if(_gs) _gs.textContent='Token secreto (sk.) não funciona no app — use o token público (pk.) na tela Você.'; }catch(e){} }
   map.eachLayer=function(){};
   map.removeLayer=function(){};
   map.on('load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(pos){ try{ var la=pos.coords.latitude, ln=pos.coords.longitude; if(!window._meMarker){ window._meMarker=srMbMarker('<div class="sr-runner-cursor" style="width:38px;height:38px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);display:grid;place-items:center"><div class="sr-cursor-arrow" id="srUserArrow" style="color:#fff;font-size:18px;line-height:1;transform:rotate('+((window._heading||0))+'deg)">▲</div></div>').setLatLng([la,ln]).addTo(map); } else window._meMarker.setLatLng([la,ln]); }catch(e){} }, null, {enableHighAccuracy:true, timeout:8000}); }catch(e){} });
-  map.on('style.load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); srSetLiveRoute(path||[]); });
+  map.on('style.load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); srSetLiveRoute(path||[]); try{ if(!running && typeof centerMapOnMe==='function') centerMapOnMe(false); }catch(e){} /* tiles chegaram -> mostra sua posição junto */ });
   map.on('movestart', function(){ if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });
   window._polyShadow={ setLatLngs:function(ll){ srSetLiveRoute(ll||[]); }, addTo:function(){ return this; }, bringToFront:function(){}, remove:function(){} };
   poly={ setLatLngs:function(ll){ srSetLiveRoute(ll||[]); }, addTo:function(){ return this; }, bringToFront:function(){}, remove:function(){} };
@@ -617,7 +619,7 @@ function renderRank(){let info=document.getElementById('rankSyncInfo');if(info){
 let el=document.getElementById('rankList');if(!el)return;let list=[...rankData];list.sort((a,b)=>b.dist-a.dist);if(!list.length){el.innerHTML='<p class="mut">Nenhuma atividade ainda. Seja o primeiro do ranking!</p>';return;}let medals=['🥇','🥈','🥉'];el.innerHTML=list.map((u,i)=>'<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="showRankUser(\''+u.email.replace(/'/g,'')+'\')">'+rankAvatar(u)+'<div style="flex:1;min-width:0"><b style="display:block;white-space:normal;overflow:visible">'+medals[i]+' '+srFirstName(u)+'</b><br><span class="mut">⏱ '+srFmtTime(u.time||0)+'</span></div><div style="text-align:right;flex-shrink:0"><b style="font-size:18px">'+u.dist.toFixed(1)+' km</b><br><span class="mut">distância total</span></div></div>').join('');}
 function showRankUser(email){let u=rankData.find(x=>x.email==email);let d=document.getElementById('rankDetail');if(!u||!d)return;let acts=(state.acts||[]).filter(a=>(a.user||'')==email).slice(0,3);d.innerHTML='<div class="card" style="border-color:#FFC400"><div style="display:flex;gap:12px;align-items:center">'+rankAvatar(u)+'<div><b style="font-size:20px">'+srFirstName(u)+'</b></div></div><div class="grid3" style="margin-top:12px"><div class="kpi"><b>'+srFmtTime(u.time||0)+'</b><span>TEMPO TOTAL</span></div><div class="kpi"><b>'+u.dist.toFixed(1)+' km</b><span>DISTÂNCIA</span></div></div><p class="mut" style="margin-top:10px">'+u.acts+' atividades</p>'+'<button class="btn btn-g btn-sm" onclick="document.getElementById(\'rankDetail\').innerHTML=\'\'">Fechar</button></div>';d.scrollIntoView({behavior:'smooth'});}
 var runPhotos=[];
-function syncRunPhotoBtn(){try{var el=document.getElementById('runPhotoCount');if(el)el.textContent=runPhotos.length?('📸 '+runPhotos.length+' foto(s) nesta corrida — vão aparecer no vídeo no ponto exato'):('📸 Tire fotos durante a corrida: elas aparecem no vídeo no ponto exato');}catch(e){}}
+function syncRunPhotoBtn(){try{var el=document.getElementById('runPhotoCount');if(el)el.textContent=runPhotos.length?('📸 '+runPhotos.length+' foto(s) nesta corrida'):''; /* texto de dica removido: sem fotos, não mostra nada */}catch(e){}}
 async function onRunPhoto(ev){try{var f=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(ev&&ev.target)ev.target.value='';if(!f)return;var url=URL.createObjectURL(f);var img=await loadImg(url);URL.revokeObjectURL(url);if(!img)return;var c=document.createElement('canvas');var sc=Math.min(1,480/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);var lp=(typeof lastPos!=='undefined'&&lastPos)?lastPos:(path&&path.length?path[path.length-1]:null);runPhotos.push({lat:lp?lp.lat:null,lng:lp?lp.lng:null,t:elapsed||0,dist:dist||0,img:c.toDataURL('image/jpeg',0.72)});syncRunPhotoBtn();}catch(e){}}
 function toggleRun(){if(running){finishRun();return;}window.srNotifClosed=false;running=true;paused=false;elapsed=0;startTs=Date.now();window._lastVoiceMin=0;window._lastAnnouncedKm=0;runPhotos=[];syncRunPhotoBtn();document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';startTimerLoop();try{if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();}catch(e){}document.getElementById('liveNotify').style.display='block';autoLiveNotify();showLiveNotif(currentSport,'00:00 • 0.00 km');swPost({type:'start-live',startTs:startTs,name:currentSport,dist:0,voiceEvery:state.voiceEvery});try{if(state.voiceEvery!=='off')speak('Corrida iniciada! Boa sorte, você consegue!');}catch(e){}openRecScreen();try{navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{});}catch(e){}startKeepAlive();startWatch();saveLive(true);}
 function restoreLive(){if(window._liveRestored)return;window._liveRestored=true;let raw=null;try{raw=localStorage.getItem('speedrun_live');}catch(e){}if(!raw)return;let L=null;try{L=JSON.parse(raw);}catch(e){return;}if(!L||!L.running)return;running=true;paused=!!L.paused;startTs=L.startTs||Date.now();elapsed=L.elapsed||0;dist=L.dist||0;path=L.path||[];splits=L.splits||[];currentSport=L.sport||'Corrida';cal=L.cal||0;document.getElementById('recordTitle').textContent=currentSport;document.getElementById('btnStart').innerHTML='■ &nbsp; PARAR E SALVAR';document.getElementById('liveNotify').style.display='block';document.getElementById('lTime').textContent=fmt(elapsed);startTimerLoop();startWatch();autoLiveNotify();swPost(paused?{type:'pause-live',elapsed:elapsed}:{type:'start-live',startTs:startTs,name:currentSport,dist:dist});showLiveNotif(currentSport,fmt(elapsed)+' • '+dist.toFixed(2)+' km');if(poly)poly.setLatLngs(path.map(pp=>[pp.lat,pp.lng]));if(state.me)show('record');}
@@ -1649,6 +1651,7 @@ function mlReserveStyle(){ /* mapa reserva: satélite Esri + ruas + nomes, sem p
 function mlSetMode(map, mode){
   if(!map) return;
   var _tok=''; try{ _tok=srGetMapboxToken()||''; }catch(e){}
+  if(_tok && _tok.trim().indexOf('sk.')===0){ window._srTokenIsSecret=true; _tok=''; /* token SECRETO: o Mapbox bloqueia no navegador e o mapa ficava branco. Só o PÚBLICO (pk.) funciona aqui. */ }
   if(_tok && window.mapboxgl){ try{ map.setStyle(srMapboxStyleUrl(mode||'hibrido')); }catch(e){} return; }
   var vis=function(id,on){ try{ map.setLayoutProperty(id,'visibility', on?'visible':'none'); }catch(e){} };
   if(mode==='ruas'){ vis('sat',false); vis('hill',false); vis('ruas-vet',false); vis('predios-3d',false); vis('ruas',true); vis('nomes',true); }
@@ -1667,6 +1670,7 @@ function srGetMapboxToken(){
 }
 function mlLoadLib(){ return new Promise(function(res,rej){
   var _tok=''; try{ _tok=srGetMapboxToken()||''; }catch(e){}
+  if(_tok && _tok.trim().indexOf('sk.')===0){ window._srTokenIsSecret=true; _tok=''; /* token SECRETO: o Mapbox bloqueia no navegador e o mapa ficava branco. Só o PÚBLICO (pk.) funciona aqui. */ }
   if(_tok && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; res(); return; }
   if(!_tok && window.maplibregl){ if(!window.mapboxgl) window.mapboxgl=window.maplibregl; res(); return; }
   var _useMapbox=!!_tok;
@@ -1765,6 +1769,7 @@ function srAddMapboxTerrain(mp){
 }
 function srEnsureFlyoverMap(){
   if(_flyMap){ try{ if(!_flyMap.getContainer() || !_flyMap.getContainer().isConnected){ try{ _flyMap.remove(); }catch(e){} _flyMap=null; _flyMapLoading=null; } }catch(e){} }
+  if(_flyMap && _flyMap._srStyleFailed){ try{ _flyMap.remove(); }catch(e){} _flyMap=null; _flyMapLoading=null; /* estilo falhou 2x: mapa quebrado em cache não pode ser reutilizado */ }
   if(_flyMap) return Promise.resolve(_flyMap);
   if(_flyMapLoading) return _flyMapLoading;
   _flyMapLoading=new Promise(function(resolve, reject){
@@ -1812,7 +1817,13 @@ function srWatchStyleError(mp, msgEl){
   try{ mp.on('error', function(e){
     try{
       var er=(e&&e.error)||{}; var st=er.status||0; var msg=String(er.message||e.message||'');
-      if(mp._srFellBack) return;
+      if(window._srTokenIsSecret){
+        mp._srFellBack=true;
+        try{ mp.setStyle(mlBestStyle(true)); }catch(err){}
+        try{ if(msgEl) msgEl.textContent='Você colou o token SECRETO (sk.) — ele não funciona no app. No painel do Mapbox copie o token PÚBLICO (pk.) e cole na tela Você.'; }catch(err2){}
+        return;
+      }
+      if(mp._srFellBack){ mp._srStyleFailed=true; try{ if(msgEl) msgEl.textContent='Mapa sem carregar — confira a internet e abra de novo.'; }catch(err2){} return; }
       if(st===401||st===403||/unauthor|forbidden|token|access|style/i.test(msg)){
         mp._srFellBack=true;
         try{ mp.setStyle(mlBestStyle(true)); }catch(err){}
