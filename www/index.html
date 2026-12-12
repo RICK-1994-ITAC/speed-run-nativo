@@ -722,7 +722,7 @@ if(state.me){document.getElementById('s-home').classList.add('on');}else{documen
 applyLock();registerSW();initSB();render();
 
 </script>
-<script src="native-gps-bridge.js"></script>
+
 
 <script>
 (function(){
@@ -755,7 +755,7 @@ applyLock();registerSW();initSB();render();
 <script>
 (function(){
   // GPS NATIVO: o serviço Android manda ponto por ponto, mesmo com tela bloqueada / WebView pausado
-  window.__nativeGps = function(np){ window._lastNativeGpsAt=Date.now();
+  window.__nativeGps = function(np){ window._lastNativeGpsAt=Date.now(); window._lastGpsOk=Date.now(); /* nativo vivo = GPS ok: o estimador de passos NAO injeta ponto falso */
     try{
       if(!running){ try{ if(typeof map!=='undefined' && map){ if(!window._previewMarker){ window._previewMarker=L.circleMarker([np.lat,np.lng],{radius:10,color:'#fff',weight:3,fillColor:'#2563EB',fillOpacity:1}).addTo(map); } else window._previewMarker.setLatLng([np.lat,np.lng]); if(window._follow) map.setView([np.lat,np.lng], Math.max(map.getZoom(),16)); } var _gs=document.getElementById('gpsStatus'); if(_gs) _gs.textContent='🛰️ GPS ativo • Precisão '+Math.round(np.acc||0)+'m — aperte INICIAR para gravar'; }catch(e){} return; }
       var acc = np.acc!=null?np.acc:999;
