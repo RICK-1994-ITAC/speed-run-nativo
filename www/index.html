@@ -141,11 +141,10 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div class="sr-voice-grid" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;box-sizing:border-box;width:100%"><button class="btn btn-g" id="btnVoiceMot" onclick="voiceMode('motivacional')" style="width:100%;font-size:16px;padding:16px 12px">Motivacional</button><button class="btn btn-g" id="btnVoiceZoacao" onclick="voiceMode('zoacao')" style="width:100%;font-size:16px;padding:16px 12px">😂 Zoação</button><button class="btn btn-g" onclick="speakNow()" style="width:100%;font-size:16px;padding:16px 12px">🗣️ Falar</button><!-- Sem voz removido: usar Começar Direto --></div><div class="sr-voice-grid2" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;box-sizing:border-box;width:100%"><span class="mut">Voz:</span><button class="btn btn-g" id="btnVoiceFem" onclick="setVoiceGender('feminina')" style="width:100%;font-size:16px;padding:16px 12px">👩 Feminina</button><button class="btn btn-g" id="btnVoiceMasc" onclick="setVoiceGender('masculina')" style="width:100%;font-size:16px;padding:16px 12px">👨 Masculina</button></div><p class="mut" id="voiceGenderStatus" style="margin:6px 0 0">Voz atual: 👩 Feminina • Português (Brasil)</p><p id="voiceStatus" class="mut" style="margin:8px 0 0">Modo atual: 🔊 Motivacional</p>
 <div id="zoacaoBanner" style="display:none;margin-top:10px;background:#3A1111;border:1px solid #661111;border-radius:12px;padding:12px;font-size:13px">⚠️ <b>Modo Zoação ligado.</b> As frases de zoação podem ser ofensivas. É só brincadeira — se não curtir, volta para o Motivacional. <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="openZoacaoTerms(true)">📜 Ver termos</button></div>
 <label class="mut">🔊 Avisar a cada</label><select id="voiceEvery" onchange="state.voiceEvery=this.value;save();if(typeof srPushVoiceConfig==='function')srPushVoiceConfig();"><option value="km1">A cada 1 km</option><option value="km2">A cada 2 km</option><option value="km3">A cada 3 km</option><option value="km5">A cada 5 km</option><option value="min1">A cada 1 min</option><option value="min2">A cada 2 min</option><option value="min5">A cada 5 min</option><option value="min10">A cada 10 min</option><option value="min15">A cada 15 min</option><option value="min30">A cada 30 min</option><option value="off">Desligado</option></select>
-<p class="mut" style="font-size:12px">A cada aviso, a voz fala a distância percorrida, o ritmo, o tempo + uma frase.</p><button class="btn btn-o" style="margin-top:12px" onclick="srStartWithVoice()">▶ INICIAR COM VOZ</button></div><div style="display:none" aria-hidden="true"><button id="btnStart"></button><div id="liveNotify"><p id="liveNotifyText"></p></div><span id="lTime"></span><span id="lPace"></span><span id="lDist"></span><span id="lSpeed"></span><span id="lCal"></span><span id="lAvg"></span></div><div id="srVoiceChooser" style="display:none;position:fixed;inset:0;background:#0A0A0A;z-index:10000;align-items:center;justify-content:center;padding:20px"><div class="card" style="width:100%;max-width:360px;text-align:center"><b style="font-size:20px">🎙️ Voz durante a corrida?</b><p class="mut">A voz fala distância, ritmo, tempo + frase. Escolha antes de começar.</p><button class="btn btn-o" onclick="srStartDirect()">▶ COMEÇAR DIRETO</button><button class="btn btn-g" style="margin-top:10px" onclick="srOpenVoiceSetup()">🎙️ CONFIGURAR VOZ E COMEÇAR</button><button class="btn btn-g" style="margin-top:10px" onclick="srCloseVoiceChooser()">CANCELAR</button></div></div><div id="map"></div><div id="srCompassBadge" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="background:#111;border:1px solid #444;border-radius:999px;padding:8px 12px">🧭 <span id="srCompassNeedle2" style="display:inline-block">↑</span> <span id="srLiveHeading">0°</span></span><span class="mut">Gire o celular — a seta gira junto</span></div>
-<div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
+<p class="mut" style="font-size:12px">A cada aviso, a voz fala a distância percorrida, o ritmo, o tempo + uma frase.</p><button class="btn btn-o" style="margin-top:12px" onclick="srStartWithVoice()">▶ INICIAR COM VOZ</button></div><div style="display:none" aria-hidden="true"><button id="btnStart"></button><div id="liveNotify"><p id="liveNotifyText"></p></div><span id="lTime"></span><span id="lPace"></span><span id="lDist"></span><span id="lSpeed"></span><span id="lCal"></span><span id="lAvg"></span></div><div id="srVoiceChooser" style="display:none;position:fixed;inset:0;background:#0A0A0A;z-index:10000;align-items:center;justify-content:center;padding:20px"><div class="card" style="width:100%;max-width:360px;text-align:center"><b style="font-size:20px">🎙️ Voz durante a corrida?</b><p class="mut">A voz fala distância, ritmo, tempo + frase. Escolha antes de começar.</p><button class="btn btn-o" onclick="srStartDirect()">▶ COMEÇAR DIRETO</button><button class="btn btn-g" style="margin-top:10px" onclick="srOpenVoiceSetup()">🎙️ CONFIGURAR VOZ E COMEÇAR</button><button class="btn btn-g" style="margin-top:10px" onclick="srCloseVoiceChooser()">CANCELAR</button></div></div><div id="map"></div><div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
   
   
-  <button class="btn btn-g btn-sm" onclick="srRecenter()">🧭 Recentralizar</button>   <button class="btn btn-g btn-sm" onclick="centerMapOnMe(true)">📍 Minha posição</button>
+  <button class="btn btn-g btn-sm" onclick="srRecenter()">◎ Recentralizar</button>   <button class="btn btn-g btn-sm" onclick="centerMapOnMe(true)">📍 Minha posição</button>
 </div>
 <div id="srSaveScreen" style="display:none;position:fixed;inset:0;background:#000;z-index:400;flex-direction:column;padding:20px;box-sizing:border-box;overflow-y:auto">
   <b style="font-size:22px">Salvar atividade</b>
@@ -183,8 +182,8 @@ html, body { max-width:100vw; overflow-x:hidden; }
 <div id="s-detail" class="screen"><button class="btn btn-g btn-sm" onclick="show('home')">← Voltar</button><div id="detailBody" style="margin-top:12px"></div>
 <div class="card"><h3>📈 Gráfico — Ritmo por km</h3><canvas id="chartCanvas" width="520" height="220" style="background:#0F0F16"></canvas><div id="splitsList"></div></div>
 <div class="card"><h3>🗺️ Mapa da atividade</h3><div id="detailMap" style="height:280px;border-radius:18px;overflow:hidden"></div>
-<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('ruas')">🗺️ Ruas</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('sat')">🛰️ Satélite</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('hibrido')">🌍 Híbrido</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('relevo')">⛰️ Relevo</button><button class="btn btn-g btn-sm" onclick="srToggleDetailCompass()">🧭 Bússola</button></div>
-<p class="mut" id="detailCompassInfo" style="margin-top:6px">🧭 Bússola desligada — aperte Bússola e gire o celular, o mapa gira junto.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="mlOpenVideo(window._current&&window._current.id)">🎬 Prévia 3D Mapbox</button><button class="btn btn-g" onclick="mlViewRoute(window._current&&window._current.id)">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ Excluir</button></div><div class="row" style="margin-top:8px"><button class="btn btn-o" onclick="openMontagem()">🎨 Montagem PRO</button></div><div class="card" style="margin-top:10px"><h3>▶ Replay da rota — igual ao Strava</h3><p class="mut">Aperte o play e veja o ponto percorrer a rota. Arraste o mapa para mover, use dois dedos ou o botão + para dar zoom.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" id="replayBtn" onclick="toggleDetailReplay()">▶ REPLAY</button><button class="btn btn-g" onclick="detailReplayGo(0)">⏮ Início</button></div><input type="range" id="replaySlider" min="0" max="1000" value="0" style="width:100%;margin-top:12px" oninput="detailReplayGo(this.value/1000)"><p class="mut" id="replayStats" style="margin-top:8px">—</p></div><div id="videoOut2" style="margin-top:10px"></div><button class="btn btn-g" style="margin-top:10px" onclick="openInGoogleMaps()">📍 Abrir no Google Maps</button></div>
+<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('ruas')">🗺️ Ruas</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('sat')">🛰️ Satélite</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('hibrido')">🌍 Híbrido</button><button class="btn btn-g btn-sm" onclick="srDetailMapLayer('relevo')">⛰️ Relevo</button></div>
+<div class="row" style="margin-top:10px"><button class="btn btn-o" onclick="mlOpenVideo(window._current&&window._current.id)">🎬 Prévia 3D Mapbox</button><button class="btn btn-g" onclick="mlViewRoute(window._current&&window._current.id)">🗺️ Ver rota</button><button class="btn btn-g" style="background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ Excluir</button></div><div class="row" style="margin-top:8px"><button class="btn btn-o" onclick="openMontagem()">🎨 Montagem PRO</button></div><div class="card" style="margin-top:10px"><h3>▶ Replay da rota — igual ao Strava</h3><p class="mut">Aperte o play e veja o ponto percorrer a rota. Arraste o mapa para mover, use dois dedos ou o botão + para dar zoom.</p><div class="row" style="margin-top:10px"><button class="btn btn-o" id="replayBtn" onclick="toggleDetailReplay()">▶ REPLAY</button><button class="btn btn-g" onclick="detailReplayGo(0)">⏮ Início</button></div><input type="range" id="replaySlider" min="0" max="1000" value="0" style="width:100%;margin-top:12px" oninput="detailReplayGo(this.value/1000)"><p class="mut" id="replayStats" style="margin-top:8px">—</p></div><div id="videoOut2" style="margin-top:10px"></div><button class="btn btn-g" style="margin-top:10px" onclick="openInGoogleMaps()">📍 Abrir no Google Maps</button></div>
 <div class="card"><h3>✏️ Editar atividade</h3><input id="editTitle" placeholder="Título"><textarea id="editDesc" placeholder="Como foi? Descrição" rows="3"></textarea><select id="editEffort"><option value="">Esforço: --</option><option>Leve</option><option>Moderado</option><option>Forte</option><option>Máximo</option></select><button class="btn btn-o" onclick="saveEdit()">💾 SALVAR EDIÇÃO</button><button class="btn btn-g" style="margin-top:10px;background:#3A1111;border-color:#661111" onclick="askDelete(window._current&&window._current.id)">🗑️ EXCLUIR ATIVIDADE</button></div></div>
 <div id="s-montagem" class="screen"><button class="btn btn-g btn-sm" onclick="show('pro')">← Voltar</button><h1 style="font-size:28px;margin:14px 0 0">🎨 Montagem PRO</h1><p class="mut">Quadro estilo Strava, fonte <b>itálica</b>: nome do app, linha vermelha do percurso, e embaixo os dados — ritmo, distância e tempo. Fundo <b>preto</b> no quadro. Arraste o quadro, use <b>pinça com 2 dedos</b> ou <b>− / +</b> para aumentar ou diminuir.</p>
 <div class="card"><label class="mut">📸 SUA FOTO</label><input type="file" id="montagePhoto" accept="image/*" onchange="onMontagePhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button class="btn btn-o" onclick="document.getElementById('montagePhoto').click()">📸 ESCOLHER FOTO DA GALERIA</button><button class="btn btn-g" style="margin-top:8px" onclick="document.getElementById('montageCamera').click()">📷 TIRAR FOTO AGORA</button><input type="file" id="montageCamera" accept="image/*" capture="environment" onchange="onMontagePhoto(event)" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><p class="mut" id="montagePhotoStatus" style="margin:8px 0 0">Nenhuma foto ainda. Escolha uma foto para ver o quadro por cima dela.</p><label class="mut">🎬 OU SEU VÍDEO DA GALERIA</label><input type="file" id="montageVideoFile" accept="video/*" onchange="onMontageVideoFile(event)"><label class="mut">🏃 ATIVIDADE</label><select id="montageAct" onchange="applyBox()"></select></div>
@@ -281,7 +280,7 @@ async function initMap(){
   map.invalidateSize=function(){ try{ this.resize(); }catch(e){} };
   map.eachLayer=function(){};
   map.removeLayer=function(){};
-  map.on('load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); });
+  map.on('load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); try{ if(navigator.geolocation) navigator.geolocation.getCurrentPosition(function(pos){ try{ var la=pos.coords.latitude, ln=pos.coords.longitude; if(!window._meMarker){ window._meMarker=srMbMarker('<div class="sr-runner-cursor" style="width:38px;height:38px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);display:grid;place-items:center"><div class="sr-cursor-arrow" id="srUserArrow" style="color:#fff;font-size:18px;line-height:1;transform:rotate('+((window._heading||0))+'deg)">▲</div></div>').setLatLng([la,ln]).addTo(map); } else window._meMarker.setLatLng([la,ln]); }catch(e){} }, null, {enableHighAccuracy:true, timeout:8000}); }catch(e){} });
   map.on('style.load', function(){ srAddLiveRouteLayers(); srAddMapboxTerrain(map); srSetLiveRoute(path||[]); });
   map.on('movestart', function(){ if(window._follow && Date.now()-(window._lastMapInteract||0)>1000) {} });
   window._polyShadow={ setLatLngs:function(ll){ srSetLiveRoute(ll||[]); }, addTo:function(){ return this; }, bringToFront:function(){}, remove:function(){} };
@@ -297,7 +296,7 @@ function srSetMapLayer(mode){
   var b=document.querySelectorAll('.sr-mapbtn'); b.forEach(function(x){ x.style.opacity=(x.dataset.layer===mode)?'1':'0.6'; });
 }
 function srRecenter(){ window._follow=true; if(map&&lastPos) map.setView([lastPos.lat,lastPos.lng], Math.max(map.getZoom(),16)); if(map) try{ map.setBearing(0); }catch(e){} window._bearing=0; }
-function srCompass(){
+function srCompass(){ return; } function srCompass_OLD(){
   if(!map) return;
   window._bearing=(window._bearing+45)%360;
   try{ map.setBearing(window._bearing); }catch(e){}
@@ -309,7 +308,7 @@ function srUpdateLiveMarkers(){
     var s=path[0];
     if(!window._startMarker){ window._startMarker=srMbMarker('<div style="width:18px;height:18px;border-radius:50%;background:#22C55E;border:3px solid #fff"></div>').setLatLng([s.lat,s.lng]).addTo(map); }
     if(lastPos){
-      if(!window._liveMarker){ window._liveMarker=srMbMarker('<div style="width:26px;height:26px;border-radius:50%;background:#FF6A00;border:4px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6)"></div>').setLatLng([lastPos.lat,lastPos.lng]).addTo(map); }
+      if(!window._liveMarker){ window._liveMarker=srMbMarker('<div class="sr-runner-cursor" style="width:38px;height:38px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);display:grid;place-items:center"><div class="sr-cursor-arrow" id="srUserArrow" style="color:#fff;font-size:18px;line-height:1;transform:rotate('+((window._heading||0))+'deg)">▲</div></div>').setLatLng([lastPos.lat,lastPos.lng]).addTo(map); /* bola azul + seta durante a corrida */ }
       else window._liveMarker.setLatLng([lastPos.lat,lastPos.lng]);
     }
     if(window._polyShadow) window._polyShadow.setLatLngs(path.map(function(pp){ return [pp.lat,pp.lng]; }));
@@ -943,7 +942,7 @@ applyLock();registerSW();initSB();render();
 .sr-videobar{position:absolute;left:0;right:0;top:0;padding:10px;display:flex;justify-content:space-between;color:#fff;font-weight:1000;text-shadow:0 2px 6px #000;text-align:center}
 .sr-videobar small{display:block;font-size:11px;font-weight:700;opacity:.9}
 </style>
-<div id="srLiveCard" class="sr-livecard"><div style="text-align:center;font-weight:1000;color:#FF4D00;margin-bottom:6px">🔴 AO VIVO • <span id="srLiveSport">Corrida</span></div><div class="row"><div><div class="v" id="srLiveTime">00:00</div><div class="l">TEMPO</div></div><div><div class="v" id="srLivePace">--:--</div><div class="l">RITMO /KM</div></div><div><div class="v" id="srLiveDist">0.00</div><div class="l">DISTÂNCIA KM</div></div><div><div class="v" id="srLiveElev">—</div><div class="l">ELEVAÇÃO M</div></div></div><div style="text-align:center;margin-top:8px"><button onclick="srRecenter()" style="background:#FF4D00;border:0;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800">◎ Recentralizar</button> <button onclick="srCompass()" style="background:#222;border:1px solid #444;color:#fff;border-radius:999px;padding:8px 14px;font-weight:800">🧭 <span id="srCompassNeedle" style="display:inline-block">↑</span></button></div></div>
+<div id="srLiveCard" class="sr-livecard"><div style="text-align:center;font-weight:1000;color:#FF4D00;margin-bottom:6px">🔴 AO VIVO • <span id="srLiveSport">Corrida</span></div><div class="row"><div><div class="v" id="srLiveTime">00:00</div><div class="l">TEMPO</div></div><div><div class="v" id="srLivePace">--:--</div><div class="l">RITMO /KM</div></div><div><div class="v" id="srLiveDist">0.00</div><div class="l">DISTÂNCIA KM</div></div><div><div class="v" id="srLiveElev">—</div><div class="l">ELEVAÇÃO M</div></div></div><div style="text-align:center;margin-top:8px"><button onclick="srRecenter()" style="background:#FF4D00;border:0;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800">◎ Recentralizar</button> </div></div>
 <script>
 (function(){
   // Card ao vivo: atualiza junto com updateLiveNotify
@@ -970,7 +969,7 @@ applyLock();registerSW();initSB();render();
       bar.innerHTML='<button class="sr-mapbtn" data-layer="hibrido" onclick="srSetMapLayer(\'hibrido\')">🛰️ Híbrido</button><button class="sr-mapbtn" data-layer="sat" onclick="srSetMapLayer(\'sat\')">🌍 Satélite</button><button class="sr-mapbtn" data-layer="ruas" onclick="srSetMapLayer(\'ruas\')">🗺️ Ruas</button><button class="sr-mapbtn" data-layer="relevo" onclick="srSetMapLayer(\'relevo\')">⛰️ Relevo</button>';
       m.appendChild(bar);
       var ctl=document.createElement('div'); ctl.className='sr-mapctl';
-      ctl.innerHTML='<button onclick="map && map.zoomIn()">＋</button><button onclick="map && map.zoomOut()">－</button><button onclick="srRecenter()">◎</button><button onclick="srCompass()">🧭</button>';
+      ctl.innerHTML='<button onclick="map && map.zoomIn()">＋</button><button onclick="map && map.zoomOut()">－</button><button onclick="srRecenter()">◎</button>';
       m.appendChild(ctl);
       try{ var saved=localStorage.getItem('sr_map_layer')||'hibrido'; srSetMapLayer(saved); }catch(e){ srSetMapLayer('hibrido'); }
     }catch(e){}
@@ -1067,13 +1066,9 @@ applyLock();registerSW();initSB();render();
     try{
       var h = (ev.webkitCompassHeading!=null)?ev.webkitCompassHeading:(ev.alpha!=null?(360-ev.alpha):null);
       if(h==null) return; window._heading=h;
-      var needle=document.getElementById('srCompassNeedle'); if(needle) needle.style.transform='rotate('+h+'deg)'; var needle2=document.getElementById('srCompassNeedle2'); if(needle2) needle2.style.transform='rotate('+h+'deg)';
-      var live=document.getElementById('srLiveHeading'); if(live) live.textContent=Math.round(h)+'°';
-      // Gira o marcador do usuário (seta) - não gira o mapa inteiro pra não travar o toque
+      /* Cursor azul com seta: gira junto com o celular. O mapa NÃO gira (não trava o toque). */
+      document.querySelectorAll('.sr-cursor-arrow').forEach(function(a){ a.style.transform='rotate('+h+'deg)'; });
       var arrow=document.getElementById('srUserArrow'); if(arrow) arrow.style.transform='rotate('+h+'deg)';
-      if(typeof map!=='undefined' && map && window._follow){
-        try{ if(map.setBearing) map.setBearing(h); }catch(e){}
-      }
     }catch(e){}
   }
   if(window.DeviceOrientationEvent){
@@ -1438,7 +1433,7 @@ function centerMapOnMe(manual){
         var la=pos.coords.latitude, ln=pos.coords.longitude;
         map.setView([la,ln], Math.max(map.getZoom()||16,16));
         if(!window._meMarker){
-          window._meMarker=srMbMarker('<div style="font-size:30px;line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))">📍</div>').setLatLng([la,ln]).addTo(map);
+          window._meMarker=srMbMarker('<div class="sr-runner-cursor" style="width:38px;height:38px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);display:grid;place-items:center"><div class="sr-cursor-arrow" id="srUserArrow" style="color:#fff;font-size:18px;line-height:1;transform:rotate('+((window._heading||0))+'deg)">▲</div></div>').setLatLng([la,ln]).addTo(map); /* bola azul + seta: gira com o celular */
         } else { window._meMarker.setLatLng([la,ln]); }
       }catch(e){}
     }, function(err){ if(manual) alert('Não consegui pegar sua localização. Verifique se o GPS está ligado e a permissão de localização.'); }, {enableHighAccuracy:true, timeout:10000, maximumAge:5000});
@@ -1617,11 +1612,11 @@ function srDetailMapLayer(mode){
     try{ localStorage.setItem('sr_detail_map',mode); }catch(e){}
   }catch(e){ alert('Não foi possível trocar o mapa: '+e.message); }
 }
-function srToggleDetailCompass(){_detailCompassOn=!_detailCompassOn;let el=document.getElementById('detailCompassInfo');if(el)el.textContent=_detailCompassOn?'🧭 Bússola ligada — gire o celular, a agulha gira junto.':'🧭 Bússola desligada.';if(_detailCompassOn){if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}}}
+function srToggleDetailCompass(){ return; } function srToggleDetailCompass_OLD(){_detailCompassOn=!_detailCompassOn;let el=document.getElementById('detailCompassInfo');if(el)el.textContent=_detailCompassOn?'🧭 Bússola ligada — gire o celular, a agulha gira junto.':'🧭 Bússola desligada.';if(_detailCompassOn){if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}}}
 if(window.DeviceOrientationEvent){window.addEventListener('deviceorientation',function(e){var h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null); if(h==null) return; window._srHeading=h; var inf=document.getElementById('detailCompassInfo'); if(_detailCompassOn&&inf) inf.textContent='🧭 '+Math.round(h)+'° — gire o celular, o mapa gira junto. Agulha: '+(h<45||h>=315?'↑ Norte':h<135?'→ Leste':h<225?'↓ Sul':'← Oeste');},true); window.addEventListener('deviceorientationabsolute',function(e){let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null);if(h==null)return;window._srHeading=h;document.querySelectorAll('.sr-runner-cursor').forEach(function(c){c.style.transform='rotate('+h+'deg)';});if(_detailCompassOn){let info=document.getElementById('detailCompassInfo');if(info)info.textContent='🧭 '+Math.round(h)+'° — gire o celular, o mapa gira junto.';}if(window._liveCompassOn&&map){let c=document.getElementById('liveCompassInfo');if(c)c.textContent='🧭 '+Math.round(h)+'°';}},true);}
 // Bússola no mapa ao vivo: botão injetado na tela Gravar
-function srToggleLiveCompass(){window._liveCompassOn=!window._liveCompassOn;let c=document.getElementById('liveCompassInfo');if(c)c.textContent=window._liveCompassOn?'🧭 Bússola ligada — gire o celular':'🧭 Bússola desligada';if(window._liveCompassOn&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}if(!window._liveCompassOn){}}
-setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return;let d=document.createElement('div');d.className='row';d.style.marginTop='8px';d.innerHTML='<button class="btn btn-g btn-sm" onclick="srToggleLiveCompass()">🧭 Bússola — girar mapa</button><span class="mut" id="liveCompassInfo">🧭 Bússola desligada</span>';let mp=document.getElementById('map');if(mp&&mp.parentNode)mp.parentNode.insertBefore(d,mp.nextSibling);},800);
+function srToggleLiveCompass(){ return; } function srToggleLiveCompass_OLD(){window._liveCompassOn=!window._liveCompassOn;let c=document.getElementById('liveCompassInfo');if(c)c.textContent=window._liveCompassOn?'🧭 Bússola ligada — gire o celular':'🧭 Bússola desligada';if(window._liveCompassOn&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().catch(()=>{});}if(!window._liveCompassOn){}}
+
 /* Sem dblclick no #detailMap: ele roubava o zoom de 2 toques. O detalhe já tem botão Ver vídeo. */
 </script><style>.sr-sat-vivo{filter:saturate(1.35) contrast(1.25) brightness(1.06)}</style><script>
 // ===== VÍDEO 3D MapLibre + gravação MP4 dentro do app (Opção A da pesquisa) =====
@@ -1657,17 +1652,25 @@ function mlSetMode(map, mode){
   else { vis('sat',true); vis('hill',false); vis('ruas-vet',false); vis('predios-3d',false); vis('ruas',true); vis('nomes',true); }
 }
 function mlLoadTurf(){ if(window.turf) return Promise.resolve(); if(window._turfP) return window._turfP; window._turfP=new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js'; s.onload=function(){ res(); }; s.onerror=function(){ rej(new Error('Turf')); }; document.head.appendChild(s); }); return window._turfP; }
+/* Token Mapbox: 1º o token do usuário (tela Você), 2º o token PADRÃO DO DONO DO APP (abaixo).
+   O token público (pk.) é feito p/ ir no código — no painel do Mapbox restrinja por URL do seu domínio Vercel. */
+var SR_DEFAULT_MAPBOX_TOKEN = ''; /* <- COLE AQUI O SEU TOKEN pk.eyJ... P/ NOVOS USUÁRIOS VEREM O MAPA SEM CADASTRAR NADA */
+function srGetMapboxToken(){
+  try{ if(window.SRMapbox && SRMapbox.activeToken && SRMapbox.activeToken()) return SRMapbox.activeToken(); }catch(e){}
+  try{ var _s=localStorage.getItem('sr_mapbox_token')||''; if(_s) return _s; }catch(e){}
+  return SR_DEFAULT_MAPBOX_TOKEN||'';
+}
 function mlLoadLib(){ return new Promise(function(res,rej){
   var _tok=''; try{ _tok=srGetMapboxToken()||''; }catch(e){}
   if(_tok && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; res(); return; }
-  if(!_tok && window.maplibregl && !window.mapboxgl){ res(); return; }
+  if(!_tok && window.maplibregl){ if(!window.mapboxgl) window.mapboxgl=window.maplibregl; /* alias: sem token o mapa usa MapLibre/Esri, mas o código chama new mapboxgl.Map() */ res(); return; }
   var _useMapbox=!!_tok;
   var l=document.createElement('link'); l.rel='stylesheet';
   l.href=_useMapbox?'https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.css':'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
   document.head.appendChild(l);
   var s=document.createElement('script');
   s.src=_useMapbox?'https://api.mapbox.com/mapbox-gl-js/v3.11.0/mapbox-gl.js':'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-  s.onload=function(){ if(_useMapbox && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; /* alias: todo maplibregl.Map passa a ser Mapbox GL JS */ } res(); };
+  s.onload=function(){ if(_useMapbox && window.mapboxgl){ try{ window.mapboxgl.accessToken=_tok; }catch(e){} window.maplibregl=window.mapboxgl; } else if(!_useMapbox && window.maplibregl && !window.mapboxgl){ window.mapboxgl=window.maplibregl; /* sem token: MapLibre responde por mapboxgl */ } res(); };
   s.onerror=function(){ rej(new Error('Sem internet para carregar o mapa')); };
   document.head.appendChild(s);
 }); }
@@ -1799,7 +1802,7 @@ function mlInitMap(a){
     }catch(e){}
     try{ var b=new mapboxgl.LngLatBounds(); coords.forEach(function(c){ b.extend(c); }); map.fitBounds(b,{ padding:60, maxZoom:16, duration:600 }); map.jumpTo({ pitch:30 }); }catch(e){}
     window._mlPreviewReady=true;
-  }).catch(function(e){ el.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#fff;font-weight:800;padding:20px;text-align:center">Sem internet p/ carregar o mapa</div>'; });
+  }).catch(function(e){ try{ var _st2=document.getElementById('mlStatus'); if(_st2) _st2.textContent='Sem internet p/ carregar o mapa — confira a conexão e abra de novo'; }catch(err){} /* NUNCA innerHTML no container: apagaria o canvas do mapa reutilizado e deixava a tela preta */ });
 }
 var _mlPaused=false; function mlPause(){ if(_mlPaused){ _mlPaused=false; var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='● Gravando Flyover 3D…'; return; } _mlPaused=true; var st=document.getElementById('mlStatus'); if(st) st.textContent='⏸ Pausado — aperte Pausar de novo para continuar'; } /* antes Pausar era igual a Parar: destruía a gravação */
 function mlSeek(f){ /* flyover: o vídeo é gerado do início ao fim, sem seek */ }
@@ -1989,6 +1992,31 @@ window.SRMapbox = (function(){
   // Auto: conta 1 load quando o mapa carrega e detecta PRO real do app
   document.addEventListener('DOMContentLoaded', function(){ render(); setInterval(function(){ try{ if(typeof isPro==='function' && isPro()){ const s=load(); if(s.plan!=='pro') unlockPaidMapbox(); } }catch(e){} }, 3000); });
   return {get, consume, canUseMapbox, activeToken, unlockPaidMapbox, simulateProPayment, saveTokens, openPanel, closePanel, render, getStyle, transformRequest, FREE_QUOTA, PAID_BONUS, show};
+})();
+</script>
+
+<script>
+/* Token do Mapbox mora dentro da tela "Você" (s-perfil) — não é mais janela flutuante. */
+(function(){
+  try{
+    var panel=document.getElementById('srMapboxPanel'); var perfil=document.getElementById('s-perfil');
+    if(panel && perfil){
+      panel.style.cssText='position:static;display:block;background:transparent;z-index:auto;align-items:stretch;justify-content:flex-start';
+      var card=panel.querySelector('.card');
+      if(card){ card.style.cssText='background:#14141C;color:#fff;width:100%;max-width:none;border-radius:16px;padding:16px;border:1px solid #333'; }
+      panel.querySelectorAll('input').forEach(function(inp){ inp.style.cssText='width:100%;padding:12px;border:1px solid #444;border-radius:10px;margin:6px 0;background:#0B0B12;color:#fff'; });
+      panel.querySelectorAll('p').forEach(function(pp){ pp.style.color='#bbb'; });
+      var h=panel.querySelector('h3'); if(h) h.textContent='🗺️ Mapa — Token Mapbox';
+      perfil.appendChild(panel);
+      var closeBtn=panel.querySelector('button[onclick*="closePanel"]'); if(closeBtn) closeBtn.style.display='none';
+    }
+    if(window.SRMapbox){
+      SRMapbox.openPanel=function(){ try{ if(typeof show==='function') show('perfil'); }catch(e){} try{ var a=document.getElementById('srMbToken'); if(a) a.value=localStorage.getItem('sr_mapbox_token')||''; var b=document.getElementById('srMbPaidToken'); if(b) b.value=localStorage.getItem('sr_mapbox_paid_token')||''; }catch(e){} try{ SRMapbox.render(); }catch(e){} };
+      SRMapbox.closePanel=function(){ /* o painel agora vive dentro de Você — não fecha, só volta p/ tela anterior pelo menu */ };
+    }
+    /* "Ver créditos" na barra leva p/ Você */
+    var barBtn=document.querySelector('#srMapboxBar button'); if(barBtn) barBtn.textContent='Ver na tela Você';
+  }catch(e){}
 })();
 </script>
 </body></html>
