@@ -237,7 +237,7 @@ window.addEventListener('resize',function(){try{if(map)map.invalidateSize();}cat
 window.addEventListener('orientationchange',function(){setTimeout(function(){try{if(map)map.invalidateSize();}catch(e){}},300);});
 let map,poly,watchId,running=false,paused=false,elapsed=0,startTs=0,timerInt=null,path=[],lastPos=null,dist=0,currentSport='Corrida',cal=0;
 /* ===== Mapbox = unico provedor de mapa. Token salvo na tela Voce (SRMapbox). Sem token, usa o mapa de reserva para a tela nunca ficar preta. ===== */
-function srMbToken(){ try{ return (window.SRMapbox&&SRMapbox.activeToken&&SRMapbox.activeToken())||''; }catch(e){ return ''; } }
+function srMbToken(){ try{ var tok=(window.SRMapbox&&SRMapbox.activeToken&&SRMapbox.activeToken())||''; return String(tok).trim().replace(/^["'\s]+|["'\s]+$/g,''); }catch(e){ return ''; } }
 function srMbTiles(style){ var tok=srMbToken(); if(!tok) return null; return 'https://api.mapbox.com/styles/v1/mapbox/'+style+'/tiles/{z}/{x}/{y}@2x?access_token='+tok; }
 function srMbTileUrl(style,z,x,y){ var tok=srMbToken(); if(!tok) return ''; return 'https://api.mapbox.com/styles/v1/mapbox/'+style+'/tiles/'+z+'/'+x+'/'+y+'@2x?access_token='+tok; }
 function srMbLayer(style,fallback,opt){ var u=srMbTiles(style); var o=Object.assign({tileSize:512,zoomOffset:-1,detectRetina:true,maxZoom:19,maxNativeZoom:18,attribution:'© Mapbox © OpenStreetMap'},opt||{}); return L.tileLayer(u||fallback,o); }
