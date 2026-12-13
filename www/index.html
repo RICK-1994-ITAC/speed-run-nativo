@@ -368,7 +368,7 @@ function drawDetailMap(a){try{
   /* Espera a biblioteca carregar — antes ele tentava criar o mapa com maplibre undefined e caía no nada (tela preta). */
   mlLoadLib().then(function(){
     try{
-      _detailMap=new mapboxgl.Map({ container:el, style:mlBestStyle(), center:[pts[0][1],pts[0][0]], zoom:15, pitch:45, bearing:0, maxZoom:20, minZoom:2, maxPitch:75, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0,
+      _detailMap=new mapboxgl.Map({ container:el, style:mlBestStyle(), center:[pts[0][1],pts[0][0]], zoom:15, pitch:45, bearing:0, maxZoom:19, minZoom:2, maxPitch:75, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0,
         dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, cooperativeGestures:false });
       _detailMap.on('load', function(){
         try{ mlSetMode(_detailMap, localStorage.getItem('sr_detail_map')||'hibrido'); }catch(err){ try{ mlSetMode(_detailMap,'hibrido'); }catch(e){} }
@@ -1535,17 +1535,8 @@ setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return
 let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=null, _mlIdx=0, _mlPlaying=false, _mlStartTime=0;
 
 
-function srAddSatellite(mp){ try{
- if(!mp._srSvHook){ mp._srSvHook=1; mp.on('zoomend',function(){ try{ var z=mp.getZoom();
-   if(z<18.5){ mp._srSvShown=0; var c=document.getElementById('srSvCard'); if(c)c.remove(); }
-   if(z>=19.6 && !mp._srSvShown){ mp._srSvShown=1;
-     var d=document.createElement('div'); d.id='srSvCard';
-     d.style.cssText='position:fixed;left:16px;right:16px;bottom:110px;z-index:99999;background:rgba(10,10,14,.94);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.6);font-family:inherit';
-     d.innerHTML='<div style="font-size:17px;font-weight:800">🚶 Você chegou no nível da rua</div><div style="font-size:13px;opacity:.75;margin:6px 0 12px">Quer ver a foto real desta rua, gravada pelo carro do Google?</div><div style="display:flex;gap:10px"><button onclick="srStreetView();document.getElementById(\'srSvCard\').remove()" style="flex:1;background:#ff5a00;color:#fff;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:15px">Abrir Street View</button><button onclick="document.getElementById(\'srSvCard\').remove()" style="flex:1;background:#26262e;color:#fff;border:0;border-radius:14px;padding:13px;font-weight:700;font-size:15px">Continuar no mapa</button></div>';
-     document.body.appendChild(d); }
- }catch(e){} }); }
- if(!mp||mp.getSource('sr-esri-sat'))return;
- mp.addSource('sr-esri-sat',{type:'raster',tiles:['https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token='+srMbToken()],tileSize:256,maxzoom:18,attribution:'© Mapbox'});
+function srAddSatellite(mp){ try{ if(!mp||mp.getSource('sr-esri-sat'))return;
+ mp.addSource('sr-esri-sat',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Esri'});
  var before=null, layers=(mp.getStyle()&&mp.getStyle().layers)||[];
  layers.forEach(function(l){ if(l.type==='raster' && l.id!=='sr-esri-sat-layer'){ try{ mp.setLayoutProperty(l.id,'visibility','none'); }catch(e){} } });
  for(var i=0;i<layers.length;i++){ if(layers[i].type==='symbol'){ before=layers[i].id; break; } }
@@ -1619,7 +1610,7 @@ function mlInitMap(a){
     if(window._mlGen!==_genPrev) return; /* flyover assumiu o container — não recriar a prévia por cima */
     var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
     try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
-    _mlMap=new mapboxgl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:55, bearing:0, maxZoom:20, minZoom:2, maxPitch:75, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
+    _mlMap=new mapboxgl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:55, bearing:0, maxZoom:19, minZoom:2, maxPitch:75, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
     try{ _mlMap.on('error', function(e){ try{ if(window._mlPreviewReady||window._mlErrShown) return; window._mlErrShown=true; var er=(e&&e.error)||{}; var _msg=String(er.message||er.status||e.sourceId||'erro no mapa'); var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='Mapa com erro: '+_msg+' — toque em ◎ p/ tentar de novo'; }catch(err){} }); }catch(e){}
     setTimeout(function(){ if(window._mlGen!==_genPrev) return; if(window._mlPreviewReady||_mlPlaying) return; try{ var st3=document.getElementById('mlStatus'); if(st3) st3.textContent='Mapa sem carregar — tentando de novo…'; var _el=document.getElementById('mlMap'); if(_el && !document.getElementById('mlMapWarn')){ var _w2=document.createElement('div'); _w2.id='mlMapWarn'; _w2.style.cssText='position:absolute;left:12px;right:12px;top:110px;z-index:40;background:rgba(0,0,0,.85);color:#fff;padding:12px;border-radius:12px;font-size:13px;font-weight:700;text-align:center'; _w2.textContent='Mapa sem carregar — toque em ◎ para tentar de novo'; _el.appendChild(_w2); } try{ mlShowCanvasPreview(a); }catch(e){} if(!window._mlPreviewRetry){ window._mlPreviewRetry=true; mlInitMap(a); } }catch(e){} }, 6000);
     _mlMap.on('load', function(){
@@ -1956,7 +1947,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-13-v51';
+(function(){ var BUILD='2026-12-13-v50';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
