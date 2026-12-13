@@ -1583,6 +1583,47 @@ function mlClose(){ window._mlPreviewReady=false; _mlFlyStop=true; _mlPlaying=fa
 /* ===== FLYOVER 3D — substitui só o vídeo do Mapbox. Login / localStorage / GPS NÃO mexidos. ===== */
 /* Atividade real: a.path=[{lat,lng,alt}], a.dist=km, a.time=segundos, a.pace=seg/km, a.title/sport */
 var _mlFlyStop=false, _mlFlyRAF=0;
+
+function mlEnsureModal(){ var m=document.getElementById('mlVideoModal'); if(m) return m;
+ m=document.createElement('div'); m.id='mlVideoModal';
+ m.style.cssText='position:fixed;inset:0;z-index:99998;background:#000;display:none;flex-direction:column;color:#fff';
+ m.innerHTML=
+ '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#111">'
+ +'<button onclick="mlCloseVideo()" style="width:52px;height:52px;border-radius:16px;border:0;background:#26262e;color:#fff;font-size:24px">✕</button>'
+ +'<div style="font-weight:900;font-size:20px;line-height:1.1">VÍDEO<br>3D HD</div>'
+ +'<div id="mlStatus" style="flex:1;font-size:14px;opacity:.85">Carregando mapa 3D…</div></div>'
+ +'<div style="position:relative;flex:1;min-height:0">'
+ +'<div id="mlMap" style="position:absolute;inset:0"></div>'
+ +'<video id="mlPreview" playsinline controls style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none;z-index:30"></video>'
+ +'<div style="position:absolute;top:0;left:0;right:0;z-index:20;padding:14px 16px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none">'
+ +'<div id="mlTitle" style="text-align:center;font-size:26px;font-weight:900;text-shadow:0 2px 8px #000">Corrida</div>'
+ +'<div style="display:flex;justify-content:space-between;margin-top:10px;text-align:center">'
+ +'<div><div id="mlPace" style="font-size:34px;font-weight:900;text-shadow:0 2px 8px #000">--:--</div><div style="font-size:12px;letter-spacing:1px">RITMO /KM</div></div>'
+ +'<div><div id="mlDist" style="font-size:34px;font-weight:900;text-shadow:0 2px 8px #000">0,00 km</div><div style="font-size:12px;letter-spacing:1px">DISTÂNCIA</div></div>'
+ +'<div><div id="mlElev" style="font-size:34px;font-weight:900;text-shadow:0 2px 8px #000">0 m</div><div style="font-size:12px;letter-spacing:1px">ELEVAÇÃO</div></div>'
+ +'</div><div id="mlTime" style="display:none"></div></div></div>'
+ +'<div style="padding:14px 16px;background:#0b0b0f;display:flex;flex-wrap:wrap;gap:10px">'
+ +'<button onclick="mlPlay()" style="flex:1;min-width:150px;background:#ff5a00;color:#fff;border:0;border-radius:16px;padding:16px;font-weight:900;font-size:17px">▶ Iniciar + Gravar</button>'
+ +'<button onclick="mlPause()" style="flex:1;min-width:110px;background:#26262e;color:#fff;border:0;border-radius:16px;padding:16px;font-weight:800;font-size:17px">⏸ Pausar</button>'
+ +'<button onclick="mlStopRecord()" style="flex:1;min-width:170px;background:#26262e;color:#fff;border:0;border-radius:16px;padding:16px;font-weight:800;font-size:17px">⏹ Parar e Gerar MP4</button>'
+ +'<a id="mlDownload" style="display:none;flex:1;min-width:150px;text-align:center;background:#16a34a;color:#fff;border-radius:16px;padding:16px;font-weight:900;font-size:17px;text-decoration:none">⬇ Baixar MP4</a>'
+ +'<button id="mlShareBtn" style="display:none;flex:1;min-width:130px;background:#26262e;color:#fff;border:0;border-radius:16px;padding:16px;font-weight:800;font-size:17px">↗ Compartilhar</button>'
+ +'</div>';
+ document.body.appendChild(m); return m; }
+function mlFindAct(id){ try{ if(id==null&&window._current) return window._current;
+ var a=(state.acts||[]).find(function(x){return String(x.id)===String(id);});
+ if(!a&&state.acts&&state.acts.length) a=state.acts[state.acts.length-1]; return a; }catch(e){ return window._current||null; } }
+function mlOpenVideo(id){ var a=mlFindAct(id);
+ if(!a||!a.path||a.path.length<2){ alert('Essa atividade não tem pontos de GPS suficientes para a prévia 3D.'); return; }
+ _mlAuto=false; var m=mlEnsureModal(); m.style.display='flex';
+ var ttl=document.getElementById('mlTitle'); if(ttl) ttl.textContent=(a.sport||'Corrida')+' • '+new Date(a.date||Date.now()).toLocaleDateString('pt-BR');
+ setTimeout(function(){ mlInitMap(a); },60); }
+function mlAutoVideo(id){ mlOpenVideo(id); }
+function openRouteVideo3D(id){ mlOpenVideo(id); }
+function mlCloseVideo(){ try{ mlStopRecord(); }catch(e){}
+ try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
+ var m=document.getElementById('mlVideoModal'); if(m) m.style.display='none';
+ var c=document.getElementById('srSvCard'); if(c) c.remove(); }
 function mlInitMap(a){
   _mlAct=a; _mlPlaying=false; _mlFlyStop=false; window._mlPreviewReady=false; window._mlErrShown=false;
   var _genPrev=++window._mlGen; /* se um flyover começar depois, esta prévia é cancelada */
@@ -1939,7 +1980,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-13-v54';
+(function(){ var BUILD='2026-12-13-v55';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
