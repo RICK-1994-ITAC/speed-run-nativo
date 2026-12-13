@@ -1534,6 +1534,13 @@ setTimeout(function(){let rec=document.getElementById('s-record');if(!rec)return
 // Motor 3D local: Mapbox GL JS, terreno 3D, câmera segue [lng,lat], canvas.captureStream + MediaRecorder -> .mp4
 let _mlLib=null, _mlMap=null, _mlRAF=null, _mlRec=null, _mlChunks=[], _mlAct=null, _mlIdx=0, _mlPlaying=false, _mlStartTime=0;
 
+
+function srAddSatellite(mp){ try{ if(!mp||mp.getSource('sr-esri-sat'))return;
+ mp.addSource('sr-esri-sat',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Esri'});
+ var before=null, layers=(mp.getStyle()&&mp.getStyle().layers)||[];
+ for(var i=0;i<layers.length;i++){ if(layers[i].type==='symbol'){ before=layers[i].id; break; } }
+ mp.addLayer({id:'sr-esri-sat-layer',type:'raster',source:'sr-esri-sat',paint:{'raster-opacity':1,'raster-saturation':0.25,'raster-contrast':0.15}},before||undefined);
+}catch(e){} }
 function mlBestStyle(){ return 'mapbox://styles/mapbox/satellite-streets-v12'; /* Mapbox: satelite + ruas + nomes num estilo so */ } function mlSetMode(map, mode){ if(!map) return; var url=mode==='ruas'?'mapbox://styles/mapbox/streets-v12':mode==='sat'?'mapbox://styles/mapbox/satellite-v9':mode==='relevo'?'mapbox://styles/mapbox/outdoors-v12':'mapbox://styles/mapbox/satellite-streets-v12'; try{ var c=map.getCenter(), z=map.getZoom(), p=map.getPitch(), b=map.getBearing(); map.setStyle(url); map.once('style.load', function(){ try{ map.jumpTo({center:c, zoom:z, pitch:p, bearing:b}); }catch(e){} mlReAddRoute(map); }); }catch(e){} }
 function mlReAddRoute(map){ try{ var coords=map._srRouteCoords; if(!coords||!map.getSource) return; if(!map.getSource('rota-fonte')){ map.addSource('rota-fonte',{type:'geojson',lineMetrics:true,data:{type:'Feature',geometry:{type:'LineString',coordinates:coords}}}); map.addLayer({id:'rota-fundo',type:'line',source:'rota-fonte',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#000000','line-width':13,'line-opacity':0.9}}); map.addLayer({id:'rota-progresso',type:'line',source:'rota-fonte',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':7,'line-gradient':['step',['line-progress'],'#fc4c02',0.0001,'rgba(0,0,0,0)']}}); } if(!map.getSource('ponto-atual')){ map.addSource('ponto-atual',{type:'geojson',data:{type:'Point',coordinates:coords[0]}}); map.addLayer({id:'marcador-corredor',type:'circle',source:'ponto-atual',paint:{'circle-radius':8,'circle-color':'#ffffff','circle-stroke-width':4,'circle-stroke-color':'#fc4c02'}}); } }catch(e){} }
 function mlLoadTurf(){ if(window.turf) return Promise.resolve(); if(window._turfP) return window._turfP; window._turfP=new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js'; s.onload=function(){ res(); }; s.onerror=function(){ rej(new Error('Turf')); }; document.head.appendChild(s); }); return window._turfP; }
@@ -1599,11 +1606,11 @@ function mlInitMap(a){
     var coords=a.path.map(function(pt){ return [pt.lng, pt.lat]; });
     try{ if(_mlMap){ _mlMap.remove(); _mlMap=null; } }catch(e){}
     _mlMap=new mapboxgl.Map({ container:'mlMap', style:mlBestStyle(), center:coords[Math.floor(coords.length/2)], zoom:16, pitch:55, bearing:0, maxZoom:18, minZoom:10, maxPitch:60, antialias:true, pixelRatio:Math.min(window.devicePixelRatio||1,2), fadeDuration:0, dragPan:true, scrollZoom:true, touchZoomRotate:true, dragRotate:true, touchPitch:true, doubleClickZoom:true, preserveDrawingBuffer:true });
-    try{ _mlMap.on('error', function(e){ try{ if(window._mlPreviewReady||window._mlErrShown) return; window._mlErrShown=true; var er=(e&&e.error)||{}; var _msg=String(er.message||'erro no mapa'); var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='Mapa com erro: '+_msg+' — toque em ◎ p/ tentar de novo'; }catch(err){} }); }catch(e){}
+    try{ _mlMap.on('error', function(e){ try{ if(window._mlPreviewReady||window._mlErrShown) return; window._mlErrShown=true; var er=(e&&e.error)||{}; var _msg=String(er.message||er.status||e.sourceId||'erro no mapa'); var st2=document.getElementById('mlStatus'); if(st2) st2.textContent='Mapa com erro: '+_msg+' — toque em ◎ p/ tentar de novo'; }catch(err){} }); }catch(e){}
     setTimeout(function(){ if(window._mlGen!==_genPrev) return; if(window._mlPreviewReady||_mlPlaying) return; try{ var st3=document.getElementById('mlStatus'); if(st3) st3.textContent='Mapa sem carregar — tentando de novo…'; var _el=document.getElementById('mlMap'); if(_el && !document.getElementById('mlMapWarn')){ var _w2=document.createElement('div'); _w2.id='mlMapWarn'; _w2.style.cssText='position:absolute;left:12px;right:12px;top:110px;z-index:40;background:rgba(0,0,0,.85);color:#fff;padding:12px;border-radius:12px;font-size:13px;font-weight:700;text-align:center'; _w2.textContent='Mapa sem carregar — toque em ◎ para tentar de novo'; _el.appendChild(_w2); } try{ mlShowCanvasPreview(a); }catch(e){} if(!window._mlPreviewRetry){ window._mlPreviewRetry=true; mlInitMap(a); } }catch(e){} }, 6000);
     _mlMap.on('load', function(){
       if(window._mlGen!==_genPrev) return; /* flyover assumiu — não desenhar a prévia por cima */
-      window._mlPreviewRetry=false; try{ var _w=document.getElementById('mlMapWarn'); if(_w) _w.remove(); }catch(e){} try{ var _cv=document.getElementById('mlCanvasPrev'); if(_cv) _cv.style.display='none'; }catch(e){}
+      window._mlPreviewRetry=false; srAddSatellite(_mlMap); try{ var _w=document.getElementById('mlMapWarn'); if(_w) _w.remove(); }catch(e){} try{ var _cv=document.getElementById('mlCanvasPrev'); if(_cv) _cv.style.display='none'; }catch(e){}
       /* sem mlSetMode aqui: setStyle recarregava o estilo, apagava a rota e escurecia o satelite */
       _mlMap.addSource('prev-rota',{ type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:coords } } });
       _mlMap.addLayer({ id:'prev-sombra', type:'line', source:'prev-rota', paint:{ 'line-color':'#000', 'line-width':11, 'line-opacity':0.9 } });
@@ -1722,7 +1729,7 @@ async function gerarVideoFlyover3D(atividade){
       try{ map.on('error', function(e){ try{ var er=(e&&e.error)||{}; var _m=String(er.message||''); if(_m && st) st.textContent='Mapa: '+_m; }catch(err){} }); }catch(e){}
       var _loaded=await new Promise(function(res){ var _done=false; var _to=setTimeout(function(){ if(!_done){ _done=true; res(false); } }, 5000); map.once('load', function(){ if(!_done){ _done=true; clearTimeout(_to); res(true); } }); });
       if(window._mlGen!==_genFly) return; /* outra chamada assumiu o container — não continuar gravando por cima */
-      _mapOK=_loaded;
+      _mapOK=_loaded; if(_mapOK) srAddSatellite(map);
     }
   }
   if(!_mapOK){ if(st) st.textContent='⚠️ Sem mapa — gravando a rota no fundo escuro (GPS 100%)'; }
@@ -1935,7 +1942,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-13-v47';
+(function(){ var BUILD='2026-12-13-v49-zerado';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
