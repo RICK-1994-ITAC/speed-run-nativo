@@ -2042,7 +2042,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-14-v61';
+(function(){ var BUILD='2026-12-14-v62';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
@@ -2461,6 +2461,338 @@ window.gerarVideoFlyover3D=async function(atividade){
   try{ if(typeof path!=='undefined'&&path&&path.length>1&&typeof prefetchRouteTiles==='function')
    prefetchRouteTiles(path); }catch(e){}
  };
+})();
+</script>
+<script>
+(() => {
+  if (window.SRFastMedia) return;
+
+  const CACHE_KEY = 'sr_provider_cache_v1';
+  const CACHE_TTL_MS = 1000 * 60 * 60 * 6; // 6 horas
+
+  const state = {
+    inflightResolve: null,
+    memCache: null,
+    previewJob: null,
+    jobCounter: 0
+  };
+
+  function nowMs() {
+    return Date.now();
+  }
+
+  function readStorageCache() {
+    if (state.memCache && nowMs() - state.memCache.ts < CACHE_TTL_MS) {
+      return state.memCache.data;
+    }
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.ts || nowMs() - parsed.ts >= CACHE_TTL_MS) {
+        localStorage.removeItem(CACHE_KEY);
+        return null;
+      }
+      state.memCache = parsed;
+      return parsed.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeStorageCache(data) {
+    const payload = { ts: nowMs(), data };
+    state.memCache = payload;
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      // Ignora quota/storage bloqueado
+    }
+  }
+
+  function withTimeout(promiseOrFn, ms, signal) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error(`Timeout após ${ms}ms`));
+        }
+      }, ms);
+
+      const onAbort = () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(new DOMException('Operação cancelada', 'AbortError'));
+        }
+      };
+
+      if (signal) {
+        if (signal.aborted) return onAbort();
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      Promise.resolve()
+        .then(() => (typeof promiseOrFn === 'function' ? promiseOrFn(signal) : promiseOrFn))
+        .then((val) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', onAbort);
+            resolve(val);
+          }
+        })
+        .catch((err) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', onAbort);
+            reject(err);
+          }
+        });
+    });
+  }
+
+  // Probe rápido de tile para validar chave/rede sem travar o UI
+  async function probeTile(url, timeoutMs = 1400, signal) {
+    const ctrl = new AbortController();
+    const relayAbort = () => ctrl.abort();
+    if (signal) signal.addEventListener('abort', relayAbort, { once: true });
+
+    try {
+      const res = await withTimeout(
+        fetch(url, { method: 'GET', mode: 'cors', cache: 'force-cache', signal: ctrl.signal }),
+        timeoutMs,
+        signal
+      );
+      return Boolean(res && res.ok);
+    } catch (_) {
+      return false;
+    } finally {
+      ctrl.abort();
+      if (signal) signal.removeEventListener('abort', relayAbort);
+    }
+  }
+
+  function extractMapboxToken(explicitToken) {
+    if (typeof explicitToken === 'string' && explicitToken.trim().startsWith('pk.')) {
+      return explicitToken.trim();
+    }
+    if (typeof window.srMbToken === 'function') {
+      try {
+        const t = window.srMbToken();
+        if (typeof t === 'string' && t.trim().startsWith('pk.')) return t.trim();
+      } catch (_) {}
+    }
+    if (window.mapboxgl && typeof window.mapboxgl.accessToken === 'string') {
+      const t = window.mapboxgl.accessToken.trim();
+      if (t.startsWith('pk.')) return t;
+    }
+    return '';
+  }
+
+  /**
+   * Resolve rapidamente o melhor provedor disponível ('mapbox' | 'osm')
+   * com cache, timeout curto e deduplicação de chamadas simultâneas.
+   */
+  async function resolveMapProvider({ token, forceRefresh = false, timeoutMs = 1500 } = {}) {
+    if (!forceRefresh) {
+      const cached = readStorageCache();
+      if (cached && cached.provider) {
+        return cached;
+      }
+    }
+
+    if (state.inflightResolve && !forceRefresh) {
+      return state.inflightResolve;
+    }
+
+    state.inflightResolve = (async () => {
+      const mbToken = extractMapboxToken(token);
+      // Tile de amostra leve (zoom 0, x 0, y 0) para testar resposta real rapidamente
+      const mbTestUrl = mbToken
+        ? `https://api.mapbox.com/v4/mapbox.satellite/0/0/0.jpg80?access_token=${encodeURIComponent(mbToken)}`
+        : '';
+      const osmTestUrl = 'https://tile.openstreetmap.org/0/0/0.png';
+
+      let chosen = {
+        provider: 'osm',
+        mapboxToken: mbToken || '',
+        tileUrl: osmTestUrl,
+        checkedAt: nowMs(),
+        source: 'fallback'
+      };
+
+      if (mbToken) {
+        const mbOk = await probeTile(mbTestUrl, timeoutMs);
+        if (mbOk) {
+          chosen = {
+            provider: 'mapbox',
+            mapboxToken: mbToken,
+            tileUrl: mbTestUrl,
+            checkedAt: nowMs(),
+            source: 'probe-mapbox'
+          };
+          writeStorageCache(chosen);
+          return chosen;
+        }
+      }
+
+      const osmOk = await probeTile(osmTestUrl, timeoutMs);
+      chosen = {
+        provider: 'osm',
+        mapboxToken: mbToken || '',
+        tileUrl: osmTestUrl,
+        checkedAt: nowMs(),
+        source: osmOk ? 'probe-osm' : 'offline-fallback'
+      };
+      writeStorageCache(chosen);
+      return chosen;
+    })();
+
+    try {
+      return await state.inflightResolve;
+    } finally {
+      state.inflightResolve = null;
+    }
+  }
+
+  function nextFrame() {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  }
+
+  function cancelActivePreview() {
+    if (state.previewJob) {
+      state.previewJob.controller.abort();
+      state.previewJob = null;
+    }
+  }
+
+  /**
+   * Gera prévia de forma assíncrona e cancelável sem bloquear a main thread.
+   * `points`: array de { lat, lng, pace?, elev?, dist? }
+   * `renderStep`: função (ctx, point, index, total, providerInfo, signal) => void
+   */
+  async function generatePreviewFast({
+    canvas,
+    points = [],
+    renderStep,
+    onProgress,
+    onDone,
+    onError,
+    token,
+    batchSize = 8
+  }) {
+    if (!canvas || typeof renderStep !== 'function') {
+      const err = new Error('Canvas ou renderStep inválido para gerar prévia.');
+      if (onError) onError(err);
+      throw err;
+    }
+
+    cancelActivePreview();
+
+    const jobId = ++state.jobCounter;
+    const controller = new AbortController();
+    const job = { id: jobId, controller };
+    state.previewJob = job;
+
+    const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
+    const total = Array.isArray(points) ? points.length : 0;
+
+    try {
+      // Resolução de provedor já tem cache e timeout curto; não segura a UI indefinidamente
+      const providerInfo = await withTimeout(
+        () => resolveMapProvider({ token, timeoutMs: 1200 }),
+        1500,
+        controller.signal
+      ).catch(() => ({
+        provider: 'osm',
+        mapboxToken: extractMapboxToken(token),
+        source: 'fast-timeout'
+      }));
+
+      if (controller.signal.aborted || state.previewJob?.id !== jobId) return null;
+
+      if (total === 0) {
+        if (typeof onProgress === 'function') onProgress(100, providerInfo);
+        if (typeof onDone === 'function') onDone({ canvas, providerInfo, rendered: 0 });
+        return { canvas, providerInfo, rendered: 0 };
+      }
+
+      let i = 0;
+      while (i < total) {
+        if (controller.signal.aborted || state.previewJob?.id !== jobId) {
+          throw new DOMException('Prévia cancelada por nova solicitação', 'AbortError');
+        }
+
+        const end = Math.min(i + batchSize, total);
+        for (; i < end; i++) {
+          renderStep(ctx, points[i], i, total, providerInfo, controller.signal);
+        }
+
+        if (typeof onProgress === 'function') {
+          const pct = Math.min(100, Math.round((i / total) * 100));
+          onProgress(pct, providerInfo);
+        }
+
+        // Cede o frame para manter input, scroll e botões responsivos
+        await nextFrame();
+      }
+
+      if (controller.signal.aborted || state.previewJob?.id !== jobId) return null;
+
+      const result = { canvas, providerInfo, rendered: total };
+      if (typeof onDone === 'function') onDone(result);
+      return result;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return null;
+      }
+      if (typeof onError === 'function') onError(err);
+      throw err;
+    } finally {
+      if (state.previewJob?.id === jobId) {
+        state.previewJob = null;
+      }
+    }
+  }
+
+  window.SRFastMedia = {
+    resolveMapProvider,
+    generatePreviewFast,
+    cancelActivePreview,
+    clearProviderCache: () => {
+      state.memCache = null;
+      try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
+    }
+  };
+})();
+</script>
+<script>
+/* Ligacao do SRFastMedia (codigo acima, intacto) com o app: roda junto do
+   pre-carregamento ao iniciar a corrida e define se a previa usa Mapbox ou
+   satelite gratuito, sem esperar erro. Nao remove nada do codigo existente. */
+(function(){
+ var orig=window.srPreloadPreview;
+ window.srPreloadPreview=function(){
+  if(typeof orig==='function') orig();
+  try{
+   if(window.SRFastMedia&&window.SRFastMedia.resolveMapProvider){
+    window.SRFastMedia.resolveMapProvider({timeoutMs:1500}).then(function(info){
+     if(info&&info.provider) window._srMbOk=(info.provider==='mapbox');
+    }).catch(function(){});
+   }
+  }catch(e){}
+ };
+ /* Ao trocar o token na tela Voce, limpa o cache de 6h p/ testar a chave nova */
+ document.addEventListener('click',function(ev){
+  var el=ev.target;
+  if(el&&el.id&&/mbSave|tokenSave|saveToken/i.test(el.id)){
+   try{ if(window.SRFastMedia) window.SRFastMedia.clearProviderCache(); }catch(e){}
+   window._srMbOk=undefined;
+  }
+ },true);
 })();
 </script>
 </body></html>
