@@ -286,8 +286,13 @@ function srSetMapLayer(mode){ if(!map) return;
  try{ if(window._osmBaseLayer&&map.hasLayer(window._osmBaseLayer)) map.removeLayer(window._osmBaseLayer);
       if(window._mbSecondaryLayer&&map.hasLayer(window._mbSecondaryLayer)) map.removeLayer(window._mbSecondaryLayer); }catch(e){}
  window._osmBaseLayer=null; window._mbSecondaryLayer=null;
- if(mode==='sat'||mode==='hibrido'){ var mb=srMbLayer2(mode);
-  if(mb) window._mbSecondaryLayer=mb.addTo(map);
+ if(mode==='sat'||mode==='hibrido'){ var mb=(window._srMbOk===false)?null:srMbLayer2(mode);
+  if(mb){ window._mbSecondaryLayer=mb.addTo(map);
+   mb.on('tileerror',function(){ if(window._srMbOk===false) return; window._srMbOk=false;
+    try{ if(map.hasLayer(mb)) map.removeLayer(mb); }catch(e){}
+    window._mbSecondaryLayer=null; window._osmBaseLayer=srOsmLayer(mode).addTo(map);
+    window._satLayer=window._osmBaseLayer;
+    try{ if(window._polyShadow)window._polyShadow.bringToFront(); if(poly)poly.bringToFront(); }catch(e){} }); }
   else { window._osmBaseLayer=srOsmLayer(mode).addTo(map);
    var g=document.getElementById('gpsStatus'); if(g) g.textContent='🗺️ Satélite gratuito ativo'; } }
  else window._osmBaseLayer=srOsmLayer(mode).addTo(map);
@@ -496,7 +501,7 @@ else{
   // FILTRO GPS estilo Strava: usa a hora do FIX do satélite (p.timestamp), não a hora em que o app recebeu o ponto.
   // Pico isolado (sobe e volta) é descartado; salto real (túnel) é confirmado pelo próximo ponto e contado.
   var _maxSpd=currentSport==='Pedalada'?90:45;
-  var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.008,Math.min(0.015,((b.acc||10)*0.0005))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
+  var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.004,Math.min(0.010,((b.acc||10)*0.0003))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
   var _added=0;
   var _A=_spdOk(lastPos,pos);
   var _pend=window._gpsPending||null;
@@ -825,7 +830,7 @@ applyLock();registerSW();initSB();render();
       else{
         // Mesmo filtro do GPS web: pico isolado descartado, salto real confirmado e contado.
         var _maxSpd=(typeof currentSport!=='undefined'&&currentSport==='Pedalada')?90:45;
-        var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.008,Math.min(0.015,((b.acc||10)*0.0005))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
+        var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.004,Math.min(0.010,((b.acc||10)*0.0003))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
         var _added=0;
         var _A=_spdOk(lastPos,pos);
         var _pend=window._gpsPending||null;
@@ -2042,7 +2047,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-14-v62';
+(function(){ var BUILD='2026-12-14-v63';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
@@ -2781,6 +2786,8 @@ window.gerarVideoFlyover3D=async function(atividade){
    if(window.SRFastMedia&&window.SRFastMedia.resolveMapProvider){
     window.SRFastMedia.resolveMapProvider({timeoutMs:1500}).then(function(info){
      if(info&&info.provider) window._srMbOk=(info.provider==='mapbox');
+     try{ var m=localStorage.getItem('sr_map_layer');
+      if(m&&(m==='sat'||m==='hibrido')&&typeof map!=='undefined'&&map&&typeof srSetMapLayer==='function') srSetMapLayer(m); }catch(e){}
     }).catch(function(){});
    }
   }catch(e){}
@@ -2793,6 +2800,31 @@ window.gerarVideoFlyover3D=async function(atividade){
    window._srMbOk=undefined;
   }
  },true);
+})();
+</script>
+
+<script>
+/* Checkagem Mapbox x gratuito ja ao ABRIR o app (nao espera iniciar nem finalizar)
+   + aviso visivel se o GPS nao responder durante a gravacao */
+(function(){
+ function boot(){ try{ if(window.srPreloadPreview) srPreloadPreview(); }catch(e){} }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,400); });
+ else setTimeout(boot,400);
+ setInterval(function(){
+  try{
+   var rec=document.getElementById('recScreen');
+   if(!rec||rec.style.display==='none'||typeof running==='undefined'||!running) return;
+   var semGps=!window._lastGpsOk||(Date.now()-window._lastGpsOk>12000);
+   var el=document.getElementById('srGpsWarn');
+   if(semGps){
+    if(!el){ el=document.createElement('div'); el.id='srGpsWarn';
+     el.style.cssText='margin:10px 16px;padding:12px;border-radius:12px;background:#3a2400;color:#FFB020;font-weight:800;text-align:center;font-size:15px';
+     rec.appendChild(el); }
+    el.textContent='🛰️ Procurando GPS… saia para área aberta e confira a permissão de localização';
+    el.style.display='block';
+   } else if(el) el.style.display='none';
+  }catch(e){}
+ },3000);
 })();
 </script>
 </body></html>
