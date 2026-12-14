@@ -2047,7 +2047,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-14-v63';
+(function(){ var BUILD='2026-12-14-v64';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
@@ -2825,6 +2825,68 @@ window.gerarVideoFlyover3D=async function(atividade){
    } else if(el) el.style.display='none';
   }catch(e){}
  },3000);
+})();
+</script>
+
+<script>
+/* PREVIA SEM TELA VERDE:
+   1) validacao real = estilo satellite-streets (o probe de tile v4 passava mesmo
+      com token recusado no estilo, e a previa nascia verde sem foto)
+   2) mapa instantaneo OpenStreetMap com rota vermelha tracejada aparece na hora,
+      por baixo do 3D; some quando o 3D carrega, fica se o 3D falhar */
+(function(){
+ function validarEstilo(){
+  var tok=''; try{ tok=String(srMbToken()||'').trim(); }catch(e){}
+  if(!tok){ window._srMbOk=false; return; }
+  fetch('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12?access_token='+encodeURIComponent(tok))
+   .then(function(r){
+     window._srMbOk=r.ok;
+     if(!r.ok){ try{ if(window.SRFastMedia) SRFastMedia.clearProviderCache(); }catch(e){} }
+   }).catch(function(){});
+ }
+ var origPre=window.srPreloadPreview;
+ window.srPreloadPreview=function(){ if(typeof origPre==='function') origPre(); validarEstilo(); };
+
+ function mapaInstantaneo(a){
+  try{
+   if(!a||!a.path||a.path.length<1||typeof L==='undefined') return;
+   var host=document.getElementById('mlMap'); if(!host) return;
+   var old=document.getElementById('srPrevFallback'); if(old) old.remove();
+   var d=document.createElement('div'); d.id='srPrevFallback';
+   d.style.cssText='position:absolute;inset:0;z-index:5;background:#111';
+   host.parentElement.appendChild(d);
+   var pts=a.path.map(function(pt){ return [pt.lat,pt.lng]; });
+   var m=L.map(d,{zoomControl:false,attributionControl:true});
+   var usarMb=window._srMbOk===true;
+   if(usarMb){
+     L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/{z}/{x}/{y}@2x?access_token='+srMbToken(),
+       {tileSize:512,zoomOffset:-1,maxZoom:20,attribution:'© Mapbox © OpenStreetMap'}).addTo(m);
+   } else {
+     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+       {maxZoom:19,attribution:'Esri'}).addTo(m);
+     L.tileLayer('https://basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}@2x.png',
+       {maxZoom:20,attribution:'© OpenStreetMap © CARTO'}).addTo(m);
+   }
+   L.polyline(pts,{color:'#000',weight:9,opacity:.85,lineCap:'round'}).addTo(m);
+   L.polyline(pts,{color:'#FF0000',weight:5,dashArray:'10 8',lineCap:'round'}).addTo(m);
+   L.circleMarker(pts[0],{radius:8,color:'#fff',weight:3,fillColor:'#22C55E',fillOpacity:1}).addTo(m);
+   L.circleMarker(pts[pts.length-1],{radius:8,color:'#fff',weight:3,fillColor:'#FF4D00',fillOpacity:1}).addTo(m);
+   if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25));
+   else m.setView(pts[0],17);
+   setTimeout(function(){ try{ m.invalidateSize(true);
+     if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25)); }catch(e){} },250);
+   window._srPrevFallbackMap=m;
+   var espera=setInterval(function(){
+     if(window._mlPreviewReady){ clearInterval(espera);
+       var el=document.getElementById('srPrevFallback'); if(el) el.remove(); }
+   },500);
+   setTimeout(function(){ clearInterval(espera); },60000);
+  }catch(e){}
+ }
+ var origInit=window.mlInitMap;
+ if(typeof origInit==='function'){
+  window.mlInitMap=function(a){ origInit(a); setTimeout(function(){ mapaInstantaneo(a); },60); };
+ }
 })();
 </script>
 </body></html>
