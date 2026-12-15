@@ -403,6 +403,15 @@ function initGoogleMap(){if(!map||!window.google)return;try{let c=map.getCenter(
 function openDetail(id){ try{ mlLoadLib().catch(function(){}); }catch(e){} let a=state.acts.find(x=>x.id==id);if(!a)return;window._current=a;let b=document.getElementById('detailBody');b.innerHTML=`<div class="card"><div style="display:flex;gap:10px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:#222;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;font-size:22px">${state.me&&state.me.photo?'<img src="'+state.me.photo+'" style="width:44px;height:44px;border-radius:50%;object-fit:cover">':'👤'}</div><div style="flex:1;min-width:0"><b>${(state.me&&state.me.name)||'Você'}</b><div class="mut" style="font-size:12px">${new Date(a.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})} • Itacarambi, Minas Gerais</div></div><span class="chip">${a.sport}</span></div><b style="font-size:24px;display:block;margin:12px 0 8px">${a.title||a.sport}</b><div class="grid3"><div class="kpi"><b>${a.dist} km</b><span>DISTÂNCIA</span></div><div class="kpi"><b>${Math.floor(a.pace/60)}:${String(Math.round(a.pace%60)).padStart(2,'0')}</b><span>RITMO MÉDIO</span></div><div class="kpi"><b>${fmt(a.time)}</b><span>TEMPO DE MOVIMENTAÇÃO</span></div></div><div class="grid3" style="margin-top:8px"><div class="kpi"><b>${a.elevGain!=null?a.elevGain+' m':'—'}</b><span>GANHO DE ELEVAÇÃO</span></div><div class="kpi"><b>${(function(){var mx=0;(a.path||[]).forEach(function(p){if(p.alt!=null&&p.alt>mx)mx=p.alt;});return mx>0?Math.round(mx)+' m':'—';})()}</b><span>ELEVAÇÃO MÁXIMA</span></div><div class="kpi"><b>${a.cal} kcal</b><span>CALORIAS</span></div></div><p class="mut" style="margin-top:10px">${a.desc||'Sem descrição.'}</p></div>`;document.getElementById('editTitle').value=a.title||'';b.innerHTML+=renderDetailMedia(a);b.innerHTML+='<div class="row" style="margin-top:8px"><button class="btn btn-g" onclick="srExportGPX(window._current.id)">📥 Exportar GPX</button><button class="btn btn-g" onclick="srExportGeoJSON(window._current.id)">📥 Exportar GeoJSON</button></div>';ensureActVideo(a);document.getElementById('editDesc').value=a.desc||'';document.getElementById('editEffort').value=a.effort||'';show('detail');setTimeout(()=>{drawChart(a);drawDetailMap(a);},200);}
 function drawChart(a){let c=document.getElementById('chartCanvas');if(!c)return;let ctx=c.getContext('2d');ctx.clearRect(0,0,520,220);ctx.fillStyle='#0F0F16';ctx.fillRect(0,0,520,220);
 let done=a.splits&&a.splits.length?a.splits:[{km:1,pace:a.pace,time:a.time||0}];
+try{ if(a.path&&a.path.length>2&&a.path[0].t){ var _cum=0,_nextKm=1,_t0=a.path[0].t,_prevT=0,_rec=[];
+ for(var _i=1;_i<a.path.length;_i++){ var _d=hav(a.path[_i-1],a.path[_i]);
+  var _dt=((a.path[_i].t||_t0)-(a.path[_i-1].t||_t0))/1000;
+  if(_dt>0&&(_d/(_dt/3600))>30) continue;
+  _cum+=_d;
+  while(_cum>=_nextKm){ var _tt=((a.path[_i].t||_t0)-_t0)/1000;
+   _rec.push({km:_nextKm,pace:Math.round(_tt-_prevT),time:Math.round(_tt)});
+   _prevT=_tt; _nextKm++; } }
+ if(_rec.length) done=_rec; } }catch(e){}
 let total=Math.max(5,done.length);
 let sp=[];for(let k=1;k<=total;k++){let s=done.find(x=>x.km===k);sp.push(s?{km:k,pace:s.pace||0,time:s.time||0}:{km:k,pace:0,time:0});}
 let max=Math.max(60,...sp.map(s=>s.pace));
@@ -2047,7 +2056,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-14-v64';
+(function(){ var BUILD='2026-12-14-v65';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
@@ -2877,7 +2886,7 @@ window.gerarVideoFlyover3D=async function(atividade){
      if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25)); }catch(e){} },250);
    window._srPrevFallbackMap=m;
    var espera=setInterval(function(){
-     if(window._mlPreviewReady){ clearInterval(espera);
+     if(window._mlPreviewReady&&!window._srAnimando){ clearInterval(espera);
        var el=document.getElementById('srPrevFallback'); if(el) el.remove(); }
    },500);
    setTimeout(function(){ clearInterval(espera); },60000);
@@ -2886,6 +2895,65 @@ window.gerarVideoFlyover3D=async function(atividade){
  var origInit=window.mlInitMap;
  if(typeof origInit==='function'){
   window.mlInitMap=function(a){ origInit(a); setTimeout(function(){ mapaInstantaneo(a); },60); };
+ }
+})();
+</script>
+
+<script>
+/* ANIMACAO AUTOMATICA DA ROTA (setinha estilo Strava) no mapa gratuito:
+   comeca sozinha ao abrir a previa, linha vai desenhando atras da seta,
+   camera segue. Fica por cima enquanto o 3D carrega/grava: nunca tela preta. */
+(function(){
+ var animId=null;
+ function parar(){ if(animId){ cancelAnimationFrame(animId); animId=null; } }
+ window.srAnimarRota=function(a){
+  parar();
+  var tries=0;
+  (function espera(){
+   var m=window._srPrevFallbackMap, host=document.getElementById('srPrevFallback');
+   if(!m||!host){ if(++tries<40) setTimeout(espera,250); return; }
+   if(!a||!a.path||a.path.length<2) return;
+   var pts=a.path.map(function(pt){ return [pt.lat,pt.lng]; });
+   var feito=L.polyline([],{color:'#FF0000',weight:6,lineCap:'round',lineJoin:'round'}).addTo(m);
+   var seta=L.marker(pts[0],{icon:L.divIcon({className:'',iconSize:[36,36],iconAnchor:[18,18],
+     html:'<div id="srSetaRota" style="width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center"><div style="font-size:20px;color:#FF4D00;transform:rotate(-90deg)">➤</div></div>'})}).addTo(m);
+   try{ m.setView(pts[0],Math.max(m.getZoom()||16,16)); }catch(e){}
+   var DUR=18000, t0=performance.now(); window._srAnimando=true;
+   function rumo(p,q){ var y=Math.sin((q[1]-p[1])*Math.PI/180)*Math.cos(q[0]*Math.PI/180);
+     var x=Math.cos(p[0]*Math.PI/180)*Math.sin(q[0]*Math.PI/180)-Math.sin(p[0]*Math.PI/180)*Math.cos(q[0]*Math.PI/180)*Math.cos((q[1]-p[1])*Math.PI/180);
+     return Math.atan2(y,x)*180/Math.PI; }
+   function passo(now){
+     if(!document.getElementById('srPrevFallback')){ animId=null; return; }
+     var f=Math.min(1,(now-t0)/DUR);
+     var pos=f*(pts.length-1), i=Math.floor(pos), fr=pos-i;
+     var p=pts[i], q=pts[Math.min(i+1,pts.length-1)];
+     var cur=[p[0]+(q[0]-p[0])*fr, p[1]+(q[1]-p[1])*fr];
+     feito.setLatLngs(pts.slice(0,i+1).concat([cur]));
+     seta.setLatLng(cur);
+     var el=document.getElementById('srSetaRota');
+     if(el&&el.firstChild) el.firstChild.style.transform='rotate('+(rumo(p,q)-90)+'deg)';
+     try{ m.panTo(cur,{animate:false}); }catch(e){}
+     if(f<1) animId=requestAnimationFrame(passo);
+     else { animId=null; window._srAnimando=false;
+       try{ m.fitBounds(L.latLngBounds(pts).pad(0.25)); }catch(e){}
+       setTimeout(function(){ if(window._mlPreviewReady){
+         var h=document.getElementById('srPrevFallback'); if(h) h.remove(); } },2500);
+     }
+   }
+   animId=requestAnimationFrame(passo);
+  })();
+ };
+ var origInit=window.mlInitMap;
+ if(typeof origInit==='function'){
+  window.mlInitMap=function(a){ origInit(a); setTimeout(function(){ window.srAnimarRota(a); },400); };
+ }
+ var origPlay=window.mlPlay;
+ if(typeof origPlay==='function'){
+  window.mlPlay=function(){
+    /* animacao gratuita por cima enquanto grava: nada de tela preta */
+    try{ if(window._mlAct) window.srAnimarRota(window._mlAct); }catch(e){}
+    origPlay();
+  };
  }
 })();
 </script>
