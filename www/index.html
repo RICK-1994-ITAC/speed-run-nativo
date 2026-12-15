@@ -502,6 +502,7 @@ watchId=navigator.geolocation.watchPosition(p=>{
   window._lastGpsOk=nowG;
   let pos={lat:p.coords.latitude,lng:p.coords.longitude,alt:(p.coords.altitude!=null?Math.round(p.coords.altitude):null),t:(p.timestamp||Date.now()),acc:Math.round(acc)};
   document.getElementById('gpsStatus2').textContent='GPS ON';
+  if(acc>65&&typeof running!=='undefined'&&running){document.getElementById('gpsStatus').textContent='🛰️ Aguardando GPS preciso ('+Math.round(acc)+'m) — ponto fora da rota.';return;}
   if(!map)initMap();
   if(!window._lastMapInteract||Date.now()-window._lastMapInteract>15000)map.setView([pos.lat,pos.lng],16);
   if(Date.now()-(window._lastNativeGpsAt||0)<3000){try{poly.setLatLngs(path.map(function(pp){return [pp.lat,pp.lng];}));document.getElementById('lDist').textContent=dist.toFixed(2);}catch(e){}return;} /* nativo vivo: ele ja contou o ponto — web so segue o mapa, nao conta 2x */
@@ -509,8 +510,8 @@ watchId=navigator.geolocation.watchPosition(p=>{
 else{
   // FILTRO GPS estilo Strava: usa a hora do FIX do satélite (p.timestamp), não a hora em que o app recebeu o ponto.
   // Pico isolado (sobe e volta) é descartado; salto real (túnel) é confirmado pelo próximo ponto e contado.
-  var _maxSpd=currentSport==='Pedalada'?90:45;
-  var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.004,Math.min(0.010,((b.acc||10)*0.0003))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
+  var _maxSpd=currentSport==='Pedalada'?70:30;
+  var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.008,Math.min(0.030,((b.acc||10)*0.0006))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
   var _added=0;
   var _A=_spdOk(lastPos,pos);
   var _pend=window._gpsPending||null;
@@ -839,7 +840,7 @@ applyLock();registerSW();initSB();render();
       else{
         // Mesmo filtro do GPS web: pico isolado descartado, salto real confirmado e contado.
         var _maxSpd=(typeof currentSport!=='undefined'&&currentSport==='Pedalada')?90:45;
-        var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.004,Math.min(0.010,((b.acc||10)*0.0003))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
+        var _spdOk=function(a,b){ var _d=hav(a,b); var _dt=Math.max(0.5,((b.t||0)-(a.t||0))/1000); var _gate=Math.max(0.008,Math.min(0.030,((b.acc||10)*0.0006))); return {d:_d,ok:(_d>=_gate&&(_d/(_dt/3600))<=_maxSpd)}; };
         var _added=0;
         var _A=_spdOk(lastPos,pos);
         var _pend=window._gpsPending||null;
@@ -1622,8 +1623,8 @@ function srStreetView(){ try{ var a=_mlAct||window._current; if(!a||!a.path||!a.
 function srFreeStyle(mode){ var ruas=(mode==='ruas');
  return {version:8, projection:{type:'globe'},
   sources:{
-   'sr-free-sat':{type:'raster',tiles:[ruas?'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:ruas?20:17,attribution:ruas?'© OpenStreetMap © CARTO':'Esri, Maxar, Earthstar Geographics'},
-   'sr-free-labels':{type:'raster',tiles:['https://basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}@2x.png'],tileSize:256,maxzoom:20,attribution:'© OpenStreetMap © CARTO'},
+   'sr-free-sat':{type:'raster',tiles:[ruas?'https://tile.openstreetmap.org/{z}/{x}/{y}.png':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:ruas?20:17,attribution:ruas?'© OpenStreetMap © CARTO':'Esri, Maxar, Earthstar Geographics'},
+   'sr-free-labels':{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:20,attribution:'© OpenStreetMap © CARTO'},
    'sr-dem':{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15}
   },
   layers:[
@@ -2056,7 +2057,7 @@ window.SRMapbox = (function(){
 
 <script>
 /* Versao nova = atividades antigas zeradas (login e ajustes ficam) */
-(function(){ var BUILD='2026-12-14-v65';
+(function(){ var BUILD='2026-12-14-v66';
  try{ if(localStorage.getItem('sr_app_build')!==BUILD){
    localStorage.setItem('sr_app_build',BUILD);
    localStorage.removeItem('speedrun_live');
@@ -2873,20 +2874,20 @@ window.gerarVideoFlyover3D=async function(atividade){
    } else {
      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
        {maxZoom:19,attribution:'Esri'}).addTo(m);
-     L.tileLayer('https://basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}@2x.png',
+     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
        {maxZoom:20,attribution:'© OpenStreetMap © CARTO'}).addTo(m);
    }
    L.polyline(pts,{color:'#000',weight:9,opacity:.85,lineCap:'round'}).addTo(m);
    L.polyline(pts,{color:'#FF0000',weight:5,dashArray:'10 8',lineCap:'round'}).addTo(m);
    L.circleMarker(pts[0],{radius:8,color:'#fff',weight:3,fillColor:'#22C55E',fillOpacity:1}).addTo(m);
    L.circleMarker(pts[pts.length-1],{radius:8,color:'#fff',weight:3,fillColor:'#FF4D00',fillOpacity:1}).addTo(m);
-   if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25));
+   if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:18,animate:false});
    else m.setView(pts[0],17);
    setTimeout(function(){ try{ m.invalidateSize(true);
-     if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25)); }catch(e){} },250);
+     if(pts.length>1) m.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:18,animate:false}); }catch(e){} },250);
    window._srPrevFallbackMap=m;
    var espera=setInterval(function(){
-     if(window._mlPreviewReady&&!window._srAnimando){ clearInterval(espera);
+     if(window._mlPreviewReady&&window._srMbOk===true&&!window._srAnimando){ clearInterval(espera);
        var el=document.getElementById('srPrevFallback'); if(el) el.remove(); }
    },500);
    setTimeout(function(){ clearInterval(espera); },60000);
@@ -2917,7 +2918,7 @@ window.gerarVideoFlyover3D=async function(atividade){
    var feito=L.polyline([],{color:'#FF0000',weight:6,lineCap:'round',lineJoin:'round'}).addTo(m);
    var seta=L.marker(pts[0],{icon:L.divIcon({className:'',iconSize:[36,36],iconAnchor:[18,18],
      html:'<div id="srSetaRota" style="width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center"><div style="font-size:20px;color:#FF4D00;transform:rotate(-90deg)">➤</div></div>'})}).addTo(m);
-   try{ m.setView(pts[0],Math.max(m.getZoom()||16,16)); }catch(e){}
+   try{ m.setView(pts[0],17,{animate:false}); }catch(e){}
    var DUR=18000, t0=performance.now(); window._srAnimando=true;
    function rumo(p,q){ var y=Math.sin((q[1]-p[1])*Math.PI/180)*Math.cos(q[0]*Math.PI/180);
      var x=Math.cos(p[0]*Math.PI/180)*Math.sin(q[0]*Math.PI/180)-Math.sin(p[0]*Math.PI/180)*Math.cos(q[0]*Math.PI/180)*Math.cos((q[1]-p[1])*Math.PI/180);
@@ -2935,8 +2936,8 @@ window.gerarVideoFlyover3D=async function(atividade){
      try{ m.panTo(cur,{animate:false}); }catch(e){}
      if(f<1) animId=requestAnimationFrame(passo);
      else { animId=null; window._srAnimando=false;
-       try{ m.fitBounds(L.latLngBounds(pts).pad(0.25)); }catch(e){}
-       setTimeout(function(){ if(window._mlPreviewReady){
+       try{ m.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:18,animate:false}); }catch(e){}
+       setTimeout(function(){ if(window._mlPreviewReady&&window._srMbOk===true){
          var h=document.getElementById('srPrevFallback'); if(h) h.remove(); } },2500);
      }
    }
